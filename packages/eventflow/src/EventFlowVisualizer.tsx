@@ -31,6 +31,17 @@ import { getNodeTypeKey } from './nodeTypeKey';
 import { OutcomeNode } from './components/OutcomeNode';
 import { CausationEdge } from './components/CausationEdge';
 import { DiagramDisplaySettings, humanizeLabel } from './labelFormatting';
+import {
+  edgeEmphasis,
+  highlightKey,
+  nodeEmphasis,
+  resolveHighlight,
+  unionBounds,
+  viewportToReveal,
+  type FlowHighlight,
+  type Rect,
+  type ResolvedHighlight,
+} from './highlight';
 import { readPolicyDrawing } from './policyDrawing';
 import {
   computeInitialViewport,
@@ -59,6 +70,12 @@ export interface EventFlowVisualizerProps {
   editable?: boolean;
   displaySettings?: EventFlowDisplaySettings;
   highlightedNodeIds?: string[];
+  /**
+   * Trace highlight (FX-R13). The given nodes and edges are emphasised and everything else is dimmed. Layout, pan and
+   * zoom are kept, except that the view moves to the highlighted nodes when they are off screen. Ids that are not in
+   * the diagram are ignored, and a highlight with none that are is not shown. Null or undefined clears it.
+   */
+  highlight?: FlowHighlight | null;
   onNodeClick?: (nodeId: string, sourceRef?: SourceRef) => void;
   onSelectionChange?: (selectedNodes: string[], selectedEdges: string[]) => void;
   onFlowViewModelChange?: (updatedFlowViewModel: FlowViewModel) => void;
@@ -504,7 +521,7 @@ function toOpeningViewportNodes(
  * React Flow's store reports 500 for a zero width or height, so a hidden pane must not count as framed.
  * The canvas remounts when `diagramId` changes. Adding, removing or reordering nodes does not.
  */
-function OpeningViewport({ nodes }: { nodes: readonly ViewportNode[] }) {
+function OpeningViewport({ nodes, onFramed }: { nodes: readonly ViewportNode[]; onFramed?: () => void }) {
   const { setViewport } = useReactFlow();
   const domNode = useStore((state) => state.domNode);
   const zoomReady = useStore((state) => state.d3Zoom != null && state.d3Selection != null);
@@ -553,9 +570,52 @@ function OpeningViewport({ nodes }: { nodes: readonly ViewportNode[] }) {
 
     setViewport(viewport);
     framed.current = true;
-  }, [nodes, paneSize.height, paneSize.width, setViewport, zoomReady]);
+    onFramed?.();
+  }, [nodes, onFramed, paneSize.height, paneSize.width, setViewport, zoomReady]);
 
   return null;
+}
+
+/** Moves the view to the highlighted nodes when they are not fully on screen. Runs when the highlighted ids change. */
+function HighlightViewport({ bounds, highlightId, ready }: { bounds: Rect | null; highlightId: string; ready: boolean }) {
+  const { getViewport, setViewport } = useReactFlow();
+  const domNode = useStore((state) => state.domNode);
+  const shown = useRef('');
+  const boundsRef = useRef(bounds);
+  boundsRef.current = bounds;
+
+  useEffect(() => {
+    if (!ready || !domNode || shown.current === highlightId) return;
+    shown.current = highlightId;
+    const target = boundsRef.current;
+    if (!target) return;
+    const next = viewportToReveal(
+      target,
+      getViewport(),
+      { width: domNode.clientWidth, height: domNode.clientHeight },
+      FLOW_MIN_ZOOM
+    );
+    if (next) setViewport(next);
+  }, [domNode, getViewport, highlightId, ready, setViewport]);
+
+  return null;
+}
+
+function joinClasses(...classes: Array<string | undefined>): string | undefined {
+  const joined = classes.filter(Boolean).join(' ');
+  return joined.length > 0 ? joined : undefined;
+}
+
+function withNodeEmphasis(node: EventFlowReactNode, resolved: ResolvedHighlight | null): EventFlowReactNode {
+  const emphasis = nodeEmphasis(resolved, node.id);
+  return emphasis ? { ...node, className: joinClasses(node.className, `eventflow-trace-${emphasis}`) } : node;
+}
+
+function withEdgeEmphasis(edge: Edge, resolved: ResolvedHighlight | null): Edge {
+  const emphasis = edgeEmphasis(resolved, edge.id);
+  return emphasis
+    ? { ...edge, className: joinClasses(edge.className, `eventflow-trace-edge-${emphasis}`), data: { ...edge.data, emphasis } }
+    : edge;
 }
 
 function mergeEditableNodesIntoFlowViewModel(
@@ -613,10 +673,13 @@ function EventFlowCanvas({
   editable = true,
   displaySettings,
   highlightedNodeIds,
+  highlight,
   onNodeClick,
   onSelectionChange,
   onFlowViewModelChange,
 }: EventFlowVisualizerProps) {
+  const [opened, setOpened] = useState(false);
+  const onFramed = useCallback(() => setOpened(true), []);
   const nodeTypes = useMemo(() => ({
     startNode: StartNode,
     commandNode: CommandNode,
@@ -689,7 +752,7 @@ function EventFlowCanvas({
     return [...confined, ...syntheticOutcomeRouting.nodes];
   }, [laneOfNode, movedLanes, nodes, syntheticOutcomeRouting.nodes]);
 
-  const edges = useMemo<Edge[]>(() => {
+  const edgeList = useMemo<Edge[]>(() => {
     const visibleNodeIds = new Set(renderNodes.map((node) => node.id));
     const danglingEdgeIds: string[] = [];
 
@@ -724,6 +787,36 @@ function EventFlowCanvas({
 
     return [...visibleEdges, ...syntheticOutcomeRouting.edges];
   }, [flowViewModel.edges, renderNodes, syntheticOutcomeRouting.edges, syntheticOutcomeRouting.groupedEdgeIds]);
+
+  const resolvedHighlight = useMemo(
+    () => resolveHighlight(highlight, renderNodes.map((node) => node.id), edgeList),
+    [highlight, renderNodes, edgeList]
+  );
+  const shownNodes = useMemo(
+    () => (resolvedHighlight ? renderNodes.map((node) => withNodeEmphasis(node, resolvedHighlight)) : renderNodes),
+    [renderNodes, resolvedHighlight]
+  );
+  const edges = useMemo(
+    () => (resolvedHighlight ? edgeList.map((edge) => withEdgeEmphasis(edge, resolvedHighlight)) : edgeList),
+    [edgeList, resolvedHighlight]
+  );
+  // The nodes to bring into view: the highlighted ones, and the ends of highlighted edges.
+  const highlightBounds = useMemo(() => {
+    if (!resolvedHighlight) return null;
+    const wanted = new Set(resolvedHighlight.nodes);
+    for (const edge of edgeList) {
+      if (resolvedHighlight.edges.has(edge.id)) {
+        wanted.add(edge.source);
+        wanted.add(edge.target);
+      }
+    }
+    const rects = renderNodes.flatMap((node): Rect[] => {
+      const dimensions = getNodeDimensions(node, null);
+      return wanted.has(node.id) && dimensions ? [{ ...node.position, ...dimensions }] : [];
+    });
+    return unionBounds(rects);
+  }, [edgeList, renderNodes, resolvedHighlight]);
+  const highlightId = resolvedHighlight ? highlightKey(highlight) : '';
 
   const emitUpdatedFlowViewModel = useCallback((nextNodes: Node<EventFlowNodeData>[]) => {
     if (!onFlowViewModelChange) {
@@ -810,7 +903,7 @@ function EventFlowCanvas({
   return (
     <div className={`eventflow-visualizer theme-${theme}`} style={{ width: '100%', height: '100%' }}>
       <ReactFlow
-        nodes={renderNodes}
+        nodes={shownNodes}
         edges={edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
@@ -826,7 +919,8 @@ function EventFlowCanvas({
         elementsSelectable
       >
         {hasLanes && <LaneBands lanes={movedLanes} onMoveLane={editable ? handleMoveLane : undefined} onMoveLaneEnd={handleMoveLaneEnd} />}
-        <OpeningViewport nodes={openingNodes} />
+        <OpeningViewport nodes={openingNodes} onFramed={onFramed} />
+        <HighlightViewport bounds={highlightBounds} highlightId={highlightId} ready={opened} />
         <Background gap={24} color={theme === 'dark' ? '#334155' : '#e2e8f0'} />
         <Controls />
       </ReactFlow>

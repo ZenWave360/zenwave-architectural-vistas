@@ -7,6 +7,7 @@ export declare const EVENTFLOW_WEBVIEW_INBOUND_MESSAGES: readonly [
   'setViewMode',
   'setDisplaySettings',
   'highlightNode',
+  'setHighlight',
   'renderGraph',
   'savePositionsFailed',
 ];
@@ -116,6 +117,19 @@ export interface HighlightNodeMessage {
   payload: { nodeId: string | null };
 }
 
+/**
+ * Host to page: emphasise the given nodes and edges of the flow diagram and dim the rest (FX-R13). The host works out
+ * which ids; the page only draws them. Layout, pan and zoom are kept. The view moves to the highlighted nodes when
+ * they are off screen, keeping its zoom when they fit. Ids that are not in the diagram are ignored, and a highlight
+ * with no id that is in the diagram dims nothing. null clears it. It applies to the flow view with or without lanes,
+ * and the page keeps it until the next setHighlight. A host that never sends it sees no change. label is not drawn
+ * on the diagram: the page in webview-toolbar/ shows it in its status bar.
+ */
+export interface SetHighlightMessage {
+  type: 'setHighlight';
+  payload: { highlight: { nodeIds: string[]; edgeIds: string[]; label?: string } | null };
+}
+
 /** Legacy: a flow graph alone. Prefer renderBundle. */
 export interface RenderGraphMessage {
   type: 'renderGraph';
@@ -138,6 +152,7 @@ export type EventFlowWebviewInboundMessage =
   | SetViewModeMessage
   | SetDisplaySettingsMessage
   | HighlightNodeMessage
+  | SetHighlightMessage
   | RenderGraphMessage;
 
 /** Page to host, sent once when the page has loaded. payload was added in protocol version 1. */

@@ -24,7 +24,9 @@ createRoot(rootElement).render(
   <EventFlowPage
     initialFlowViewModel={import.meta.env.DEV ? devFixtures.flowViewModel : null}
     initialServiceViewModel={import.meta.env.DEV ? devFixtures.serviceViewModel : null}
-    statusBar={({ viewMode, lanesActive, savedPositions, savePositionsFailure }) => (viewMode === 'flow' && lanesActive
+    statusBar={({ viewMode, lanesActive, savedPositions, savePositionsFailure, highlight }) => (viewMode === 'flow' && highlight?.label
+      ? <span className="status-message" role="status">{highlight.label}</span>
+      : viewMode === 'flow' && lanesActive
       ? <span className="status-message" role="status">Lanes use automatic layout; saved positions are not applied</span>
       : viewMode === 'flow' && (savedPositions?.exists || savePositionsFailure !== undefined) ? <SavedPositionsStatus saved={savedPositions} failure={savePositionsFailure} /> : null)}
   >

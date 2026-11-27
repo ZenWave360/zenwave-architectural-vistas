@@ -6,6 +6,7 @@ import {
   type FlowViewModel,
   type ServiceViewModel,
 } from '@zenwave360/vistas-eventflow/react';
+import { readHighlight, type FlowHighlight } from './highlight';
 import {
   readRenderBundle,
   readDisplaySettings,
@@ -57,6 +58,8 @@ export interface EventFlowPageState {
   lanesActive: boolean;
   /** True only when the host said the server offers lanes: otherwise (false or never sent) the Lanes control is hidden and lanes behave as none. */
   lanesSupported: boolean;
+  /** The trace highlight the host last set (FX-R13), or null. The label is for the application to show. */
+  highlight: FlowHighlight | null;
 }
 
 interface VariantState {
@@ -155,6 +158,7 @@ function applyBridgeMessage(
   setViewMode: (viewMode: ViewMode) => void,
   setDisplaySettings: (displaySettings: DiagramDisplaySettings) => void,
   highlightNode: (nodeId: string | null) => void,
+  setHighlight: (highlight: FlowHighlight | null) => void,
   savePositionsFailed: (message: string) => void
 ) {
   if (message.type === 'renderBundle') {
@@ -171,6 +175,10 @@ function applyBridgeMessage(
 
   if (message.type === 'highlightNode') {
     highlightNode(message.payload?.nodeId ?? null);
+  }
+
+  if (message.type === 'setHighlight') {
+    setHighlight(readHighlight(message.payload?.highlight));
   }
 
   if (message.type === 'savePositionsFailed') {
@@ -190,6 +198,7 @@ export function EventFlowPage({ initialFlowViewModel = null, initialServiceViewM
   const [displaySettings, setDisplaySettings] = useState<DiagramDisplaySettings>({ humanizeLabels: true });
   const [lanesSupported, setLanesSupported] = useState(false);
   const [highlightedNodeIds, setHighlightedNodeIds] = useState<string[]>([]);
+  const [highlight, setHighlight] = useState<FlowHighlight | null>(null);
   const [diagramId, setDiagramId] = useState<string | undefined>(undefined);
   const [variantState, setVariantState] = useState<VariantState>(NO_VARIANTS);
   const [positionsMoved, setPositionsMoved] = useState(false);
@@ -292,6 +301,7 @@ export function EventFlowPage({ initialFlowViewModel = null, initialServiceViewM
       setDisplaySettings((current) => ({ ...current, ...readDisplaySettings(nextDisplaySettings) }));
     };
     window.highlightNode = highlightNode;
+    window.setHighlight = setHighlight;
 
     const pendingMessages = window.__eventFlowPendingMessages ?? [];
     pendingMessages.forEach((message) => applyBridgeMessage(
@@ -300,6 +310,7 @@ export function EventFlowPage({ initialFlowViewModel = null, initialServiceViewM
       setViewMode,
       (nextDisplaySettings) => setDisplaySettings((current) => ({ ...current, ...readDisplaySettings(nextDisplaySettings) })),
       highlightNode,
+      setHighlight,
       savePositionsFailed
     ));
     window.__eventFlowPendingMessages = [];
@@ -309,6 +320,7 @@ export function EventFlowPage({ initialFlowViewModel = null, initialServiceViewM
       delete window.setViewMode;
       delete window.setDisplaySettings;
       delete window.highlightNode;
+      delete window.setHighlight;
       delete window.savePositionsFailed;
     };
   }, []);
@@ -340,6 +352,7 @@ export function EventFlowPage({ initialFlowViewModel = null, initialServiceViewM
         editable={true}
         displaySettings={displaySettings}
         highlightedNodeIds={highlightedNodeIds}
+        highlight={highlight}
         onFlowViewModelChange={onFlowViewModelChange}
       />
     );
@@ -367,6 +380,7 @@ export function EventFlowPage({ initialFlowViewModel = null, initialServiceViewM
         setLanes: (lanes) => setDisplaySettings((current) => ({ ...current, lanes })),
         lanesActive,
         lanesSupported,
+        highlight,
   };
   const status = statusBar?.(state);
 

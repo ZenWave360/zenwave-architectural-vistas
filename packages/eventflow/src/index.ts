@@ -9,6 +9,7 @@ export { default } from './EventFlowVisualizer';
 export { ServiceMapVisualizer } from './ServiceMapVisualizer';
 export type { ServiceMapVisualizerProps } from './ServiceMapVisualizer';
 export type { DiagramDisplaySettings, LanesMode } from './labelFormatting';
+export type { FlowHighlight } from './highlight';
 export { isLanesMode } from './labelFormatting';
 export { humanizeLabel, humanizeMultilineLabel } from './labelFormatting';
 
