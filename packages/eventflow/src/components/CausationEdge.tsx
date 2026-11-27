@@ -4,7 +4,7 @@ import { getEdgeDasharray, getEdgeStroke } from '../edgeStyle';
 
 interface EventFlowEdgeData {
   edgeType?: FlowEdgeType;
-  emphasis?: 'highlighted' | 'dimmed';
+  emphasis?: 'highlighted';
 }
 
 export function CausationEdge(props: EdgeProps<EventFlowEdgeData>) {

@@ -122,7 +122,7 @@ export interface HighlightNodeMessage {
  * which ids; the page only draws them. Layout, pan and zoom are kept. The view moves to the highlighted nodes when
  * they are off screen, keeping its zoom when they fit. Ids that are not in the diagram are ignored, and a highlight
  * with no id that is in the diagram dims nothing. null clears it. It applies to the flow view with or without lanes,
- * and the page keeps it until the next setHighlight. A host that never sends it sees no change. label is not drawn
+ * and the page keeps it until the next setHighlight or until a renderBundle changes the diagram identity (another diagramId). A re-render with the same diagramId keeps it. A host that never sends it sees no change. label is not drawn
  * on the diagram: the page in webview-toolbar/ shows it in its status bar.
  */
 export interface SetHighlightMessage {

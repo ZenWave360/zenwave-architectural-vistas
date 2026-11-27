@@ -32,15 +32,13 @@ import { OutcomeNode } from './components/OutcomeNode';
 import { CausationEdge } from './components/CausationEdge';
 import { DiagramDisplaySettings, humanizeLabel } from './labelFormatting';
 import {
-  edgeEmphasis,
   highlightKey,
-  nodeEmphasis,
+  markIds,
   resolveHighlight,
   unionBounds,
   viewportToReveal,
   type FlowHighlight,
   type Rect,
-  type ResolvedHighlight,
 } from './highlight';
 import { readPolicyDrawing } from './policyDrawing';
 import {
@@ -606,17 +604,13 @@ function joinClasses(...classes: Array<string | undefined>): string | undefined 
   return joined.length > 0 ? joined : undefined;
 }
 
-function withNodeEmphasis(node: EventFlowReactNode, resolved: ResolvedHighlight | null): EventFlowReactNode {
-  const emphasis = nodeEmphasis(resolved, node.id);
-  return emphasis ? { ...node, className: joinClasses(node.className, `eventflow-trace-${emphasis}`) } : node;
-}
-
-function withEdgeEmphasis(edge: Edge, resolved: ResolvedHighlight | null): Edge {
-  const emphasis = edgeEmphasis(resolved, edge.id);
-  return emphasis
-    ? { ...edge, className: joinClasses(edge.className, `eventflow-trace-edge-${emphasis}`), data: { ...edge.data, emphasis } }
-    : edge;
-}
+// Only the highlighted elements are copied. The rest are dimmed by the container's eventflow-trace-active class.
+const markNode = (node: EventFlowReactNode): EventFlowReactNode => ({ ...node, className: joinClasses(node.className, 'eventflow-trace-highlighted') });
+const markEdge = (edge: Edge): Edge => ({
+  ...edge,
+  className: joinClasses(edge.className, 'eventflow-trace-edge-highlighted'),
+  data: { ...edge.data, emphasis: 'highlighted' },
+});
 
 function mergeEditableNodesIntoFlowViewModel(
   flowViewModel: FlowViewModel,
@@ -793,11 +787,11 @@ function EventFlowCanvas({
     [highlight, renderNodes, edgeList]
   );
   const shownNodes = useMemo(
-    () => (resolvedHighlight ? renderNodes.map((node) => withNodeEmphasis(node, resolvedHighlight)) : renderNodes),
+    () => (resolvedHighlight ? markIds(renderNodes, resolvedHighlight.nodes, markNode) : renderNodes),
     [renderNodes, resolvedHighlight]
   );
   const edges = useMemo(
-    () => (resolvedHighlight ? edgeList.map((edge) => withEdgeEmphasis(edge, resolvedHighlight)) : edgeList),
+    () => (resolvedHighlight ? markIds(edgeList, resolvedHighlight.edges, markEdge) : edgeList),
     [edgeList, resolvedHighlight]
   );
   // The nodes to bring into view: the highlighted ones, and the ends of highlighted edges.
@@ -901,7 +895,7 @@ function EventFlowCanvas({
   }, [onSelectionChange]);
 
   return (
-    <div className={`eventflow-visualizer theme-${theme}`} style={{ width: '100%', height: '100%' }}>
+    <div className={`eventflow-visualizer theme-${theme}${resolvedHighlight ? ' eventflow-trace-active' : ''}`} style={{ width: '100%', height: '100%' }}>
       <ReactFlow
         nodes={shownNodes}
         edges={edges}

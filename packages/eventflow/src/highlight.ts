@@ -10,8 +10,6 @@ export interface FlowHighlight {
   label?: string;
 }
 
-export type Emphasis = 'highlighted' | 'dimmed';
-
 export const SYNTHETIC_OUTCOME_PREFIX = 'synthetic:outcome:';
 
 /** Same ids give the same key, so a repeated highlight does not move the viewport again. */
@@ -64,16 +62,6 @@ export function resolveHighlight(
   return { nodes, edges: edgesOut };
 }
 
-export function nodeEmphasis(resolved: ResolvedHighlight | null, id: string): Emphasis | undefined {
-  if (!resolved) return undefined;
-  return resolved.nodes.has(id) ? 'highlighted' : 'dimmed';
-}
-
-export function edgeEmphasis(resolved: ResolvedHighlight | null, id: string): Emphasis | undefined {
-  if (!resolved) return undefined;
-  return resolved.edges.has(id) ? 'highlighted' : 'dimmed';
-}
-
 export interface Rect {
   x: number;
   y: number;
@@ -124,4 +112,12 @@ export function unionBounds(rects: readonly Rect[]): Rect | null {
   const right = Math.max(...rects.map((r) => r.x + r.width));
   const bottom = Math.max(...rects.map((r) => r.y + r.height));
   return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+/**
+ * Marks only the items whose id is in `ids`. Every other item keeps its object identity, so React Flow does not
+ * redraw it: dimming is done by a class on the container, not on each element.
+ */
+export function markIds<T extends { id: string }>(items: readonly T[], ids: ReadonlySet<string>, mark: (item: T) => T): T[] {
+  return items.map((item) => (ids.has(item.id) ? mark(item) : item));
 }

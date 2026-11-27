@@ -384,9 +384,9 @@
   z-index: 20;
 }
 
-.react-flow__node.eventflow-trace-dimmed,
-.react-flow__edge.eventflow-trace-edge-dimmed,
-.eventflow-edge-label--dimmed {
+.eventflow-trace-active .react-flow__node:not(.eventflow-trace-highlighted),
+.eventflow-trace-active .react-flow__edge:not(.eventflow-trace-edge-highlighted),
+.eventflow-trace-active .eventflow-edge-label:not(.eventflow-edge-label--highlighted) {
   opacity: 0.2;
 }
 

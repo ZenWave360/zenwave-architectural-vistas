@@ -200,6 +200,7 @@ export function EventFlowPage({ initialFlowViewModel = null, initialServiceViewM
   const [highlightedNodeIds, setHighlightedNodeIds] = useState<string[]>([]);
   const [highlight, setHighlight] = useState<FlowHighlight | null>(null);
   const [diagramId, setDiagramId] = useState<string | undefined>(undefined);
+  const diagramIdRef = useRef<string | undefined>(undefined);
   const [variantState, setVariantState] = useState<VariantState>(NO_VARIANTS);
   const [positionsMoved, setPositionsMoved] = useState(false);
   const [savedPositions, setSavedPositions] = useState<SavedPositions | undefined>(undefined);
@@ -274,11 +275,16 @@ export function EventFlowPage({ initialFlowViewModel = null, initialServiceViewM
         setDisplaySettings((current) => ({ ...current, ...readDisplaySettings(bundle.displaySettings) }));
       }
       // diagramId belongs to the graphs in this bundle. View and display settings alone leave it.
+      let nextDiagramId = diagramIdRef.current;
       if (typeof bundle.diagramId === 'string') {
-        setDiagramId(bundle.diagramId);
+        nextDiagramId = bundle.diagramId;
       } else if (bundle.flowGraph != null || bundle.serviceGraph != null) {
-        setDiagramId(undefined);
+        nextDiagramId = undefined;
       }
+      // A trace highlight belongs to one diagram: another flow clears it, a re-render of the same one keeps it.
+      if (nextDiagramId !== diagramIdRef.current) setHighlight(null);
+      diagramIdRef.current = nextDiagramId;
+      setDiagramId(nextDiagramId);
       if (bundle.variants !== undefined || bundle.variant !== undefined || bundle.variantTree !== undefined) {
         setVariantState((current) => applyHostVariants(current, bundle));
       }

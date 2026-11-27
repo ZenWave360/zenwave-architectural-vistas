@@ -2,13 +2,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  edgeEmphasis,
   highlightKey,
-  nodeEmphasis,
+  markIds,
   resolveHighlight,
   unionBounds,
   viewportToReveal,
 } from '../src/highlight.ts';
+
+import type { ResolvedHighlight } from '../src/highlight.ts';
+
+const nodeEmphasis = (resolved: ResolvedHighlight | null, id: string) => (resolved ? (resolved.nodes.has(id) ? 'highlighted' : 'dimmed') : undefined);
+const edgeEmphasis = (resolved: ResolvedHighlight | null, id: string) => (resolved ? (resolved.edges.has(id) ? 'highlighted' : 'dimmed') : undefined);
 
 const edges = [
   { id: 'e1', source: 'a', target: 'b' },
@@ -94,4 +98,18 @@ test('bounds bigger than the pane lower the zoom, not below the minimum', () => 
 test('unionBounds covers every rectangle', () => {
   assert.deepEqual(unionBounds([{ x: 0, y: 0, width: 10, height: 10 }, { x: 20, y: 30, width: 10, height: 10 }]), { x: 0, y: 0, width: 30, height: 40 });
   assert.equal(unionBounds([]), null);
+});
+
+test('marking copies only the highlighted items and keeps the identity of the rest (300 nodes)', () => {
+  const nodes = Array.from({ length: 300 }, (_, i) => ({ id: `n${i}`, data: { i } }));
+  const marked = markIds(nodes, new Set(['n3', 'n250']), (node) => ({ ...node, className: 'on' }));
+  assert.equal(marked.length, 300);
+  const copied = marked.filter((node, i) => node !== nodes[i]);
+  assert.deepEqual(copied.map((node) => node.id), ['n3', 'n250']);
+  assert.equal(marked[0], nodes[0]);
+  assert.equal(marked[299], nodes[299]);
+  assert.equal(marked[3].data, nodes[3].data);
+  // The next step copies two others; the ones left behind are the originals again.
+  const next = markIds(nodes, new Set(['n4', 'n5']), (node) => ({ ...node, className: 'on' }));
+  assert.equal(next.filter((node, i) => node !== nodes[i]).length, 2);
 });
