@@ -4,6 +4,7 @@ import { getEdgeDasharray, getEdgeStroke } from '../edgeStyle';
 
 interface EventFlowEdgeData {
   edgeType?: FlowEdgeType;
+  emphasis?: 'highlighted';
 }
 
 export function CausationEdge(props: EdgeProps<EventFlowEdgeData>) {
@@ -27,7 +28,7 @@ export function CausationEdge(props: EdgeProps<EventFlowEdgeData>) {
       {props.label && (
         <EdgeLabelRenderer>
           <div
-            className="eventflow-edge-label"
+            className={props.data?.emphasis ? `eventflow-edge-label eventflow-edge-label--${props.data.emphasis}` : 'eventflow-edge-label'}
             style={{
               transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
             }}

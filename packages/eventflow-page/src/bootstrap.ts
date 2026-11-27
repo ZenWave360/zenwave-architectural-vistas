@@ -4,10 +4,11 @@
  * content security policy that only allows scripts from the page's own location.
  */
 import type { LanesMode, DiagramDisplaySettings, FlowViewModel, ServiceViewModel } from '@zenwave360/vistas-eventflow/react';
+import { readHighlight, type FlowHighlight } from './highlight';
 import { EVENTFLOW_WEBVIEW_PROTOCOL, EVENTFLOW_WEBVIEW_PROTOCOL_VERSION } from './protocol';
 
 export type ViewMode = 'flow' | 'services';
-export type { LanesMode };
+export type { LanesMode, FlowHighlight };
 
 /** Ignore malformed settings rather than letting unrelated host traffic change the controls. */
 export function readDisplaySettings(value: unknown): DiagramDisplaySettings {
@@ -96,6 +97,8 @@ export interface BridgeMessage {
   type: string;
   payload?: RenderBundle & {
     nodeId?: string | null;
+    /** setHighlight: the nodes and edges to emphasise, or null to clear. */
+    highlight?: unknown;
     /** savePositionsFailed: why the host could not write the positions. */
     message?: string;
   };
@@ -112,6 +115,7 @@ declare global {
     setViewMode?: (viewMode: ViewMode) => void;
     setDisplaySettings?: (displaySettings: DiagramDisplaySettings) => void;
     highlightNode?: (nodeId: string | null) => void;
+    setHighlight?: (highlight: FlowHighlight | null) => void;
     savePositionsFailed?: (message: string) => void;
     /** Messaging channel a host may inject before the page scripts run. Preferred over any other channel. */
     __zenwaveHost?: HostChannel;
@@ -293,6 +297,14 @@ window.addEventListener('message', (event: MessageEvent) => {
   if (msg.type === 'highlightNode') {
     if (typeof window.highlightNode === 'function') {
       window.highlightNode(msg.payload?.nodeId ?? null);
+    } else {
+      pending.push(msg);
+    }
+  }
+
+  if (msg.type === 'setHighlight') {
+    if (typeof window.setHighlight === 'function') {
+      window.setHighlight(readHighlight(msg.payload?.highlight));
     } else {
       pending.push(msg);
     }

@@ -384,6 +384,31 @@
   z-index: 20;
 }
 
+.eventflow-trace-active .react-flow__node:not(.eventflow-trace-highlighted),
+.eventflow-trace-active .react-flow__edge:not(.eventflow-trace-edge-highlighted),
+.eventflow-trace-active .eventflow-edge-label:not(.eventflow-edge-label--highlighted) {
+  opacity: 0.2;
+}
+
+.react-flow__node.eventflow-trace-highlighted {
+  filter: drop-shadow(0 0 0.75rem rgba(234, 88, 12, 0.7));
+  z-index: 20;
+}
+
+.react-flow__edge.eventflow-trace-edge-highlighted .react-flow__edge-path {
+  stroke-width: 4.5px !important;
+  filter: drop-shadow(0 0 4px rgba(234, 88, 12, 0.7));
+}
+
+.react-flow__edge.eventflow-trace-edge-highlighted {
+  z-index: 20;
+}
+
+.eventflow-edge-label--highlighted {
+  border-color: #ea580c;
+  color: #9a3412;
+}
+
 .theme-dark .eventflow-start-node {
   background: #eab308;
   border-color: #713f12;
