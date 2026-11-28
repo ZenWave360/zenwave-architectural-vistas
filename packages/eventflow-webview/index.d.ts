@@ -8,6 +8,7 @@ export declare const EVENTFLOW_WEBVIEW_INBOUND_MESSAGES: readonly [
   'setDisplaySettings',
   'highlightNode',
   'setHighlight',
+  'setVariantMarks',
   'renderGraph',
   'savePositionsFailed',
 ];
@@ -130,6 +131,18 @@ export interface SetHighlightMessage {
   payload: { highlight: { nodeIds: string[]; edgeIds: string[]; label?: string } | null };
 }
 
+/**
+ * Host to page: mark the failing variants of the dropdown (FV-R8). marks maps a variant id (the id of a variant in
+ * renderBundle.variants) to the messages of its findings. A leaf with an entry ends with ✗, a line with children shows
+ * how many of the variants under it fail, `authorized (14, 3 ✗)`, and the option's tooltip lists the findings. The host decides
+ * what fails; the page only counts. null or {} clears the marks. They stay until the next setVariantMarks and are cleared by a
+ * renderBundle that changes the diagram identity. A host that never sends it sees no change.
+ */
+export interface SetVariantMarksMessage {
+  type: 'setVariantMarks';
+  payload: { marks: Record<string, string[]> | null };
+}
+
 /** Legacy: a flow graph alone. Prefer renderBundle. */
 export interface RenderGraphMessage {
   type: 'renderGraph';
@@ -153,6 +166,7 @@ export type EventFlowWebviewInboundMessage =
   | SetDisplaySettingsMessage
   | HighlightNodeMessage
   | SetHighlightMessage
+  | SetVariantMarksMessage
   | RenderGraphMessage;
 
 /** Page to host, sent once when the page has loaded. payload was added in protocol version 1. */

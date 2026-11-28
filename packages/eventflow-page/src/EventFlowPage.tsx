@@ -7,6 +7,7 @@ import {
   type ServiceViewModel,
 } from '@zenwave360/vistas-eventflow/react';
 import { readHighlight, type FlowHighlight } from './highlight';
+import { readVariantMarks, type VariantMarks } from './variantTree';
 import {
   readRenderBundle,
   readDisplaySettings,
@@ -60,6 +61,8 @@ export interface EventFlowPageState {
   lanesSupported: boolean;
   /** The trace highlight the host last set (FX-R13), or null. The label is for the application to show. */
   highlight: FlowHighlight | null;
+  /** The findings of each failing variant by variant id, from the host's setVariantMarks (FV-R8); empty when it sent none. */
+  variantMarks: VariantMarks;
 }
 
 interface VariantState {
@@ -70,6 +73,7 @@ interface VariantState {
   shownVariantId: string | null;
 }
 
+const NO_MARKS: VariantMarks = {};
 const NO_VARIANTS: VariantState = { variants: [], variantTree: [], variantId: null, shownVariantId: null };
 
 function treeHas(nodes: readonly FlowVariantGroup['nodes'][number][], id: string): boolean {
@@ -159,6 +163,7 @@ function applyBridgeMessage(
   setDisplaySettings: (displaySettings: DiagramDisplaySettings) => void,
   highlightNode: (nodeId: string | null) => void,
   setHighlight: (highlight: FlowHighlight | null) => void,
+  setVariantMarks: (marks: VariantMarks | null) => void,
   savePositionsFailed: (message: string) => void
 ) {
   if (message.type === 'renderBundle') {
@@ -181,6 +186,10 @@ function applyBridgeMessage(
     setHighlight(readHighlight(message.payload?.highlight));
   }
 
+  if (message.type === 'setVariantMarks') {
+    setVariantMarks(readVariantMarks(message.payload?.marks));
+  }
+
   if (message.type === 'savePositionsFailed') {
     savePositionsFailed(typeof message.payload?.message === 'string' ? message.payload.message : '');
   }
@@ -199,6 +208,7 @@ export function EventFlowPage({ initialFlowViewModel = null, initialServiceViewM
   const [lanesSupported, setLanesSupported] = useState(false);
   const [highlightedNodeIds, setHighlightedNodeIds] = useState<string[]>([]);
   const [highlight, setHighlight] = useState<FlowHighlight | null>(null);
+  const [variantMarks, setVariantMarks] = useState<VariantMarks | null>(null);
   const [diagramId, setDiagramId] = useState<string | undefined>(undefined);
   const diagramIdRef = useRef<string | undefined>(undefined);
   const [variantState, setVariantState] = useState<VariantState>(NO_VARIANTS);
@@ -282,7 +292,10 @@ export function EventFlowPage({ initialFlowViewModel = null, initialServiceViewM
         nextDiagramId = undefined;
       }
       // A trace highlight belongs to one diagram: another flow clears it, a re-render of the same one keeps it.
-      if (nextDiagramId !== diagramIdRef.current) setHighlight(null);
+      if (nextDiagramId !== diagramIdRef.current) {
+        setHighlight(null);
+        setVariantMarks(null);
+      }
       diagramIdRef.current = nextDiagramId;
       setDiagramId(nextDiagramId);
       if (bundle.variants !== undefined || bundle.variant !== undefined || bundle.variantTree !== undefined) {
@@ -308,6 +321,7 @@ export function EventFlowPage({ initialFlowViewModel = null, initialServiceViewM
     };
     window.highlightNode = highlightNode;
     window.setHighlight = setHighlight;
+    window.setVariantMarks = setVariantMarks;
 
     const pendingMessages = window.__eventFlowPendingMessages ?? [];
     pendingMessages.forEach((message) => applyBridgeMessage(
@@ -317,6 +331,7 @@ export function EventFlowPage({ initialFlowViewModel = null, initialServiceViewM
       (nextDisplaySettings) => setDisplaySettings((current) => ({ ...current, ...readDisplaySettings(nextDisplaySettings) })),
       highlightNode,
       setHighlight,
+      setVariantMarks,
       savePositionsFailed
     ));
     window.__eventFlowPendingMessages = [];
@@ -327,6 +342,7 @@ export function EventFlowPage({ initialFlowViewModel = null, initialServiceViewM
       delete window.setDisplaySettings;
       delete window.highlightNode;
       delete window.setHighlight;
+      delete window.setVariantMarks;
       delete window.savePositionsFailed;
     };
   }, []);
@@ -387,6 +403,7 @@ export function EventFlowPage({ initialFlowViewModel = null, initialServiceViewM
         lanesActive,
         lanesSupported,
         highlight,
+        variantMarks: variantMarks ?? NO_MARKS,
   };
   const status = statusBar?.(state);
 
