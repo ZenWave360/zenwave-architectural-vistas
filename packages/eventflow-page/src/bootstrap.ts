@@ -5,6 +5,7 @@
  */
 import type { LanesMode, DiagramDisplaySettings, FlowViewModel, ServiceViewModel } from '@zenwave360/vistas-eventflow/react';
 import { readHighlight, type FlowHighlight } from './highlight';
+import { readVariantMarks, type VariantMarks } from './variantTree';
 import { EVENTFLOW_WEBVIEW_PROTOCOL, EVENTFLOW_WEBVIEW_PROTOCOL_VERSION } from './protocol';
 
 export type ViewMode = 'flow' | 'services';
@@ -99,6 +100,8 @@ export interface BridgeMessage {
     nodeId?: string | null;
     /** setHighlight: the nodes and edges to emphasise, or null to clear. */
     highlight?: unknown;
+    /** setVariantMarks: the findings of each failing variant by variant id, or null to clear. */
+    marks?: unknown;
     /** savePositionsFailed: why the host could not write the positions. */
     message?: string;
   };
@@ -116,6 +119,7 @@ declare global {
     setDisplaySettings?: (displaySettings: DiagramDisplaySettings) => void;
     highlightNode?: (nodeId: string | null) => void;
     setHighlight?: (highlight: FlowHighlight | null) => void;
+    setVariantMarks?: (marks: VariantMarks | null) => void;
     savePositionsFailed?: (message: string) => void;
     /** Messaging channel a host may inject before the page scripts run. Preferred over any other channel. */
     __zenwaveHost?: HostChannel;
@@ -305,6 +309,14 @@ window.addEventListener('message', (event: MessageEvent) => {
   if (msg.type === 'setHighlight') {
     if (typeof window.setHighlight === 'function') {
       window.setHighlight(readHighlight(msg.payload?.highlight));
+    } else {
+      pending.push(msg);
+    }
+  }
+
+  if (msg.type === 'setVariantMarks') {
+    if (typeof window.setVariantMarks === 'function') {
+      window.setVariantMarks(readVariantMarks(msg.payload?.marks));
     } else {
       pending.push(msg);
     }
