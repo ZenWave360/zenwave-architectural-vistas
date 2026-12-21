@@ -4,8 +4,8 @@
     { "id": "event:PaymentTimedOut", "type": "EVENT", "label": "PaymentTimedOut", "system": "shop", "service": "payments", "sourceRef": { "file": "order.zfl", "line": 3, "column": 1 }, "position": { "x": 0, "y": 40 }, "dimensions": { "width": 160, "height": 48 } },
     { "id": "command:expireReservation", "type": "COMMAND", "label": "expireReservation", "system": "shop", "service": "orders", "sourceRef": { "file": "order.zfl", "line": 5, "column": 1 }, "position": { "x": 260, "y": 40 }, "dimensions": { "width": 180, "height": 56 } },
     { "id": "noop:expireReservation:0", "type": "NOOP", "label": "noop: already expired", "reason": "already expired", "system": "shop", "service": "orders", "sourceRef": { "file": "order.zfl", "line": 7, "column": 3 }, "position": { "x": 540, "y": 0 }, "dimensions": { "width": 200, "height": 56 } },
-    { "id": "noop:expireReservation:1", "type": "NOOP", "label": "noop", "reason": null, "system": "shop", "service": "orders", "sourceRef": { "file": "order.zfl", "line": 8, "column": 3 }, "position": { "x": 540, "y": 100 }, "dimensions": { "width": 200, "height": 56 } },
-    { "id": "command:releaseStock", "type": "COMMAND", "label": "releaseStock", "system": "shop", "service": "stock", "sourceRef": { "file": "order.zfl", "line": 10, "column": 1 }, "position": { "x": 540, "y": 200 }, "dimensions": { "width": 180, "height": 56 } }
+    { "id": "noop:expireReservation:1", "type": "NOOP", "label": "noop", "reason": null, "system": "shop", "service": "orders", "sourceRef": { "file": "order.zfl", "line": 8, "column": 3 }, "position": { "x": 540, "y": 150 }, "dimensions": { "width": 200, "height": 56 } },
+    { "id": "command:releaseStock", "type": "COMMAND", "label": "releaseStock", "system": "shop", "service": "stock", "sourceRef": { "file": "order.zfl", "line": 10, "column": 1 }, "position": { "x": 540, "y": 300 }, "dimensions": { "width": 180, "height": 56 } }
   ],
   "edges": [
     { "id": "e1", "source": "event:PaymentTimedOut", "target": "command:expireReservation", "type": "CAUSATION", "outcome": null, "label": null, "sourceRef": null },
