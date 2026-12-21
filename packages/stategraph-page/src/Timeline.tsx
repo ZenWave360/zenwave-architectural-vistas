@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { showState, stepLabel, type GraphIndex } from './model';
+import { showState, stepLabel, stepOrigin, type GraphIndex } from './model';
+import { StepNotes } from './Panels';
 import type { GraphEdge, StepInfo } from './types';
 
 export interface TimelineProps {
@@ -9,7 +10,7 @@ export interface TimelineProps {
   /** The state at each step: the start, then each edge's target. */
   states: readonly string[];
   cursor: number;
-  /** What the start row shows: the start's trigger, line and emits, when a trace has told. */
+  /** What the start row shows: the start's trigger, line and emits, when the exploration has told. */
   startStep: StepInfo | undefined;
   onMove: (step: number) => void;
   onOpenLine: (line: number, edge: GraphEdge | undefined) => void;
@@ -73,11 +74,10 @@ export function Timeline({ index, path, states, cursor, startStep, onMove, onOpe
                 <td className="sg-col-step">
                   <div className="sg-step-label">{edge ? stepLabel(edge) : index.graph.start || 'start'}</div>
                   <div className="sg-step-sub">
-                    {edge ? [edge.kind === 'timer' ? 'timer' : edge.kind === 'continuation' ? 'continuation' : edge.trigger ? `on ${edge.trigger}` : edge.kind, stateId].join(' · ') : `start · ${stateId}`}
+                    {edge ? `${stepOrigin(edge)} · ${stateId}` : `start · ${stateId}`}
                     {info?.line !== undefined ? <> · <LineButton line={info.line} onOpen={() => onOpenLine(info.line!, edge)} /></> : null}
                   </div>
-                  {edge?.noop ? <div className="sg-step-noop">noop{edge.noop.reason ? `: ${edge.noop.reason}` : ''}</div> : null}
-                  {edge?.assumed?.length ? <div className="sg-step-assumed">{edge.assumed.join('; ')}</div> : null}
+                  {edge ? <StepNotes step={edge} /> : null}
                 </td>
                 {index.memberNames.map((name) => {
                   const state = node?.members[name] ?? 'none';

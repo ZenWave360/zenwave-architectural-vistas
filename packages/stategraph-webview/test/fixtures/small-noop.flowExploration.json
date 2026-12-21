@@ -13,7 +13,7 @@
  "starts": [
   {
    "start": "Go",
-   "line": 5,
+   "line": 3,
    "result": "violations",
    "checks": "run",
    "summary": {
@@ -41,7 +41,7 @@
        "state": "s0",
        "kind": "start",
        "trigger": "Go",
-       "line": 5,
+       "line": 3,
        "emits": [
         "Go"
        ],
@@ -146,7 +146,7 @@
        "state": "s0",
        "kind": "start",
        "trigger": "Go",
-       "line": 5,
+       "line": 3,
        "emits": [
         "Go"
        ],
@@ -250,7 +250,7 @@
        "state": "s0",
        "kind": "start",
        "trigger": "Go",
-       "line": 5,
+       "line": 3,
        "emits": [
         "Go"
        ],
@@ -354,7 +354,7 @@
        "state": "s0",
        "kind": "start",
        "trigger": "Go",
-       "line": 5,
+       "line": 3,
        "emits": [
         "Go"
        ],

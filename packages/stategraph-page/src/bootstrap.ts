@@ -3,11 +3,11 @@
  * and the visualizers. It is part of the entry chunk, so the page needs no inline script and works under a
  * content security policy that only allows scripts from the page's own location.
  *
- * Host to page: renderStateGraph, selectTrace. Page to host: webviewReady, openSourceLine. See the package README.
+ * Host to page: renderStateGraph, selectTrace. Page to host: webviewReady, openSourceLine, openReplay, openSequence. See the package README.
  */
 import { STATEGRAPH_WEBVIEW_PROTOCOL, STATEGRAPH_WEBVIEW_PROTOCOL_VERSION } from './protocol';
 import { readRenderBundle, readSelection, type RenderBundle } from './read';
-import type { TraceSelection } from './types';
+import type { FindingRef, TraceSelection } from './types';
 
 export type { RenderBundle };
 
@@ -44,7 +44,7 @@ export const webviewReadyMessage = {
   },
 } as const;
 
-/** What a step opens in the source: the line of the ZFL document, and which command or timer it belongs to. */
+/** What a step opens in the source: the line, of which document, and which command or timer it belongs to. */
 export interface SourceLine {
   line: number;
   command?: string;
@@ -53,11 +53,23 @@ export interface SourceLine {
   stateId?: string;
   /** The check, when the line belongs to a finding. */
   check?: string;
+  /** The system whose ZDL the line is a line of. Without it the line is one of the flow's ZFL document. */
+  system?: string;
 }
 
 /** Page to host, when the user clicks a line number. Never sent for a host message. */
 export function openSourceLineMessage(source: SourceLine) {
   return { type: 'openSourceLine', payload: source } as const;
+}
+
+/** Page to host, when the user asks for the replay of a finding on the EventFlow diagram. */
+export function openReplayMessage(finding: FindingRef) {
+  return { type: 'openReplay', payload: { finding } } as const;
+}
+
+/** Page to host, when the user asks for the sequence diagram of a finding. */
+export function openSequenceMessage(finding: FindingRef) {
+  return { type: 'openSequence', payload: { finding } } as const;
 }
 
 window.__stateGraphPendingMessages = window.__stateGraphPendingMessages ?? [];

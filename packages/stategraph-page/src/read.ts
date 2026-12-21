@@ -3,7 +3,7 @@
  * older or leaner server may leave out a list, and the page fills it with an empty one rather than failing.
  */
 import type { FlowViewModel } from '@zenwave360/vistas-eventflow/react';
-import type { Exploration, FindingRef, GraphEdge, GraphMember, GraphNode, StateGraph, TraceSelection } from './types';
+import type { Exploration, FindingLink, FindingRef, GraphEdge, GraphMember, GraphNode, PendingDelivery, StateGraph, TraceSelection } from './types';
 
 export interface RenderBundle {
   /** The result of zenwave/flowStateGraph. A new graph resets the trace to the selection, or to the start. Omit to leave the current one. */
@@ -14,6 +14,8 @@ export interface RenderBundle {
   flowGraph?: FlowViewModel | null;
   /** Something stable for one diagram, such as the document URI, the flow and the start. The EventFlow canvas frames on it. */
   diagramId?: string;
+  /** What the host can open for a finding. A link it does not name is not shown. Omit to leave the current ones. */
+  links?: FindingLink[];
   /** What to load once this bundle is in. */
   select?: TraceSelection;
 }
@@ -44,13 +46,18 @@ function readMember(value: unknown): GraphMember[] {
   return [{ name: value.name, many: value.many === true, states: strings(value.states) }];
 }
 
+function readPending(value: Record<string, unknown>): PendingDelivery {
+  const line = optionalLine(value.line);
+  return { event: String(value.event ?? ''), command: String(value.command ?? ''), ...(line === undefined ? {} : { line }) };
+}
+
 function readNode(value: unknown): GraphNode[] {
   if (!isRecord(value) || typeof value.id !== 'string') return [];
   const node: GraphNode = {
     ...(value as unknown as GraphNode),
     id: value.id,
     members: stringMap(value.members),
-    pending: Array.isArray(value.pending) ? value.pending.filter(isRecord).map((entry) => ({ event: String(entry.event ?? ''), command: String(entry.command ?? '') })) : [],
+    pending: Array.isArray(value.pending) ? value.pending.filter(isRecord).map(readPending) : [],
     timers: strings(value.timers),
     ends: strings(value.ends),
     atRest: value.atRest === true,
@@ -115,6 +122,8 @@ export function readSelection(value: unknown): TraceSelection | undefined {
   return selection;
 }
 
+const FINDING_LINKS: readonly FindingLink[] = ['replay', 'sequence'];
+
 /** Normalizes a host renderStateGraph payload. A field the host did not send is left out of the result. */
 export function readRenderBundle(payload: unknown): RenderBundle {
   const record = isRecord(payload) ? payload : {};
@@ -123,6 +132,7 @@ export function readRenderBundle(payload: unknown): RenderBundle {
   if ('exploration' in record) bundle.exploration = readExploration(record.exploration);
   if ('flowGraph' in record) bundle.flowGraph = isRecord(record.flowGraph) ? (record.flowGraph as unknown as FlowViewModel) : null;
   if (typeof record.diagramId === 'string') bundle.diagramId = record.diagramId;
+  if ('links' in record) bundle.links = FINDING_LINKS.filter((link) => strings(record.links).includes(link));
   const select = readSelection(record.select);
   if (select) bundle.select = select;
   return bundle;

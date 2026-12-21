@@ -26,6 +26,12 @@ test('a leaner graph gets empty lists, and what is not a graph is none', () => {
   for (const value of [null, undefined, 3, 'x', [], {}, { nodes: [], edges: [] }, { nodes: [{ id: 's0' }] }]) assert.equal(readStateGraph(value), null);
 });
 
+test('a pending delivery keeps the line of its when, and a state keeps what tells it apart', () => {
+  const graph = readStateGraph(fixture('small-joins.flowStateGraph'))!;
+  assert.deepEqual(graph.nodes, fixture('small-joins.flowStateGraph').nodes);
+  assert.ok(graph.nodes.some((node) => node.pending.some((delivery) => delivery.line !== undefined)));
+});
+
 test('a graph the server cut or did not finish says so', () => {
   const base = { nodes: [{ id: 's0' }], edges: [] };
   assert.deepEqual([readStateGraph({ ...base, cut: true, complete: false })!.cut, readStateGraph({ ...base, cut: true, complete: false })!.complete], [true, false]);
@@ -44,6 +50,8 @@ test('a bundle carries only what the host sent', () => {
   assert.deepEqual(readRenderBundle(undefined), {});
   assert.deepEqual(readRenderBundle({ diagramId: 'd' }), { diagramId: 'd' });
   assert.deepEqual(readRenderBundle({ stateGraph: null, exploration: null, flowGraph: null }), { stateGraph: null, exploration: null, flowGraph: null });
+  assert.deepEqual(readRenderBundle({ links: ['sequence', 'other', 'replay'] }), { links: ['replay', 'sequence'] });
+  for (const links of [null, [], 'replay']) assert.deepEqual(readRenderBundle({ links }), { links: [] });
   const bundle = readRenderBundle({ stateGraph: fixture('small.flowStateGraph'), exploration: fixture('small.flowExploration'), flowGraph: fixture('small.eventFlowView'), select: { stateId: 's2' } });
   assert.equal(bundle.stateGraph!.nodes.length, 5);
   assert.equal(bundle.exploration!.flow, 'F');

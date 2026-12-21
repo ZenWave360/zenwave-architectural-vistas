@@ -1,5 +1,7 @@
 // The host bridge must be evaluated before React and the visualizers.
 export {
+  openReplayMessage,
+  openSequenceMessage,
   openSourceLineMessage,
   postToHost,
   webviewReadyMessage,

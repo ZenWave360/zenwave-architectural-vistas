@@ -6,10 +6,12 @@ import test from 'node:test';
 import {
   abbreviate,
   buildIndex,
+  checksRan,
   CHIP_HEIGHT,
   CHIP_WIDTH,
   enabledSteps,
   findFinding,
+  findingRef,
   findingsOf,
   groupByTuple,
   linkKey,
@@ -17,17 +19,22 @@ import {
   resolveTrace,
   shortestPath,
   startStepOf,
+  stateDetail,
   stepHighlight,
   stepLabel,
+  stepOrigin,
   takeStep,
+  tupleVerdict,
   verdictOf,
 } from '../src/model.ts';
-import type { Exploration, StateGraph } from '../src/types.ts';
+import type { Exploration, GraphNode, StateGraph, TraceStep } from '../src/types.ts';
 
 const fixture = <T>(name: string): T => JSON.parse(readFileSync(new URL(`../../stategraph-webview/test/fixtures/${name}.json`, import.meta.url), 'utf8')) as T;
 
 const arcadia = fixture<StateGraph>('arcadia.flowStateGraph');
 const arcadiaExploration = fixture<Exploration>('arcadia.flowExploration');
+const arcadiaNoop = fixture<StateGraph>('arcadia-noop.flowStateGraph');
+const joins = fixture<StateGraph>('small-joins.flowStateGraph');
 const small = fixture<StateGraph>('small.flowStateGraph');
 const smallNoop = fixture<StateGraph>('small-noop.flowStateGraph');
 
@@ -80,7 +87,7 @@ test('a state the start cannot reach has no trace', () => {
 test('nodes are grouped by their members tuple, and no node or edge is lost', () => {
   const index = buildIndex(arcadia);
   const grouped = groupByTuple(index);
-  assert.equal(grouped.tuples.length, 58);
+  assert.equal(grouped.tuples.length, 59);
   assert.equal(grouped.tuples.reduce((sum, tuple) => sum + tuple.nodeIds.length, 0), arcadia.nodes.length);
   const folded = grouped.tuples.reduce((sum, tuple) => sum + tuple.loops, 0);
   const linked = [...grouped.links.values()].reduce((sum, count) => sum + count, 0);
@@ -101,7 +108,7 @@ test('an edge that changes no member is a count on its tuple; one that changes a
     assert.equal(from !== to, changes, `${edge.from}→${edge.to} ${JSON.stringify(edge.diff)}`);
     if (changes) assert.ok(grouped.links.has(linkKey(from, to)));
   }
-  assert.equal(grouped.tuples.reduce((sum, tuple) => sum + tuple.loops, 0), 1603);
+  assert.equal(grouped.tuples.reduce((sum, tuple) => sum + tuple.loops, 0), arcadia.edges.filter((edge) => Object.keys(edge.diff).length === 0).length);
 });
 
 test('a tuple counts the states at rest and the bad ones', () => {
@@ -133,8 +140,8 @@ test('the layers follow the steps from the start and no two chips overlap', () =
 test('each finding of Arcadia places its trace on the graph, ending at the state the trace ends at', () => {
   const index = buildIndex(arcadia);
   const findings = findingsOf(arcadiaExploration, 'StartOrderCheckout');
-  assert.equal(findings.length, 8);
-  assert.deepEqual(findings.filter((finding) => !finding.trace).map((finding) => finding.check), ['E6', 'E6'], 'the findings of the flow have no trace');
+  assert.equal(findings.length, 18);
+  assert.deepEqual(findings.filter((finding) => !finding.trace).map((finding) => finding.check), ['E6'], 'the finding of the flow has no trace');
   for (const finding of findings.filter((candidate) => candidate.trace)) {
     const path = resolveTrace(index, finding.trace!);
     assert.equal(path.length, finding.trace!.length - 1, `${finding.check} line ${finding.range?.line}`);
@@ -218,8 +225,156 @@ test('abbreviations of states and the verdict of a node', () => {
 });
 
 test('the start step of a trace is the start\'s trigger, with the EventFlow nodes it lights', () => {
-  const start = startStepOf(findingsOf(arcadiaExploration, 'StartOrderCheckout'))!;
+  const start = startStepOf(arcadiaExploration, 'StartOrderCheckout')!;
   assert.equal(start.trigger, 'StartOrderCheckout');
   assert.deepEqual(start.flowNodes, ['event:StartOrderCheckout']);
-  assert.equal(startStepOf([]), undefined);
+  assert.equal(start.line, 42);
+  assert.equal(startStepOf(null, 'StartOrderCheckout'), undefined);
+  assert.equal(startStepOf(arcadiaExploration, 'Other'), undefined);
+});
+
+test('a start with no findings has its start step from a state at rest, or only its line and event', () => {
+  const [own] = arcadiaExploration.starts!.filter((start) => start.start === 'StartOrderCheckout');
+  const clean: Exploration = { starts: [{ ...own!, findings: [] }] };
+  assert.deepEqual(startStepOf(clean, 'StartOrderCheckout'), own!.findings![0]!.trace![0]);
+  const bare = startStepOf({ starts: [{ start: 'Go', line: 5 }] }, 'Go')!;
+  assert.deepEqual([bare.trigger, bare.line, bare.emits, bare.flowNodes], ['Go', 5, ['Go'], []]);
+});
+
+test('of parallel edges between two states, a trace takes the one its step describes', () => {
+  for (const graph of [arcadia, arcadiaNoop]) {
+    const index = buildIndex(graph);
+    const byPair = new Map<string, number[]>();
+    graph.edges.forEach((edge, at) => byPair.set(`${edge.from}>${edge.to}`, [...(byPair.get(`${edge.from}>${edge.to}`) ?? []), at]));
+    const parallel = [...byPair.values()].filter((edges) => edges.length > 1);
+    assert.ok(parallel.length > 0);
+    for (const at of parallel.flat()) {
+      const { from, to, ...step } = graph.edges[at]!;
+      const before = shortestPath(index, from)!;
+      const trace: TraceStep[] = [...before, at].map((edgeIndex) => {
+        const { from: _from, to: state, ...info } = graph.edges[edgeIndex]!;
+        return { ...info, state };
+      });
+      assert.equal(resolveTrace(index, trace).at(-1), at, `${from}→${to} ${step.command} ${step.emits}`);
+    }
+  }
+});
+
+test('a leaner trace step, from an older server, still finds its edge', () => {
+  const index = buildIndex(arcadiaNoop);
+  const edge = arcadiaNoop.edges[0]!;
+  const step = { state: edge.to, kind: edge.kind, command: edge.command, line: edge.line } as TraceStep;
+  assert.deepEqual(resolveTrace(index, [step]), [0]);
+});
+
+/** What the state detail says of a state, without its name. */
+const says = (node: GraphNode) => JSON.stringify([...stateDetail(node).map((field) => [field.label, field.values]), verdictOf(node), node.expanded]);
+
+test('no two states of a graph have the same detail (FX-R17)', () => {
+  for (const graph of [arcadia, arcadiaNoop, small, smallNoop, joins]) {
+    const seen = new Map<string, string>();
+    for (const node of graph.nodes) {
+      const text = says(node);
+      assert.equal(seen.get(text), undefined, `${node.id} reads as ${seen.get(text)}: ${text}`);
+      seen.set(text, node.id);
+    }
+  }
+});
+
+test('each thing that tells a state apart changes its detail', () => {
+  const base: GraphNode = {
+    id: 's1', members: { Order: 'CREATED' }, pending: [{ event: 'A', command: 'close', line: 3 }], timers: ['t after A'], spentTimers: [], ends: [], atRest: false, expanded: true,
+    pendingAsyncCalls: [{ command: 'notify', caller: 'open', line: 8 }],
+    continuations: ['pay on Payment (STARTED)'],
+    chosen: [{ command: 'pay', option: 0, outcome: 'pay (Paid)', trigger: 'A', line: 4, caller: 'open', at: 0, rows: [0], silent: ['log'], undo: { Order: 'none' } }],
+    halfJoins: [{ command: 'close', line: 3, seen: ['A'], waits: ['B'] }],
+    joinCounts: [{ command: 'close', line: 3, counts: [1, 0], fired: false }],
+    retries: { pay: 1 },
+    rules: { small: 'holds' },
+  };
+  const chosen = base.chosen![0]!;
+  const others: Array<Partial<GraphNode>> = [
+    { members: { Order: 'CONFIRMED' } },
+    { pending: [{ event: 'A', command: 'close', line: 9 }] },
+    { timers: [], spentTimers: ['t after A'] },
+    { timers: [], cancelledTimers: ['t after A'] },
+    { pendingAsyncCalls: [{ command: 'notify', caller: 'other', line: 8 }] },
+    { pendingAsyncCalls: [{ command: 'notify', caller: 'open', line: 9 }] },
+    { continuations: ['pay on Payment (DONE)'] },
+    { ends: ['Closed'] },
+    { expanded: false },
+    { halfJoins: [{ command: 'close', line: 3, seen: ['B'], waits: ['A'] }] },
+    { halfJoins: [{ command: 'close', line: 7, seen: ['A'], waits: ['B'] }] },
+    { joinCounts: [{ command: 'close', line: 3, counts: [2, 0], fired: false }] },
+    { joinCounts: [{ command: 'close', line: 3, counts: [], fired: true }] },
+    { retries: { pay: 2 } },
+    { rules: { small: 'does not hold' } },
+    ...[{ option: 1 }, { outcome: 'pay (Declined)' }, { trigger: 'B' }, { line: 5 }, { caller: 'other' }, { at: 1 }, { rows: [0, 1] }, { silent: [] }, { undo: { Order: 'CREATED' } }]
+      .map((other) => ({ chosen: [{ ...chosen, ...other }] })),
+  ];
+  const all = [base, ...others.map((other) => ({ ...base, ...other }))].map(says);
+  assert.equal(new Set(all).size, all.length);
+});
+
+test('the detail reads in words', () => {
+  const of = (node: Partial<GraphNode>) => Object.fromEntries(stateDetail({ id: 's', members: {}, pending: [], timers: [], ends: [], atRest: false, ...node }).map((field) => [field.field, field.values]));
+  const detail = of({
+    pending: [{ event: 'A', command: 'close', line: 3 }],
+    chosen: [{ command: 'pay', option: 1, outcome: 'pay [ok] (Paid)', trigger: 'A', line: 4, at: 0, rows: [0], silent: ['log'], undo: { Order: 'none' } }],
+    halfJoins: [{ command: 'close', line: 3, seen: ['A'], waits: ['B'] }],
+    joinCounts: [{ command: 'close', line: 3, counts: [1, 0], fired: false }],
+    retries: { pay: 2 },
+    rules: { small: 'does not hold' },
+  });
+  assert.deepEqual(detail.pending, ['A → close (line 3)']);
+  assert.deepEqual(detail.chosen, ['pay (on A, line 4): outcome 2, pay [ok] (Paid); stopped at operation 1; rows taken: 1; did nothing: log; a noop sets back Order to —']);
+  assert.deepEqual(detail.halfJoins, ['close (line 3): has A, waits for B']);
+  assert.deepEqual(detail.joinCounts, ['close (line 3): 1 and 0 seen, by group']);
+  assert.deepEqual(detail.retries, ['pay ×2']);
+  assert.deepEqual(detail.rules, ['small does not hold']);
+  // what the state holds nothing of is an empty field, or no field at all
+  assert.deepEqual(of({}), { members: [], pending: [], pendingAsyncCalls: [], timers: [], spentTimers: [], cancelledTimers: [], continuations: [], ends: [] });
+});
+
+test('a tuple is good or bad only when its states at rest have a verdict', () => {
+  const unchecked: StateGraph = { ...smallNoop, checks: 'not run', nodes: smallNoop.nodes.map((node) => (node.atRest ? { ...node, verdict: null } : node)) };
+  assert.deepEqual([...new Set(groupByTuple(buildIndex(unchecked)).tuples.map(tupleVerdict))].sort(), ['moving', 'rest']);
+  assert.deepEqual([...new Set(groupByTuple(buildIndex(smallNoop)).tuples.map(tupleVerdict))].sort(), ['bad', 'good', 'moving']);
+  assert.equal(checksRan(arcadiaExploration, 'StartOrderCheckout'), true);
+  assert.equal(checksRan({ starts: [{ start: 'Go', checks: 'not run' }] }, 'Go'), false);
+  assert.equal(checksRan(null, 'Go'), null);
+});
+
+test('a step says where it comes from: the event it takes, or the one its timer started with', () => {
+  assert.equal(stepOrigin({ kind: 'delivery', trigger: 'A' }), 'on A');
+  assert.equal(stepOrigin({ kind: 'timer', trigger: 'A' }), 'timer after A');
+  assert.equal(stepOrigin({ kind: 'timer' }), 'timer');
+  assert.equal(stepOrigin({ kind: 'continuation', trigger: 'A' }), 'continuation on A');
+  assert.equal(stepOrigin({ kind: 'asyncCall' }), 'async call');
+});
+
+test('the key of a finding is its check, line and subject; a finding with no trace or line has none', () => {
+  const findings = findingsOf(arcadiaExploration, 'StartOrderCheckout');
+  assert.deepEqual(findingRef(findings.find((finding) => finding.check === 'E3')!), { check: 'E3', line: 336, subject: 'Order' });
+  assert.deepEqual(findingRef(findings.find((finding) => finding.check === 'E2')!), { check: 'E2', line: 338 });
+  assert.equal(findingRef(findings.find((finding) => finding.check === 'E6')!), undefined);
+  assert.equal(findingRef({ ...findings[0]!, range: undefined }), undefined);
+  // each names one finding of the start
+  findings.forEach((finding, at) => {
+    const ref = findingRef(finding);
+    if (ref) assert.equal(findFinding(findings, ref), at);
+  });
+});
+
+test('every node and edge a step crosses is one of the EventFlow view, the noops of a command included', () => {
+  for (const name of ['arcadia', 'arcadia-noop', 'small', 'small-noop', 'small-joins']) {
+    const graph = fixture<StateGraph>(`${name}.flowStateGraph`);
+    const view = fixture<{ nodes: Array<{ id: string }>; edges: Array<{ id: string }> }>(`${name}.eventFlowView`);
+    const nodes = new Set(view.nodes.map((node) => node.id));
+    const edges = new Set(view.edges.map((edge) => edge.id));
+    for (const edge of graph.edges) {
+      assert.deepEqual(edge.flowNodes.filter((id) => !nodes.has(id)), [], name);
+      assert.deepEqual(edge.flowEdges.filter((id) => !edges.has(id)), [], name);
+    }
+  }
 });

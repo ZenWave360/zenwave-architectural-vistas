@@ -1,4 +1,4 @@
-import { CHIP_HEIGHT, CHIP_WIDTH, abbreviate, showState, type GraphIndex, type TupleGraph } from './model';
+import { CHIP_HEIGHT, CHIP_WIDTH, abbreviate, showState, tupleVerdict, type GraphIndex, type TupleGraph } from './model';
 
 export interface GraphMapProps {
   index: GraphIndex;
@@ -59,11 +59,11 @@ export function GraphMap({ index, grouped, currentTuple, traceTuples, traceLinks
           ))}
         </svg>
         {grouped.tuples.map((tuple, tupleIndex) => {
+          const verdict = tupleVerdict(tuple);
           const title = `${index.memberNames.map((name, at) => `${name} ${showState(tuple.states[at]!)}`).join(', ')} · ${tuple.nodeIds.length} states`
-            + (tuple.rest ? `, ${tuple.rest} at rest` : '') + (tuple.bad ? `, ${tuple.bad} bad` : '');
+            + (tuple.rest ? `, ${tuple.rest} at rest` : '') + (tuple.bad ? `, ${tuple.bad} bad` : '') + (verdict === 'rest' ? ', not checked' : '');
           const classes = ['sg-chip'];
-          if (tuple.bad > 0) classes.push('sg-chip--bad');
-          else if (tuple.rest > 0) classes.push('sg-chip--good');
+          if (verdict !== 'moving') classes.push(`sg-chip--${verdict}`);
           if (traceTuples.has(tupleIndex)) classes.push('sg-chip--trace');
           if (tupleIndex === currentTuple) classes.push('sg-chip--current');
           return (
@@ -79,7 +79,7 @@ export function GraphMap({ index, grouped, currentTuple, traceTuples, traceLinks
               data-states={tuple.states.join('|')}
               data-current={tupleIndex === currentTuple ? 'true' : undefined}
               data-in-trace={traceTuples.has(tupleIndex) ? 'true' : undefined}
-              data-verdict={tuple.bad > 0 ? 'bad' : tuple.rest > 0 ? 'good' : undefined}
+              data-verdict={verdict === 'moving' ? undefined : verdict}
               onClick={() => onPickTuple(tupleIndex)}
             >
               {chipLines(tuple.states).map((line, at) => (

@@ -13,5 +13,5 @@ export const STATEGRAPH_WEBVIEW_ENTRY = 'webview/index.html';
 /** Message types a host may send to the page. The page ignores any other type. */
 export const STATEGRAPH_WEBVIEW_INBOUND_MESSAGES = Object.freeze(['renderStateGraph', 'selectTrace']);
 
-/** Message types the page sends to its host. openSourceLine only follows a click on a line number. */
-export const STATEGRAPH_WEBVIEW_OUTBOUND_MESSAGES = Object.freeze(['webviewReady', 'openSourceLine']);
+/** Message types the page sends to its host. All but webviewReady only follow a click of the user. */
+export const STATEGRAPH_WEBVIEW_OUTBOUND_MESSAGES = Object.freeze(['webviewReady', 'openSourceLine', 'openReplay', 'openSequence']);

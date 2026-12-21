@@ -3,7 +3,7 @@
  * nodes by member tuple, finds shortest traces, places a finding's trace on the graph and lists the steps a state
  * enables. The server computes none of this (FX-R18): the page does, from the whole graph.
  */
-import type { Exploration, Finding, FindingRef, GraphEdge, GraphNode, StateGraph, StepInfo, TraceStep } from './types';
+import type { ChosenOutcome, Exploration, Finding, FindingRef, GraphEdge, GraphNode, StateGraph, StepInfo, TraceStep } from './types';
 
 export interface GraphIndex {
   graph: StateGraph;
@@ -64,13 +64,32 @@ export function pathStates(index: GraphIndex, path: readonly number[]): string[]
   return [index.startId, ...path.map((edgeIndex) => index.graph.edges[edgeIndex]!.to)];
 }
 
-function sameStep(edge: GraphEdge, step: TraceStep): boolean {
-  return edge.kind === step.kind && edge.command === step.command && edge.timer === step.timer && edge.line === step.line;
+/** What tells apart two steps between the same two states, the most telling first. */
+const STEP_FIELDS = ['kind', 'command', 'timer', 'line', 'trigger', 'emits', 'outcomes', 'noop', 'assumed', 'reads', 'join', 'flowNodes', 'flowEdges'] as const;
+
+/** Whether each field of the step is the same on the edge. An absent field and an empty one are the same. */
+function agreement(edge: GraphEdge, step: TraceStep): boolean[] {
+  const text = (value: unknown) => (value === undefined || (Array.isArray(value) && value.length === 0) ? '' : JSON.stringify(value));
+  return STEP_FIELDS.map((field) => text(edge[field]) === text(step[field]));
+}
+
+/** The first of the candidates that agrees most with the step, a field counting more than all those after it. */
+function closestEdge(index: GraphIndex, candidates: readonly number[], step: TraceStep): number | undefined {
+  let best: number | undefined;
+  let bestScore = -1;
+  for (const candidate of candidates) {
+    const score = agreement(index.graph.edges[candidate]!, step).reduce((sum, same) => sum * 2 + Number(same), 0);
+    if (score > bestScore) {
+      best = candidate;
+      bestScore = score;
+    }
+  }
+  return best;
 }
 
 /**
  * Places the steps of a finding's trace on the graph: each step is the edge from the previous state to the state the
- * step reaches, the one that also agrees on kind, command or timer and line. It stops at a step the graph has no edge
+ * step reaches; of several, the one that agrees most with the step (what it emits, its outcomes and the rest). It stops at a step the graph has no edge
  * for, so a trace from another run loads as far as it agrees.
  */
 export function resolveTrace(index: GraphIndex, trace: readonly TraceStep[]): number[] {
@@ -79,7 +98,7 @@ export function resolveTrace(index: GraphIndex, trace: readonly TraceStep[]): nu
   for (const step of trace) {
     if (step.kind === 'start') continue;
     const candidates = (index.out.get(at) ?? []).filter((edgeIndex) => index.graph.edges[edgeIndex]!.to === step.state);
-    const edgeIndex = candidates.find((candidate) => sameStep(index.graph.edges[candidate]!, step)) ?? candidates[0];
+    const edgeIndex = closestEdge(index, candidates, step);
     if (edgeIndex === undefined) break;
     path.push(edgeIndex);
     at = step.state;
@@ -94,17 +113,38 @@ export function findingsOf(exploration: Exploration | null | undefined, start: s
   return [...own, ...(exploration.findings ?? [])];
 }
 
-/** The step that starts every trace (kind `start`): the start's trigger, its line and the EventFlow nodes it lights. Any finding's trace has it. */
-export function startStepOf(findings: readonly Finding[]): TraceStep | undefined {
-  for (const finding of findings) {
-    const first = finding.trace?.[0];
+/**
+ * The step that starts every trace (kind `start`): the start's trigger, its line and the EventFlow nodes it lights. Any
+ * trace of the start has it, of a finding or of a state at rest; with neither, what the exploration says of the start.
+ */
+export function startStepOf(exploration: Exploration | null | undefined, start: string): StepInfo | undefined {
+  const own = exploration?.starts?.find((candidate) => candidate.start === start);
+  if (!own) return undefined;
+  for (const { trace } of [...(own.findings ?? []), ...(own.atRest ?? [])]) {
+    const first = trace?.[0];
     if (first?.kind === 'start') return first;
   }
-  return undefined;
+  return { kind: 'start', trigger: start, line: own.line, emits: [start], diff: {}, flowNodes: [], flowEdges: [] };
+}
+
+/** Whether the checks ran for the start; without them no finding is no news. Null when there is no exploration to tell. */
+export function checksRan(exploration: Exploration | null | undefined, start: string): boolean | null {
+  const own = exploration?.starts?.find((candidate) => candidate.start === start);
+  return own ? own.checks !== 'not run' : null;
 }
 
 export function findingLine(finding: Finding): number | undefined {
   return finding.range?.line;
+}
+
+/**
+ * What names a finding for the host, the key of a zenwave/flowTrace request. Undefined for a finding without a line or a
+ * trace, such as one of the flow as a whole: the server has no trace to give for it.
+ */
+export function findingRef(finding: Finding): (FindingRef & { line: number }) | undefined {
+  const line = findingLine(finding);
+  if (line === undefined || !finding.trace?.length) return undefined;
+  return { check: finding.check, line, ...(finding.subject === undefined ? {} : { subject: finding.subject }) };
 }
 
 /** The finding a host named: same check, and the same line and subject when the host gave them. */
@@ -122,8 +162,9 @@ export interface Tuple {
   /** The members' states, in column order. */
   states: string[];
   nodeIds: string[];
-  /** Nodes at rest, and of those the bad ones. */
+  /** Nodes at rest, and of those the good and the bad ones; neither before the checks ran. */
   rest: number;
+  good: number;
   bad: number;
   /** Edges that change no member: they start and end in this tuple. */
   loops: number;
@@ -166,11 +207,12 @@ export function groupByTuple(index: GraphIndex): TupleGraph {
     if (tupleIndex === undefined) {
       tupleIndex = tuples.length;
       byKey.set(key, tupleIndex);
-      tuples.push({ states, nodeIds: [], rest: 0, bad: 0, loops: 0, layer: 0, x: 0, y: 0 });
+      tuples.push({ states, nodeIds: [], rest: 0, good: 0, bad: 0, loops: 0, layer: 0, x: 0, y: 0 });
     }
     const tuple = tuples[tupleIndex]!;
     tuple.nodeIds.push(node.id);
     if (node.atRest) tuple.rest++;
+    if (node.atRest && node.verdict === 'good') tuple.good++;
     if (node.atRest && node.verdict === 'bad') tuple.bad++;
     tupleOf.set(node.id, tupleIndex);
   }
@@ -252,6 +294,14 @@ export function stepLabel(edge: Pick<GraphEdge, 'kind' | 'command' | 'timer'>): 
   return name;
 }
 
+/** Where a step comes from: the event it takes, or the one its timer or continuation started with. */
+export function stepOrigin(edge: Pick<GraphEdge, 'kind' | 'trigger'>): string {
+  if (edge.kind === 'delivery') return edge.trigger ? `on ${edge.trigger}` : 'delivery';
+  if (edge.kind === 'asyncCall') return 'async call';
+  if (!edge.trigger) return edge.kind;
+  return edge.kind === 'timer' ? `timer after ${edge.trigger}` : `${edge.kind} on ${edge.trigger}`;
+}
+
 export interface EnabledStep {
   edgeIndex: number;
   edge: GraphEdge;
@@ -299,4 +349,77 @@ export type Verdict = 'good' | 'bad' | 'rest' | 'moving';
 export function verdictOf(node: GraphNode): Verdict {
   if (!node.atRest) return 'moving';
   return node.verdict === 'bad' ? 'bad' : node.verdict === 'good' ? 'good' : 'rest';
+}
+
+/** The verdict of a tuple for its border in F: bad if any state at rest is, good if all are, `rest` when they have no verdict. */
+export function tupleVerdict(tuple: Pick<Tuple, 'rest' | 'good' | 'bad'>): Verdict {
+  if (tuple.rest === 0) return 'moving';
+  if (tuple.bad > 0) return 'bad';
+  return tuple.good === tuple.rest ? 'good' : 'rest';
+}
+
+export interface DetailField {
+  /** The name of the field in the JSON. */
+  field: string;
+  label: string;
+  /** One entry per line; empty when the state holds nothing of it. */
+  values: string[];
+}
+
+function place(line: number | undefined, more: readonly string[] = []): string {
+  const parts = [...more, ...(line === undefined ? [] : [`line ${line}`])];
+  return parts.length > 0 ? ` (${parts.join(', ')})` : '';
+}
+
+function entries<T>(record: Record<string, T> | undefined): Array<[string, T]> {
+  return Object.entries(record ?? {});
+}
+
+function chosenText(chosen: ChosenOutcome): string {
+  const from = [
+    ...(chosen.trigger ? [`on ${chosen.trigger}`] : []),
+    ...(chosen.caller ? [`called by ${chosen.caller}`] : []),
+  ];
+  const parts = [`${chosen.command}${place(chosen.line, from)}: outcome ${chosen.option + 1}${chosen.outcome ? `, ${chosen.outcome}` : ''}`];
+  if (chosen.at !== undefined) parts.push(`stopped at operation ${chosen.at + 1}`);
+  if (chosen.rows?.length) parts.push(`rows taken: ${chosen.rows.map((row) => row + 1).join(', ')}`);
+  if (chosen.silent?.length) parts.push(`did nothing: ${chosen.silent.join(', ')}`);
+  const undo = entries(chosen.undo);
+  if (undo.length > 0) parts.push(`a noop sets back ${undo.map(([member, state]) => `${member} to ${showState(state)}`).join(', ')}`);
+  return parts.join('; ');
+}
+
+/**
+ * The state detail as text (FX-R17): everything the explorer tells two states apart by, so that no two states of a graph read
+ * the same. The first fields are always there; the rest only when the state holds any. Positions of the JSON count from 0
+ * and are shown from 1.
+ */
+export function stateDetail(node: GraphNode): DetailField[] {
+  const calls = node.pendingAsyncCalls?.map((call) => call.command + place(call.line, call.caller ? [`from ${call.caller}`] : [])) ?? node.asyncCalls ?? [];
+  const always: DetailField[] = [
+    { field: 'members', label: 'members', values: entries(node.members).map(([name, state]) => `${name} ${showState(state)}`) },
+    { field: 'pending', label: 'pending', values: node.pending.map((delivery) => `${delivery.event} → ${delivery.command}${place(delivery.line)}`) },
+    { field: 'pendingAsyncCalls', label: 'async calls', values: calls },
+    { field: 'timers', label: 'timers armed', values: node.timers },
+    { field: 'spentTimers', label: 'timers spent', values: node.spentTimers ?? [] },
+    { field: 'cancelledTimers', label: 'timers cancelled', values: node.cancelledTimers ?? [] },
+    { field: 'continuations', label: 'continuations', values: node.continuations ?? [] },
+    { field: 'ends', label: 'ends', values: node.ends },
+  ];
+  const ifAny: DetailField[] = [
+    { field: 'chosen', label: 'outcome chosen', values: (node.chosen ?? []).map(chosenText) },
+    {
+      field: 'halfJoins',
+      label: 'joins waiting',
+      values: (node.halfJoins ?? []).map((join) => `${join.command}${place(join.line)}: has ${join.seen?.join(', ') || 'nothing'}, waits for ${join.waits?.join(', ') || 'nothing'}`),
+    },
+    {
+      field: 'joinCounts',
+      label: 'join events',
+      values: (node.joinCounts ?? []).map((join) => `${join.command}${place(join.line)}: ${join.fired ? 'fired' : `${(join.counts ?? []).join(' and ')} seen, by group`}`),
+    },
+    { field: 'retries', label: 'runs in a cycle', values: entries(node.retries).map(([command, count]) => `${command} ×${count}`) },
+    { field: 'rules', label: 'rules assumed', values: entries(node.rules).map(([rule, branch]) => `${rule} ${branch}`) },
+  ];
+  return [...always, ...ifAny.filter((field) => field.values.length > 0)];
 }

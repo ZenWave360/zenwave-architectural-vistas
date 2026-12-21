@@ -5,12 +5,21 @@
    "id": "event:Go",
    "type": "START",
    "label": "Go",
+   "system": null,
+   "service": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 5,
-    "column": 12
+    "line": 3,
+    "column": 1
    },
+   "endOutcomeLabels": null,
    "startKind": "system",
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
    "position": {
     "x": 32,
     "y": 52.66666666666667
@@ -28,9 +37,17 @@
    "service": "StockService",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 5,
-    "column": 12
+    "line": 3,
+    "column": 1
    },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
    "position": {
     "x": 552,
     "y": 52.66666666666667
@@ -48,9 +65,17 @@
    "service": "StockService",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 5,
-    "column": 12
+    "line": 3,
+    "column": 1
    },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
    "position": {
     "x": 812,
     "y": 52.66666666666667
@@ -68,9 +93,17 @@
    "service": "PayService",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 5,
-    "column": 12
+    "line": 3,
+    "column": 1
    },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
    "position": {
     "x": 1332,
     "y": 32
@@ -88,12 +121,19 @@
    "service": "PayService",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 5,
-    "column": 12
+    "line": 3,
+    "column": 1
    },
    "endOutcomeLabels": [
     "paid"
    ],
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
    "position": {
     "x": 1592,
     "y": 32
@@ -111,9 +151,17 @@
    "service": "StockService",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 5,
-    "column": 12
+    "line": 3,
+    "column": 1
    },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
    "position": {
     "x": 1332,
     "y": 296.6666666666667
@@ -131,10 +179,17 @@
    "service": "StockService",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 5,
-    "column": 12
+    "line": 3,
+    "column": 1
    },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
    "reason": "payment owns the end",
+   "lane": null,
    "position": {
     "x": 32,
     "y": 348
@@ -152,12 +207,19 @@
    "service": "StockService",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 5,
-    "column": 12
+    "line": 3,
+    "column": 1
    },
    "endOutcomeLabels": [
     "expired"
    ],
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
    "position": {
     "x": 1592,
     "y": 520
@@ -175,9 +237,17 @@
    "service": "PayService",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 5,
-    "column": 12
+    "line": 3,
+    "column": 1
    },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
    "position": {
     "x": 1592,
     "y": 276
@@ -191,11 +261,21 @@
    "id": "policy:Go:reserve",
    "type": "POLICY",
    "label": "when Go do reserve",
+   "system": null,
+   "service": null,
    "sourceRef": {
     "file": "<zfl>",
     "line": 8,
-    "column": 16
+    "column": 5
    },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
    "position": {
     "x": 292,
     "y": 52.66666666666667
@@ -209,11 +289,21 @@
    "id": "policy:Reserved:pay",
    "type": "POLICY",
    "label": "when Reserved do pay",
+   "system": null,
+   "service": null,
    "sourceRef": {
     "file": "<zfl>",
     "line": 12,
-    "column": 16
+    "column": 5
    },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
    "position": {
     "x": 1072,
     "y": 32
@@ -227,13 +317,21 @@
    "id": "policy:Reserved:expire:timer:10 minutes after Reserved",
    "type": "POLICY",
    "label": "when Reserved do expire",
+   "system": null,
+   "service": null,
    "sourceRef": {
     "file": "<zfl>",
     "line": 16,
-    "column": 16
+    "column": 5
    },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
    "policyKind": "timer",
    "timer": "10 minutes after Reserved",
+   "reason": null,
+   "lane": null,
    "position": {
     "x": 1072,
     "y": 276
@@ -250,33 +348,42 @@
    "source": "event:Go",
    "target": "event:Go",
    "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 5,
-    "column": 12
-   }
+    "line": 3,
+    "column": 1
+   },
+   "condition": null
   },
   {
    "id": "from[command:reserve]to[event:Reserved]:CAUSATION",
    "source": "command:reserve",
    "target": "event:Reserved",
    "type": "CAUSATION",
+   "label": null,
+   "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 5,
-    "column": 12
-   }
+    "line": 3,
+    "column": 1
+   },
+   "condition": null
   },
   {
    "id": "from[command:pay]to[event:Paid]:CAUSATION",
    "source": "command:pay",
    "target": "event:Paid",
    "type": "CAUSATION",
+   "label": null,
+   "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 5,
-    "column": 12
-   }
+    "line": 3,
+    "column": 1
+   },
+   "condition": null
   },
   {
    "id": "from[command:expire]to[command:getPayment]:CALL:label[returns Payment]",
@@ -284,11 +391,13 @@
    "target": "command:getPayment",
    "type": "CALL",
    "label": "returns Payment",
+   "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 5,
-    "column": 12
-   }
+    "line": 3,
+    "column": 1
+   },
+   "condition": null
   },
   {
    "id": "from[command:expire]to[noop:expire:1]:CONDITIONAL:label[Payment: not none]",
@@ -296,10 +405,11 @@
    "target": "noop:expire:1",
    "type": "CONDITIONAL",
    "label": "Payment: not none",
+   "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 5,
-    "column": 12
+    "line": 3,
+    "column": 1
    },
    "condition": "Payment: not none"
   },
@@ -308,77 +418,98 @@
    "source": "command:expire",
    "target": "event:Expired",
    "type": "CAUSATION",
+   "label": null,
+   "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 5,
-    "column": 12
-   }
+    "line": 3,
+    "column": 1
+   },
+   "condition": null
   },
   {
    "id": "from[event:Go]to[policy:Go:reserve]:TRIGGER",
    "source": "event:Go",
    "target": "policy:Go:reserve",
    "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
     "line": 8,
-    "column": 16
-   }
+    "column": 5
+   },
+   "condition": null
   },
   {
    "id": "from[policy:Go:reserve]to[command:reserve]:TRIGGER",
    "source": "policy:Go:reserve",
    "target": "command:reserve",
    "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
     "line": 8,
-    "column": 16
-   }
+    "column": 5
+   },
+   "condition": null
   },
   {
    "id": "from[event:Reserved]to[policy:Reserved:pay]:TRIGGER",
    "source": "event:Reserved",
    "target": "policy:Reserved:pay",
    "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
     "line": 12,
-    "column": 16
-   }
+    "column": 5
+   },
+   "condition": null
   },
   {
    "id": "from[policy:Reserved:pay]to[command:pay]:TRIGGER",
    "source": "policy:Reserved:pay",
    "target": "command:pay",
    "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
     "line": 12,
-    "column": 16
-   }
+    "column": 5
+   },
+   "condition": null
   },
   {
    "id": "from[event:Reserved]to[policy:Reserved:expire:timer:10 minutes after Reserved]:TRIGGER",
    "source": "event:Reserved",
    "target": "policy:Reserved:expire:timer:10 minutes after Reserved",
    "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
     "line": 16,
-    "column": 16
-   }
+    "column": 5
+   },
+   "condition": null
   },
   {
    "id": "from[policy:Reserved:expire:timer:10 minutes after Reserved]to[command:expire]:TRIGGER",
    "source": "policy:Reserved:expire:timer:10 minutes after Reserved",
    "target": "command:expire",
    "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
     "line": 16,
-    "column": 16
-   }
+    "column": 5
+   },
+   "condition": null
   }
  ],
  "layout": {
@@ -412,5 +543,6 @@
     "height": 448
    }
   }
- ]
+ ],
+ "lanes": null
 }

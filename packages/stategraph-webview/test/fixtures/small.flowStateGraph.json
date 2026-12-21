@@ -33,7 +33,8 @@
    "pending": [
     {
      "event": "Go",
-     "command": "reserve"
+     "command": "reserve",
+     "line": 8
     }
    ],
    "timers": [],
@@ -50,7 +51,8 @@
    "pending": [
     {
      "event": "Reserved",
-     "command": "pay"
+     "command": "pay",
+     "line": 12
     }
    ],
    "timers": [
@@ -85,7 +87,8 @@
    "pending": [
     {
      "event": "Reserved",
-     "command": "pay"
+     "command": "pay",
+     "line": 12
     }
    ],
    "timers": [],

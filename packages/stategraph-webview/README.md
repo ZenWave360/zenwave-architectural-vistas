@@ -8,11 +8,11 @@ One page, six areas, one trace and one cursor, so they stay in step with no mess
 
 | Area | What it shows |
 | --- | --- |
-| **F**, graph by member tuple | One node per distinct tuple of the view members' states, in layers from the start; steps that change no member are a count (`⟳n`); a green-blue border is a good state at rest and an orange one a bad state at rest; the tuples of the loaded trace and the one of the current step are filled. A click loads the shortest trace to the first state of the tuple. Under the graph, the concrete states of the current tuple; a click on one loads its shortest trace. |
-| **A**, timeline | One row per step of the trace and one column per view member. A cell shows the member's state, marked with the previous one when the step changed it. Each row gives the command or timer, its trigger, its line, the events it emits, the `noop` reason and the assumptions. First, previous, play and pause, next and last; a click on a row moves there. |
-| **Manual simulation** | The steps enabled at the current state (its outgoing edges) with the members each changes and the events it emits. Choosing one cuts the trace at the cursor and follows it. |
-| **State detail** | The current state's pending deliveries, async calls in flight, armed, spent and cancelled timers, continuations, ends and verdict. |
-| **Findings** | The findings of the start, each with what happens (`story.what`); the loaded one also shows how it gets there and what was expected. A click loads its trace, at its last state. Findings of the flow as a whole have no trace. |
+| **F**, graph by member tuple | One node per distinct tuple of the view members' states, in layers from the start; steps that change no member are a count (`⟳n`); a green-blue border is a good state at rest, an orange one a bad state at rest and a grey one a state at rest the checks did not judge; the tuples of the loaded trace and the one of the current step are filled. A click loads the shortest trace to the first state of the tuple. Under the graph, how many concrete states the current tuple has, and a button for each (the first 80, then all on demand); a click on one loads its shortest trace. |
+| **A**, timeline | One row per step of the trace and one column per view member. A cell shows the member's state, marked with the previous one when the step changed it. Each row gives the command or timer, its trigger (for a timer, the event that armed it), its line, the events it emits, the outcomes it took, the `noop` reason and the assumptions. First, previous, play and pause, next and last; a click on a row moves there. |
+| **Manual simulation** | The steps enabled at the current state (its outgoing edges) with the members each changes, the events it emits and its outcomes. Choosing one cuts the trace at the cursor and follows it; the keyboard focus goes to the first of the next steps. A state the graph was cut at (`expanded: false`) says so. |
+| **State detail** | All that tells the current state apart (FX-R17): its members, pending deliveries (with the line of the `when` that takes each), async calls in flight, armed, spent and cancelled timers, continuations, ends and verdict; and, when there are any, the outcome each continuation has chosen, the joins that wait and what they have seen, the runs of the commands in a cycle and the rule branches assumed. Two states of a graph never read the same. Positions (outcome, operation, row) are counted from 1. |
+| **Findings** | The findings of the start, each with what happens (`story.what`); the loaded one also shows how it gets there and what was expected. A click loads its trace, at its last state. A finding of the flow as a whole has no trace: a click shows its story, and the panel stands at the start state. A finding with a trace also links to its replay and its sequence diagram, when the host opens them (`links`). Without checks (`checks: "not run"`) the panel says so instead of saying that nothing was found. |
 | **E**, EventFlow | The flow's EventFlow diagram with the nodes and edges of the current step lit and the rest dimmed, as the replay of FX-R13 does. A `noop` exit is drawn dashed. |
 
 The page groups the tuples and computes the shortest traces itself, by breadth-first search over the graph's edges from
@@ -75,6 +75,7 @@ The data. Every field is optional; one that is left out keeps what the page has.
     "exploration": { "flow": "PlaceOrderFlow", "starts": [{ "start": "StartOrderCheckout", "findings": [] }], "findings": [] },
     "flowGraph": { "nodes": [], "edges": [] },
     "diagramId": "file:///flows/place-order-flow.zfl#PlaceOrderFlow#StartOrderCheckout",
+    "links": ["replay", "sequence"],
     "select": { "finding": { "check": "E3", "line": 362 } }
   }
 }
@@ -82,14 +83,18 @@ The data. Every field is optional; one that is left out keeps what the page has.
 
 - `stateGraph`: the result of `zenwave/flowStateGraph` for one start, passed through unchanged. The page reads
   `members` (the columns: `{ name, many, states }`), `nodes` and `edges` (as FX-R11 and FX-R17 define them), `flow`,
-  `start`, and `complete` and `cut`, which it shows as a notice. The first node is the start state. A new graph clears the
+  `start`, `checks`, and `complete` and `cut`, which it shows as a notice. The first node is the start state. A new graph clears the
   trace: the panel shows the start state, or what `select` says. `null` clears the graph and the page waits again.
 - `exploration`: the result of `zenwave/flowExploration` for the same flow and semantics. The page takes the findings
-  from it: those of the start named by the graph's `start`, then those of the flow. `null` clears them.
+  from it: those of the start named by the graph's `start`, then those of the flow; and the start step (its line and the diagram nodes it lights) from a trace of a finding or of
+  a state at rest. `null` clears them.
 - `flowGraph`: the flow's full EventFlow view model, as `zenwave/eventFlowViews` sends it (the diagram, not a variant),
   for E. `null` shows a note instead of the diagram.
 - `diagramId`: something stable for one diagram, such as the document URI, the flow and the start. The EventFlow canvas
   frames on it.
+- `links`: what the host can open for a finding, any of `"replay"` and `"sequence"`. The panel shows those links and sends
+  `openReplay` or `openSequence`. Never sent, the panel shows none, so a host that does not handle the messages needs to do
+  nothing; `[]` removes them. A value the page does not know is ignored.
 - `select`: what to load once the bundle is in. See `selectTrace`.
 
 Send the same semantics to `zenwave/flowStateGraph` and `zenwave/flowExploration`: a finding's trace is placed on the graph
@@ -118,10 +123,26 @@ message or for moving between steps.
 ```json
 { "type": "openSourceLine", "payload": { "line": 299, "timer": "expireReservation", "stateId": "s6" } }
 { "type": "openSourceLine", "payload": { "line": 362, "check": "E3" } }
+{ "type": "openSourceLine", "payload": { "line": 67, "check": "E6", "system": "FulfillmentShipping" } }
 ```
 
-`line` is 1-based, a line of the flow's ZFL document, which the host knows. A step adds its `command` or `timer` and the
+`line` is 1-based. Without `system` it is a line of the flow's ZFL document, which the host knows. With `system`, the name of
+a system of the flow, it is a line of that system's ZDL and not of the ZFL: the host resolves the document from the flow's
+`systems` block, and opens nothing when it cannot. Only a finding about a ZDL element (E6) has one. A step adds its `command` or `timer` and the
 `stateId` it reaches; a finding adds its `check`. The start row sends the line of the start. Opening it is the host's.
+
+### Page to host: `openReplay` and `openSequence`
+
+Sent when the user clicks the replay or the sequence link of a finding. The links are there only when the host named them in
+`links`, and only on a finding that has a trace and a line.
+
+```json
+{ "type": "openReplay", "payload": { "finding": { "check": "E3", "line": 362, "subject": "Order" } } }
+{ "type": "openSequence", "payload": { "finding": { "check": "E2", "line": 364 } } }
+```
+
+`finding` is the finding's key as `zenwave/flowTrace` takes it: `check`, the 1-based `line`, and `subject` when the finding has
+one. The start is the one of the graph the host sent. The panel keeps its trace; what opens, and where, is the host's.
 
 ## What the host does
 
@@ -132,18 +153,20 @@ For the VS Code host (FX/22):
 2. Open a webview with this directory in its `localResourceRoots`, the CSP above, and the page's `index.html` with
    its asset URLs rewritten. Keep the panel's state when it is hidden (`retainContextWhenHidden`), or send `renderStateGraph` again
    with the `select` that restores it.
-3. On `webviewReady`, send one `renderStateGraph` with the three results, a `diagramId`, and `select` for the finding
+3. On `webviewReady`, send one `renderStateGraph` with the three results, a `diagramId`, the `links` it handles, and `select` for the finding
    the panel was opened from (the code action), or none for a command on a flow and start.
-4. On `openSourceLine`, open the flow's document at `line`.
+4. On `openSourceLine`, open the flow's document at `line`, or the ZDL of `system` when there is one.
 5. On a later finding chosen in the editor, send `selectTrace`.
+6. On `openReplay` and `openSequence`, show the replay or the sequence diagram of `finding`, from `zenwave/flowTrace`.
 
 The panel needs nothing else from the host: F, A, E, the simulation and the detail run in the page, and it works on the
 desktop and on the web.
 
 ## Fixtures and tests
 
-`test/fixtures` holds real output of the explorer (see its README): Arcadia's place-order flow (1140 states, 2428 steps, 6
-findings), and a small flow with and without a `noop`. `pnpm test` runs the static checks of the package
+`test/fixtures` holds real output of the explorer (see its README): Arcadia's place-order flow before its repairs (1234 states,
+with bad states at rest) and as it is now (1183 states), a small flow with and without a `noop`, and one with a join, a rule, an
+async call and a cycle. `pnpm test` runs the static checks of the package
 (`test/package.test.mjs`) and the browser tests (`test/browser.test.mjs`) that load the page under the CSP above, render
 Arcadia, step through a finding's trace and check that F, A and E agree on every step, and cover the tuple click, the
 simulation, the state detail, play and pause, and the messages. The browser tests need a Chromium-based browser: set

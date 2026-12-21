@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EventFlowVisualizer, type FlowViewModel } from '@zenwave360/vistas-eventflow/react';
-import { openSourceLineMessage, postToHost, type BridgeMessage, type RenderBundle } from './bootstrap';
+import { openReplayMessage, openSequenceMessage, openSourceLineMessage, postToHost, type BridgeMessage, type RenderBundle } from './bootstrap';
 import { GraphMap } from './GraphMap';
 import {
   buildIndex,
+  checksRan,
   enabledSteps,
   findFinding,
   findingLine,
@@ -24,7 +25,7 @@ import {
 import { Findings, Simulation, StateDetail, TupleStates } from './Panels';
 import { readRenderBundle, readSelection } from './read';
 import { Timeline } from './Timeline';
-import type { Exploration, Finding, GraphEdge, TraceSelection, TraceStep } from './types';
+import type { Exploration, Finding, FindingLink, FindingRef, GraphEdge, StepInfo, TraceSelection } from './types';
 
 /** What the host gave: the graph and what is derived from it once. */
 interface Data {
@@ -32,7 +33,8 @@ interface Data {
   grouped: TupleGraph | null;
   exploration: Exploration | null;
   findings: Finding[];
-  startStep: TraceStep | undefined;
+  startStep: StepInfo | undefined;
+  links: readonly FindingLink[];
   flowGraph: FlowViewModel | null;
   diagramId: string | undefined;
 }
@@ -48,33 +50,33 @@ interface View {
   finding: number;
 }
 
-const NO_DATA: Data = { index: null, grouped: null, exploration: null, findings: [], startStep: undefined, flowGraph: null, diagramId: undefined };
+const NO_DATA: Data = { index: null, grouped: null, exploration: null, findings: [], startStep: undefined, links: [], flowGraph: null, diagramId: undefined };
 const NO_VIEW: View = { path: [], cursor: 0, origin: 'none', finding: -1 };
 
 function withFindings(data: Data): Data {
-  const findings = findingsOf(data.exploration, data.index?.graph.start ?? '');
-  return { ...data, findings, startStep: startStepOf(findings) };
+  const start = data.index?.graph.start ?? '';
+  return { ...data, findings: findingsOf(data.exploration, start), startStep: startStepOf(data.exploration, start) };
+}
+
+/** The view of a finding: its trace at the last state, or the start state for a finding that has none (one of the flow as a whole). */
+function findingView(data: Data, index: GraphIndex, at: number): View {
+  const path = resolveTrace(index, data.findings[at]?.trace ?? []);
+  return { path, cursor: path.length, origin: 'finding', finding: at };
 }
 
 /** The view a selection loads, or null when the graph has no such finding or state. */
 function viewFor(data: Data, selection: TraceSelection): View | null {
   const { index } = data;
   if (!index) return null;
-  let path: number[] | null = null;
-  let origin: View['origin'] = 'state';
-  let finding = -1;
+  let view: View | null = null;
   if (selection.finding) {
-    finding = findFinding(data.findings, selection.finding);
-    const trace = data.findings[finding]?.trace;
-    if (finding < 0 || !trace) return null;
-    path = resolveTrace(index, trace);
-    origin = 'finding';
+    const at = findFinding(data.findings, selection.finding);
+    if (at >= 0) view = findingView(data, index, at);
   } else if (selection.stateId) {
-    path = shortestPath(index, selection.stateId);
+    const path = shortestPath(index, selection.stateId);
+    if (path) view = { path, cursor: path.length, origin: 'state', finding: -1 };
   }
-  if (!path) return null;
-  const cursor = Math.min(selection.step ?? path.length, path.length);
-  return { path, cursor, origin, finding };
+  return view && { ...view, cursor: Math.min(selection.step ?? view.path.length, view.path.length) };
 }
 
 function detectTheme(): 'light' | 'dark' {
@@ -109,6 +111,7 @@ function dataFromBundle(previous: Data, bundle: RenderBundle): Data {
   }
   if (bundle.exploration !== undefined) next = { ...next, exploration: bundle.exploration };
   if (bundle.flowGraph !== undefined) next = { ...next, flowGraph: bundle.flowGraph };
+  if (bundle.links !== undefined) next = { ...next, links: bundle.links };
   if (bundle.diagramId !== undefined) next = { ...next, diagramId: bundle.diagramId };
   return bundle.stateGraph !== undefined || bundle.exploration !== undefined ? withFindings(next) : next;
 }
@@ -221,10 +224,7 @@ export function StateGraphPage({ playIntervalMs = 900, initialBundle }: StateGra
   };
 
   const loadFinding = (at: number) => {
-    const found = data.findings[at];
-    if (!index || !found?.trace) return;
-    const path = resolveTrace(index, found.trace);
-    load({ path, cursor: path.length, origin: 'finding', finding: at });
+    if (index) load(findingView(data, index, at));
   };
 
   const take = (edgeIndex: number) => {
@@ -232,13 +232,23 @@ export function StateGraphPage({ playIntervalMs = 900, initialBundle }: StateGra
     load({ path: taken.path, cursor: taken.cursor, origin: 'manual', finding: -1 });
   };
 
-  const openLine = (line: number, edge?: GraphEdge, check?: string) => {
-    postToHost(openSourceLineMessage({ line, command: edge?.command, timer: edge?.timer, stateId: edge?.to, check }));
+  const openStepLine = (line: number, edge: GraphEdge | undefined) => {
+    postToHost(openSourceLineMessage({ line, command: edge?.command, timer: edge?.timer, stateId: edge?.to }));
+  };
+
+  const openFindingLine = (found: Finding) => {
+    const line = findingLine(found);
+    if (line !== undefined) postToHost(openSourceLineMessage({ line, check: found.check, system: found.system }));
+  };
+
+  const openLink = (link: FindingLink, ref: FindingRef) => {
+    postToHost(link === 'replay' ? openReplayMessage(ref) : openSequenceMessage(ref));
   };
 
   const highlight = useMemo(() => {
     const step = currentEdge ?? (view.cursor === 0 ? data.startStep : undefined);
-    return step ? stepHighlight(step, currentEdge ? stepLabel(currentEdge) : step.trigger) : null;
+    // a start only known by its name lights nothing: no highlight, rather than a diagram dimmed whole
+    return step && (currentEdge || step.flowNodes.length > 0) ? stepHighlight(step, currentEdge ? stepLabel(currentEdge) : step.trigger) : null;
   }, [currentEdge, view.cursor, data.startStep]);
 
   const stepsHere = useMemo(() => (index ? enabledSteps(index, currentId) : []), [index, currentId]);
@@ -255,11 +265,12 @@ export function StateGraphPage({ playIntervalMs = 900, initialBundle }: StateGra
   const { graph } = index;
   const atRest = graph.nodes.filter((node) => node.atRest);
   const bad = atRest.filter((node) => node.verdict === 'bad').length;
+  const checked = graph.checks !== 'not run';
   const tuple = currentTuple >= 0 ? grouped.tuples[currentTuple] : undefined;
   const tupleNodeIds = tuple ? (showAllStates ? tuple.nodeIds : tuple.nodeIds.slice(0, 80)) : [];
   const finding = view.finding >= 0 ? data.findings[view.finding] : undefined;
   const traceTitle =
-    view.origin === 'finding' && finding ? `trace of ${finding.check}${findingLine(finding) ? ` at line ${findingLine(finding)}` : ''}`
+    view.origin === 'finding' && finding ? `${finding.trace?.length ? 'trace of ' : ''}${finding.check}${findingLine(finding) ? ` at line ${findingLine(finding)}` : ''}${finding.trace?.length ? '' : ' has no trace'}`
     : view.origin === 'state' ? `shortest trace to ${states[states.length - 1]}`
     : view.origin === 'manual' ? 'your own steps'
     : 'choose a tuple, a finding or a step';
@@ -274,7 +285,7 @@ export function StateGraphPage({ playIntervalMs = 900, initialBundle }: StateGra
           <p className="sg-muted sg-small">F, A and E show the same trace and the same step.</p>
         </div>
         <p className="sg-mono sg-small sg-muted" data-testid="stats">
-          {graph.nodes.length} states · {graph.edges.length} steps · {grouped.tuples.length} tuples · {atRest.length} at rest · {bad} bad
+          {graph.nodes.length} states · {graph.edges.length} steps · {grouped.tuples.length} tuples · {atRest.length} at rest · {checked ? `${bad} bad` : 'not checked'}
         </p>
       </header>
       {!graph.complete || graph.cut ? (
@@ -289,8 +300,14 @@ export function StateGraphPage({ playIntervalMs = 900, initialBundle }: StateGra
             F · Graph by member tuple <span className="sg-muted sg-normal">({index.memberNames.join(' · ')}). A click loads the shortest trace to the tuple.</span>
           </h2>
           <div className="sg-legend sg-small sg-muted">
-            <span><i className="sg-swatch sg-swatch--good" /> at rest, good</span>
-            <span><i className="sg-swatch sg-swatch--bad" /> at rest, bad</span>
+            {checked ? (
+              <>
+                <span><i className="sg-swatch sg-swatch--good" /> at rest, good</span>
+                <span><i className="sg-swatch sg-swatch--bad" /> at rest, bad</span>
+              </>
+            ) : (
+              <span><i className="sg-swatch sg-swatch--rest" /> at rest, not checked</span>
+            )}
             <span><i className="sg-swatch sg-swatch--trace" /> in the trace</span>
             <span><i className="sg-swatch sg-swatch--current" /> current step</span>
             <span>⟳n: steps that change no member</span>
@@ -306,7 +323,7 @@ export function StateGraphPage({ playIntervalMs = 900, initialBundle }: StateGra
         />
         {tuple ? (
           <>
-            <TupleStates nodeIds={tupleNodeIds} currentId={currentId} index={index.nodeById} onPick={loadState} />
+            <TupleStates nodeIds={tupleNodeIds} total={tuple.nodeIds.length} currentId={currentId} index={index.nodeById} onPick={loadState} />
             {tuple.nodeIds.length > tupleNodeIds.length ? (
               <button type="button" className="sg-btn sg-small" onClick={() => setShowAllStates(true)}>Show all {tuple.nodeIds.length}</button>
             ) : null}
@@ -333,9 +350,9 @@ export function StateGraphPage({ playIntervalMs = 900, initialBundle }: StateGra
             cursor={view.cursor}
             startStep={data.startStep}
             onMove={move}
-            onOpenLine={(line, edge) => openLine(line, edge)}
+            onOpenLine={openStepLine}
           />
-          <Simulation stateId={currentId} steps={stepsHere} onTake={take} />
+          <Simulation stateId={currentId} node={currentNode} steps={stepsHere} onTake={take} />
         </section>
 
         <div className="sg-side">
@@ -343,8 +360,11 @@ export function StateGraphPage({ playIntervalMs = 900, initialBundle }: StateGra
           <Findings
             findings={data.findings}
             selected={view.finding}
+            checked={checksRan(data.exploration, graph.start)}
+            links={data.links}
             onPick={loadFinding}
-            onOpenLine={(found) => openLine(findingLine(found)!, undefined, found.check)}
+            onOpenLine={openFindingLine}
+            onOpenLink={openLink}
           />
         </div>
       </div>
