@@ -96,6 +96,13 @@ The data. Every field is optional; one that is left out keeps what the page has.
   `openReplay` or `openSequence`. Never sent, the panel shows none, so a host that does not handle the messages needs to do
   nothing; `[]` removes them. A value the page does not know is ignored.
 - `select`: what to load once the bundle is in. See `selectTrace`.
+- `renderId`: optional, a string of the host's own that names this render. The page does not read it: it sends it back as
+  `renderId` in the payload of every later message (`openSourceLine`, `openReplay`, `openSequence`, `selectionChanged`), so
+  the host knows which graph the user acted on when it has sent a newer one that the page has not drawn yet. It is the one of
+  the last `renderStateGraph`; when that had none, the messages have none. `webviewReady` comes before any render and has none.
+
+When a new graph takes away what the user was looking at, the panel says so above the graph until they choose something: their
+own steps (manual simulation) are always lost, and a trace is when `select` does not bring it back.
 
 Send the same semantics to `zenwave/flowStateGraph` and `zenwave/flowExploration`: a finding's trace is placed on the graph
 by state ids, which are stable only for the same input (FX-R11). A trace step the graph has no edge for stops the load at
@@ -113,7 +120,8 @@ Loads a trace in the panel that is open, such as when the user chooses another f
 Exactly one of `finding` and `stateId`, as `zenwave/flowTrace` takes them; a finding wins when both are given. A finding is
 found by `check` and, when given, `line` and `subject`; its trace loads and the cursor stands on its last step, or on
 `step` (0 is the start state). A `stateId` loads the shortest trace to that state. A selection the page has no finding or
-state for changes nothing.
+state for changes nothing. In `renderStateGraph`, `select` may also have `"manual": true` with a `stateId`: the user came to that
+state by their own steps, as `selectionChanged` said. The shortest trace to it loads, and the panel says that the steps are gone.
 
 ### Page to host: `openSourceLine`
 
@@ -144,6 +152,25 @@ Sent when the user clicks the replay or the sequence link of a finding. The link
 `finding` is the finding's key as `zenwave/flowTrace` takes it: `check`, the 1-based `line`, and `subject` when the finding has
 one. The start is the one of the graph the host sent. The panel keeps its trace; what opens, and where, is the host's.
 
+### Page to host: `selectionChanged`
+
+Sent when the user looks at something else: a finding, a tuple, a state, a step of their own, or another step of the trace,
+also at each step while it plays. It is not sent for what the host asked for with `select` or `selectTrace`.
+
+```json
+{ "type": "selectionChanged", "payload": { "finding": { "check": "E3", "line": 362, "subject": "Order" }, "step": 4, "steps": 9, "renderId": "7" } }
+{ "type": "selectionChanged", "payload": { "stateId": "s677", "step": 12, "steps": 12, "renderId": "7" } }
+{ "type": "selectionChanged", "payload": { "stateId": "s12", "step": 3, "steps": 5, "manual": true, "renderId": "7" } }
+```
+
+`finding` is the finding whose trace is loaded, or `stateId` the state the loaded trace leads to; neither when no trace is
+loaded. `step` is where the user stands (0 is the start state) and `steps` how many steps the trace has. With `manual` the trace
+is the user's own steps and `stateId` the state they stand on. A host that draws the graph again sends it back as `select`,
+once it has found the same finding or state in the new graph: lines move with an edit, and state ids are stable only for
+the same input (FX-R11). Leave `step` out when it equals `steps`, to stay on the last step.
+
+`renderId`, `selectionChanged` and `manual` were added to protocol version 1. A page or a host without them works as before.
+
 ## What the host does
 
 For the VS Code host (FX/22):
@@ -157,7 +184,9 @@ For the VS Code host (FX/22):
    the panel was opened from (the code action), or none for a command on a flow and start.
 4. On `openSourceLine`, open the flow's document at `line`, or the ZDL of `system` when there is one.
 5. On a later finding chosen in the editor, send `selectTrace`.
-6. On `openReplay` and `openSequence`, show the replay or the sequence diagram of `finding`, from `zenwave/flowTrace`.
+6. On `selectionChanged`, remember it, and send it as the `select` of the next `renderStateGraph` after an edit, or when the page
+   says `webviewReady` again (a reloaded webview). Ignore it, and open nothing, when its `renderId` is not the last one sent.
+7. On `openReplay` and `openSequence`, show the replay or the sequence diagram of `finding`, from `zenwave/flowTrace`.
 
 The panel needs nothing else from the host: F, A, E, the simulation and the detail run in the page, and it works on the
 desktop and on the web.

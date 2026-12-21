@@ -18,6 +18,8 @@ export interface RenderBundle {
   links?: FindingLink[];
   /** What to load once this bundle is in. */
   select?: TraceSelection;
+  /** The host's own name for this render, opaque to the page, which sends it back with every message about it. */
+  renderId?: string;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -119,6 +121,7 @@ export function readSelection(value: unknown): TraceSelection | undefined {
   const selection: TraceSelection = finding ? { finding } : { stateId };
   const step = optionalLine(value.step);
   if (step !== undefined && step >= 0) selection.step = Math.floor(step);
+  if (value.manual === true) selection.manual = true;
   return selection;
 }
 
@@ -135,5 +138,6 @@ export function readRenderBundle(payload: unknown): RenderBundle {
   if ('links' in record) bundle.links = FINDING_LINKS.filter((link) => strings(record.links).includes(link));
   const select = readSelection(record.select);
   if (select) bundle.select = select;
+  if (typeof record.renderId === 'string') bundle.renderId = record.renderId;
   return bundle;
 }

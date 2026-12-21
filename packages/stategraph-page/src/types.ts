@@ -174,6 +174,20 @@ export interface TraceSelection {
   stateId?: string;
   /** The step to stand on: 0 is the start state. The last step of the trace when absent. */
   step?: number;
+  /** The user came to the state by their own steps, which nobody can load again: the page says they are gone. */
+  manual?: boolean;
+}
+
+/** What the user looks at: a finding's trace, the shortest trace to a state, their own steps to a state, or none of them. */
+export interface SelectionReport {
+  finding?: FindingRef;
+  /** The last state of the trace; with `manual`, the state the user stands on. */
+  stateId?: string;
+  /** Where the user stands on the trace: 0 is the start state. */
+  step: number;
+  /** How many steps the trace has. */
+  steps: number;
+  manual?: true;
 }
 
 /** What a host can show for a finding, beside its trace in the panel. */

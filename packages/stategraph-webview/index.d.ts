@@ -3,7 +3,7 @@ export declare const STATEGRAPH_WEBVIEW_PROTOCOL_VERSION: 1;
 export declare const STATEGRAPH_WEBVIEW_DIRECTORY: 'webview';
 export declare const STATEGRAPH_WEBVIEW_ENTRY: 'webview/index.html';
 export declare const STATEGRAPH_WEBVIEW_INBOUND_MESSAGES: readonly ['renderStateGraph', 'selectTrace'];
-export declare const STATEGRAPH_WEBVIEW_OUTBOUND_MESSAGES: readonly ['webviewReady', 'openSourceLine', 'openReplay', 'openSequence'];
+export declare const STATEGRAPH_WEBVIEW_OUTBOUND_MESSAGES: readonly ['webviewReady', 'openSourceLine', 'openReplay', 'openSequence', 'selectionChanged'];
 
 /** Which finding, as zenwave/flowTrace names it: the check, and the line and subject when the start has several of that check. */
 export interface FindingRef {
@@ -24,6 +24,11 @@ export interface TraceSelection {
   stateId?: string;
   /** The step to stand on: 0 is the start state. The last step of the trace when absent. */
   step?: number;
+  /**
+   * With stateId: the user came to that state by their own steps (selectionChanged said `manual`), which cannot be loaded
+   * again. The page loads the shortest trace to it and says that the steps are gone.
+   */
+  manual?: boolean;
 }
 
 /**
@@ -52,6 +57,8 @@ export interface RenderStateGraphMessage {
     links?: readonly FindingLink[];
     /** What to load once this bundle is in, for a panel opened from a finding. */
     select?: TraceSelection;
+    /** The host's own name for this render, opaque to the page: it comes back in every message about it. Optional. */
+    renderId?: string;
   };
 }
 
@@ -90,6 +97,8 @@ export interface OpenSourceLineMessage {
     check?: string;
     /** The system, by its name in the flow, whose ZDL the line is a line of. Absent for a line of the ZFL document. */
     system?: string;
+    /** The renderId of the graph the user clicked on, when the host gave one. */
+    renderId?: string;
   };
 }
 
@@ -104,13 +113,35 @@ export interface FindingKey {
 /** Page to host, when the user asks for the replay of a finding on the EventFlow diagram. Only sent when `links` has `replay`. */
 export interface OpenReplayMessage {
   type: 'openReplay';
-  payload: { finding: FindingKey };
+  payload: { finding: FindingKey; renderId?: string };
 }
 
 /** Page to host, when the user asks for the sequence diagram of a finding. Only sent when `links` has `sequence`. */
 export interface OpenSequenceMessage {
   type: 'openSequence';
-  payload: { finding: FindingKey };
+  payload: { finding: FindingKey; renderId?: string };
 }
 
-export type StateGraphWebviewOutboundMessage = WebviewReadyMessage | OpenSourceLineMessage | OpenReplayMessage | OpenSequenceMessage;
+/**
+ * Page to host, when the user looks at something else: another trace, or another step of it (also while it plays). Never
+ * sent for a host message. Neither finding nor stateId when no trace is loaded.
+ */
+export interface SelectionChangedMessage {
+  type: 'selectionChanged';
+  payload: {
+    /** The finding whose trace is loaded. */
+    finding?: FindingRef;
+    /** The state the loaded trace leads to; with `manual`, the state the user stands on. */
+    stateId?: string;
+    /** Where the user stands on the trace: 0 is the start state. */
+    step: number;
+    /** How many steps the trace has: the user stands on the last one when `step` is the same. */
+    steps: number;
+    /** The trace is the user's own steps (manual simulation), which no selection loads again. */
+    manual?: true;
+    /** The renderId of the graph the user looks at, when the host gave one. */
+    renderId?: string;
+  };
+}
+
+export type StateGraphWebviewOutboundMessage = WebviewReadyMessage | OpenSourceLineMessage | OpenReplayMessage | OpenSequenceMessage | SelectionChangedMessage;

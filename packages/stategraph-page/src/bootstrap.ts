@@ -3,11 +3,12 @@
  * and the visualizers. It is part of the entry chunk, so the page needs no inline script and works under a
  * content security policy that only allows scripts from the page's own location.
  *
- * Host to page: renderStateGraph, selectTrace. Page to host: webviewReady, openSourceLine, openReplay, openSequence. See the package README.
+ * Host to page: renderStateGraph, selectTrace. Page to host: webviewReady, openSourceLine, openReplay, openSequence,
+ * selectionChanged. See the package README.
  */
 import { STATEGRAPH_WEBVIEW_PROTOCOL, STATEGRAPH_WEBVIEW_PROTOCOL_VERSION } from './protocol';
 import { readRenderBundle, readSelection, type RenderBundle } from './read';
-import type { FindingRef, TraceSelection } from './types';
+import type { FindingRef, SelectionReport, TraceSelection } from './types';
 
 export type { RenderBundle };
 
@@ -57,19 +58,29 @@ export interface SourceLine {
   system?: string;
 }
 
+/** The `renderId` of the render a message is about, when the host gave one. */
+function about(renderId: string | undefined): { renderId?: string } {
+  return renderId === undefined ? {} : { renderId };
+}
+
 /** Page to host, when the user clicks a line number. Never sent for a host message. */
-export function openSourceLineMessage(source: SourceLine) {
-  return { type: 'openSourceLine', payload: source } as const;
+export function openSourceLineMessage(source: SourceLine, renderId?: string) {
+  return { type: 'openSourceLine', payload: { ...source, ...about(renderId) } } as const;
 }
 
 /** Page to host, when the user asks for the replay of a finding on the EventFlow diagram. */
-export function openReplayMessage(finding: FindingRef) {
-  return { type: 'openReplay', payload: { finding } } as const;
+export function openReplayMessage(finding: FindingRef, renderId?: string) {
+  return { type: 'openReplay', payload: { finding, ...about(renderId) } } as const;
 }
 
 /** Page to host, when the user asks for the sequence diagram of a finding. */
-export function openSequenceMessage(finding: FindingRef) {
-  return { type: 'openSequence', payload: { finding } } as const;
+export function openSequenceMessage(finding: FindingRef, renderId?: string) {
+  return { type: 'openSequence', payload: { finding, ...about(renderId) } } as const;
+}
+
+/** Page to host, when the user looks at something else: another trace or another step. Never sent for a host message. */
+export function selectionChangedMessage(selection: SelectionReport, renderId?: string) {
+  return { type: 'selectionChanged', payload: { ...selection, ...about(renderId) } } as const;
 }
 
 window.__stateGraphPendingMessages = window.__stateGraphPendingMessages ?? [];

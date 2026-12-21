@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EventFlowVisualizer, type FlowViewModel } from '@zenwave360/vistas-eventflow/react';
-import { openReplayMessage, openSequenceMessage, openSourceLineMessage, postToHost, type BridgeMessage, type RenderBundle } from './bootstrap';
+import { openReplayMessage, openSequenceMessage, openSourceLineMessage, postToHost, selectionChangedMessage, type BridgeMessage, type RenderBundle } from './bootstrap';
 import { GraphMap } from './GraphMap';
 import {
   buildIndex,
@@ -25,7 +25,7 @@ import {
 import { Findings, Simulation, StateDetail, TupleStates } from './Panels';
 import { readRenderBundle, readSelection } from './read';
 import { Timeline } from './Timeline';
-import type { Exploration, Finding, FindingLink, FindingRef, GraphEdge, StepInfo, TraceSelection } from './types';
+import type { Exploration, Finding, FindingLink, FindingRef, GraphEdge, SelectionReport, StepInfo, TraceSelection } from './types';
 
 /** What the host gave: the graph and what is derived from it once. */
 interface Data {
@@ -37,6 +37,8 @@ interface Data {
   links: readonly FindingLink[];
   flowGraph: FlowViewModel | null;
   diagramId: string | undefined;
+  /** The host's name for the render shown; sent back with what the user does on it. */
+  renderId: string | undefined;
 }
 
 /** The loaded trace and where the cursor stands on it. */
@@ -50,7 +52,7 @@ interface View {
   finding: number;
 }
 
-const NO_DATA: Data = { index: null, grouped: null, exploration: null, findings: [], startStep: undefined, links: [], flowGraph: null, diagramId: undefined };
+const NO_DATA: Data = { index: null, grouped: null, exploration: null, findings: [], startStep: undefined, links: [], flowGraph: null, diagramId: undefined, renderId: undefined };
 const NO_VIEW: View = { path: [], cursor: 0, origin: 'none', finding: -1 };
 
 function withFindings(data: Data): Data {
@@ -77,6 +79,28 @@ function viewFor(data: Data, selection: TraceSelection): View | null {
     if (path) view = { path, cursor: path.length, origin: 'state', finding: -1 };
   }
   return view && { ...view, cursor: Math.min(selection.step ?? view.path.length, view.path.length) };
+}
+
+/** What the host is told the user looks at, so that it can ask for it again on a graph drawn after an edit. */
+function reportOf(data: Data, view: View): SelectionReport {
+  const at = { step: view.cursor, steps: view.path.length };
+  const finding = view.origin === 'finding' ? data.findings[view.finding] : undefined;
+  if (finding) {
+    const line = findingLine(finding);
+    return { finding: { check: finding.check, ...(line === undefined ? {} : { line }), ...(finding.subject === undefined ? {} : { subject: finding.subject }) }, ...at };
+  }
+  if (!data.index || view.origin === 'none') return at;
+  const states = pathStates(data.index, view.path);
+  return view.origin === 'manual' ? { stateId: states[view.cursor]!, ...at, manual: true } : { stateId: states[states.length - 1]!, ...at };
+}
+
+/** What a new graph took from the user, or null when it still shows what they were looking at. */
+function lossOf(before: View, after: View, select: TraceSelection | undefined): string | null {
+  const now = after.origin === 'none' ? 'This is the start state.' : 'This is the shortest trace to the state you were at.';
+  if (select?.manual) return `The graph was drawn again and your own steps are gone. ${now}`;
+  if (before.origin === 'manual') return `The graph was drawn again and your own steps are gone. ${after.origin === 'none' ? now : ''}`.trimEnd();
+  if (before.origin !== 'none' && after.origin === 'none') return `The graph was drawn again without the trace you were looking at. ${now}`;
+  return null;
 }
 
 function detectTheme(): 'light' | 'dark' {
@@ -113,6 +137,7 @@ function dataFromBundle(previous: Data, bundle: RenderBundle): Data {
   if (bundle.flowGraph !== undefined) next = { ...next, flowGraph: bundle.flowGraph };
   if (bundle.links !== undefined) next = { ...next, links: bundle.links };
   if (bundle.diagramId !== undefined) next = { ...next, diagramId: bundle.diagramId };
+  next = { ...next, renderId: bundle.renderId };
   return bundle.stateGraph !== undefined || bundle.exploration !== undefined ? withFindings(next) : next;
 }
 
@@ -125,6 +150,12 @@ export function StateGraphPage({ playIntervalMs = 900, initialBundle }: StateGra
   const [data, setData] = useState<Data>(() => (initialBundle ? dataFromBundle(NO_DATA, initialBundle) : NO_DATA));
   const dataRef = useRef(data);
   const [view, setView] = useState<View>(NO_VIEW);
+  /** What the last render took from the user, until they choose something else. */
+  const [loss, setLoss] = useState<string | null>(null);
+  /** The view drawn last, and the last one the host asked for, which it is not told about. */
+  const viewRef = useRef(view);
+  const hostView = useRef(view);
+  viewRef.current = view;
   const [playing, setPlaying] = useState(false);
   const [showAllStates, setShowAllStates] = useState(false);
   const theme = useTheme();
@@ -143,16 +174,25 @@ export function StateGraphPage({ playIntervalMs = 900, initialBundle }: StateGra
       dataRef.current = next;
       setData(next);
       setShowAllStates(false);
-      if (bundle.select) {
-        load(viewFor(next, bundle.select) ?? NO_VIEW);
-      } else if (reset) {
-        load(NO_VIEW);
+      if (bundle.select || reset) {
+        const shown = (bundle.select && viewFor(next, bundle.select)) ?? NO_VIEW;
+        const before = viewRef.current;
+        // Said until the user chooses something, also when the graph is drawn once more meanwhile.
+        setLoss((said) => lossOf(before, shown, bundle.select) ?? (before.origin === 'none' && shown.origin === 'none' ? said : null));
+        loadForHost(shown);
       }
     };
     const select = (selection: TraceSelection | undefined) => {
       if (!selection) return;
       const next = viewFor(dataRef.current, selection);
-      if (next) load(next);
+      if (!next) return;
+      setLoss(null);
+      loadForHost(next);
+    };
+    const loadForHost = (next: View) => {
+      hostView.current = next;
+      viewRef.current = next;
+      load(next);
     };
     window.renderStateGraph = render;
     window.selectTrace = select;
@@ -162,12 +202,20 @@ export function StateGraphPage({ playIntervalMs = 900, initialBundle }: StateGra
       if (message.type === 'renderStateGraph') render(readRenderBundle(message.payload));
       if (message.type === 'selectTrace') select(readSelection(message.payload));
     }
-    if (initialBundle?.select) load(viewFor(dataRef.current, initialBundle.select) ?? NO_VIEW);
+    if (initialBundle?.select) loadForHost(viewFor(dataRef.current, initialBundle.select) ?? NO_VIEW);
     return () => {
       delete window.renderStateGraph;
       delete window.selectTrace;
     };
   }, [load, initialBundle]);
+
+  // The host hears what the user chose, never what it asked for itself.
+  useEffect(() => {
+    if (view === hostView.current) return;
+    hostView.current = view;
+    setLoss(null);
+    postToHost(selectionChangedMessage(reportOf(dataRef.current, view), dataRef.current.renderId));
+  }, [view]);
 
   const pathLength = view.path.length;
   const states = useMemo(() => (index ? pathStates(index, view.path) : []), [index, view.path]);
@@ -204,7 +252,10 @@ export function StateGraphPage({ playIntervalMs = 900, initialBundle }: StateGra
 
   const move = (step: number) => {
     setPlaying(false);
-    setView((current) => ({ ...current, cursor: Math.max(0, Math.min(current.path.length, step)) }));
+    setView((current) => {
+      const cursor = Math.max(0, Math.min(current.path.length, step));
+      return cursor === current.cursor ? current : { ...current, cursor };
+    });
   };
 
   const togglePlay = () => {
@@ -233,16 +284,16 @@ export function StateGraphPage({ playIntervalMs = 900, initialBundle }: StateGra
   };
 
   const openStepLine = (line: number, edge: GraphEdge | undefined) => {
-    postToHost(openSourceLineMessage({ line, command: edge?.command, timer: edge?.timer, stateId: edge?.to }));
+    postToHost(openSourceLineMessage({ line, command: edge?.command, timer: edge?.timer, stateId: edge?.to }, data.renderId));
   };
 
   const openFindingLine = (found: Finding) => {
     const line = findingLine(found);
-    if (line !== undefined) postToHost(openSourceLineMessage({ line, check: found.check, system: found.system }));
+    if (line !== undefined) postToHost(openSourceLineMessage({ line, check: found.check, system: found.system }, data.renderId));
   };
 
   const openLink = (link: FindingLink, ref: FindingRef) => {
-    postToHost(link === 'replay' ? openReplayMessage(ref) : openSequenceMessage(ref));
+    postToHost(link === 'replay' ? openReplayMessage(ref, data.renderId) : openSequenceMessage(ref, data.renderId));
   };
 
   const highlight = useMemo(() => {
@@ -293,6 +344,7 @@ export function StateGraphPage({ playIntervalMs = 900, initialBundle }: StateGra
           {graph.cut ? 'The graph is cut at the state cap: some states and steps are missing.' : 'The exploration is incomplete: some states and steps are missing.'}
         </p>
       ) : null}
+      {loss ? <p className="sg-notice" role="status" data-testid="loss">{loss}</p> : null}
 
       <section className="sg-section sg-f" aria-label="F, the graph by member tuple">
         <div className="sg-section-head">

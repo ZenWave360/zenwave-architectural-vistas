@@ -43,6 +43,9 @@ test('a selection names a finding or a state; a finding wins; a step is a whole 
   assert.deepEqual(readSelection({ stateId: 's5' }), { stateId: 's5' });
   assert.deepEqual(readSelection({ finding: { check: 'E1' }, stateId: 's5' }), { finding: { check: 'E1' } });
   assert.deepEqual(readSelection({ stateId: 's5', step: -1 }), { stateId: 's5' });
+  assert.deepEqual(readSelection({ stateId: 's5', manual: true }), { stateId: 's5', manual: true });
+  assert.deepEqual(readSelection({ stateId: 's5', manual: 'yes' }), { stateId: 's5' });
+  assert.deepEqual([readRenderBundle({ renderId: '7' }).renderId, 'renderId' in readRenderBundle({ renderId: 7 })], ['7', false]);
   for (const value of [null, undefined, 'x', {}, { finding: { line: 3 } }, { stateId: '' }, { stateId: 4 }]) assert.equal(readSelection(value), undefined);
 });
 

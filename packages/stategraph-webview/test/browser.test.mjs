@@ -724,6 +724,125 @@ describe('the state graph panel in a browser', { skip }, () => {
     }
   });
 
+  test('every message carries the renderId of the graph the user acted on, and none when the host gave none', async () => {
+    const page = await openPanel();
+    try {
+      const render = (renderId) => {
+        const message = bundle(smallNoop);
+        return post({ ...message, payload: { ...message.payload, links: ['replay', 'sequence'], ...(renderId === undefined ? {} : { renderId }) } });
+      };
+      const act = async () => {
+        await page.evaluate('window.__vscodeMessages.length = 0');
+        await click(page, '.sg-finding:has([data-link]) .sg-finding-main');
+        await click(page, '.sg-finding--selected .sg-line');
+        await click(page, '[data-link="replay"]');
+        await click(page, '[data-link="sequence"]');
+        await click(page, '.sg-row[data-step="0"] .sg-line');
+        await page.waitFor(`window.__vscodeMessages.some((message) => message.type === 'selectionChanged')`);
+        const messages = await page.evaluate('window.__vscodeMessages');
+        assert.deepEqual([...new Set(messages.map((message) => message.type))].sort(), ['openReplay', 'openSequence', 'openSourceLine', 'selectionChanged']);
+        return new Set(messages.map((message) => ('renderId' in message.payload ? message.payload.renderId : 'none')));
+      };
+      await page.evaluate(render('7'));
+      await page.waitFor(`document.querySelectorAll('.react-flow__node').length > 0`);
+      assert.deepEqual(await act(), new Set(['7']));
+      await page.evaluate(render('8'));
+      await page.waitFor(`!document.querySelector('.sg-finding--selected')`);
+      assert.deepEqual(await act(), new Set(['8']));
+      await page.evaluate(render());
+      await page.waitFor(`!document.querySelector('.sg-finding--selected')`);
+      assert.deepEqual(await act(), new Set(['none']), 'an older host gets the messages as before');
+      await assertClean(page);
+    } finally {
+      await browser.closePage(page);
+    }
+  });
+
+  test('the page reports what the user looks at, never what the host asked for', async () => {
+    const page = await openPanel(arcadia, { finding: { check: 'E3', line: 336 } });
+    try {
+      const index = buildIndex(arcadia.graph);
+      const finding = findingsOf(arcadia.exploration, 'StartOrderCheckout').find((candidate) => candidate.check === 'E3' && candidate.range.line === 336);
+      const path = resolveTrace(index, finding.trace);
+      const key = { check: 'E3', line: 336, ...(finding.subject === undefined ? {} : { subject: finding.subject }) };
+      const last = async (count) => {
+        await page.waitFor(`window.__vscodeMessages.filter((message) => message.type === 'selectionChanged').length >= ${count}`);
+        const messages = await sent(page, 'selectionChanged');
+        assert.equal(messages.length, count);
+        return messages.at(-1).payload;
+      };
+      await page.evaluate(post({ type: 'selectTrace', payload: { finding: { check: 'E7', line: 314 }, step: 2 } }));
+      await page.waitFor(`${ROOT}.dataset.cursor === '2'`);
+      await page.evaluate(post({ type: 'selectTrace', payload: { finding: { check: 'E3', line: 336 } } }));
+      await page.waitFor(`${ROOT}.dataset.cursor === '${path.length}'`);
+      await pause(200);
+      assert.deepEqual(await sent(page, 'selectionChanged'), []);
+
+      await click(page, '.sg-row[data-step="4"]');
+      assert.deepEqual(await last(1), { finding: key, step: 4, steps: path.length });
+      // the same row again is no change
+      await click(page, '.sg-row[data-step="4"]');
+      const states = pathStates(index, path);
+      await page.waitFor(`document.querySelector('[data-testid=sim-state]').textContent === ${JSON.stringify(states[4])}`);
+      const other = enabledSteps(index, states[4]).find((step) => step.edgeIndex !== path[4]);
+      await click(page, `.sg-sim-step[data-edge="${other.edgeIndex}"]`);
+      assert.deepEqual(await last(2), { stateId: other.edge.to, step: 5, steps: 5, manual: true });
+      await click(page, 'button[aria-label="Previous step"]');
+      assert.deepEqual(await last(3), { stateId: states[4], step: 4, steps: 5, manual: true });
+      const { tuples } = groupByTuple(index);
+      const tuple = tuples.findIndex((candidate) => candidate.layer === 2);
+      const steps = shortestPath(index, tuples[tuple].nodeIds[0]).length;
+      await click(page, `.sg-chip[data-tuple="${tuple}"]`);
+      assert.deepEqual(await last(4), { stateId: tuples[tuple].nodeIds[0], step: steps, steps });
+      await assertClean(page);
+    } finally {
+      await browser.closePage(page);
+    }
+  });
+
+  test('a new graph says when the steps of the user or their trace are gone, until they choose something', async () => {
+    const page = await openPanel(smallNoop);
+    try {
+      const loss = () => page.evaluate(`document.querySelector('[data-testid=loss]')?.textContent ?? null`);
+      const redraw = async (select) => {
+        await page.evaluate(post(bundle(smallNoop, select)));
+        await pause(200);
+      };
+      const step = async () => {
+        await click(page, '.sg-sim-step');
+        await page.waitFor(`document.querySelector('[data-testid=trace-title]').textContent.startsWith('your own steps')`);
+      };
+      await redraw();
+      assert.equal(await loss(), null, 'nothing was loaded, so nothing is lost');
+      await step();
+      const { state } = await snapshot(page);
+      await redraw({ stateId: state, manual: true });
+      assert.equal((await snapshot(page)).state, state);
+      assert.match(await loss(), /your own steps are gone.*shortest trace to the state you were at/);
+      await step();
+      assert.equal(await loss(), null, 'the user went on');
+      await redraw();
+      assert.match(await loss(), /your own steps are gone.*start state/);
+      await redraw();
+      assert.match(await loss(), /your own steps are gone/, 'still said after one more edit');
+
+      await click(page, '.sg-finding-main');
+      await page.waitFor(`!document.querySelector('[data-testid=loss]')`);
+      await redraw({ finding: { check: 'E9', line: 1 } });
+      assert.match(await loss(), /without the trace you were looking at/);
+      // a page loaded again never saw the steps: the host says it
+      const fresh = await openPanel(smallNoop, { stateId: 's3', manual: true });
+      try {
+        assert.match(await fresh.evaluate(`document.querySelector('[data-testid=loss]').textContent`), /your own steps are gone/);
+      } finally {
+        await browser.closePage(fresh);
+      }
+      await assertClean(page);
+    } finally {
+      await browser.closePage(page);
+    }
+  });
+
   test('taking a simulation step keeps the keyboard in the simulation', async () => {
     const page = await openPanel(smallNoop);
     try {

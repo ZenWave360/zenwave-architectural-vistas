@@ -4,6 +4,7 @@ export {
   openSequenceMessage,
   openSourceLineMessage,
   postToHost,
+  selectionChangedMessage,
   webviewReadyMessage,
   type BridgeMessage,
   type RenderBundle,
