@@ -114,6 +114,10 @@ export async function startServer(webviewDirectory) {
     port,
     origin: `http://127.0.0.1:${port}`,
     localOrigins: [`http://127.0.0.1:${port}`, `http://localhost:${port}`],
-    close: () => new Promise((resolve) => server.close(resolve)),
+    close: () => new Promise((resolve) => {
+      server.close(resolve);
+      // A socket the browser left open would keep the process alive.
+      server.closeAllConnections();
+    }),
   };
 }
