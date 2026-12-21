@@ -63,6 +63,8 @@ export { PolicyNode } from './components/PolicyNode';
 export type { PolicyNodeData } from './components/PolicyNode';
 export { EndNode } from './components/EndNode';
 export type { EndNodeData } from './components/EndNode';
+export { NoopNode } from './components/NoopNode';
+export type { NoopNodeData } from './components/NoopNode';
 export { OutcomeNode } from './components/OutcomeNode';
 export type { OutcomeNodeData } from './components/OutcomeNode';
 export { ReadModelNode } from './components/ReadModelNode';

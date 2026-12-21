@@ -15,6 +15,8 @@ export function getNodeTypeKey(nodeType: string | undefined): string {
       return 'endNode';
     case 'READ_MODEL':
       return 'readModelNode';
+    case 'NOOP':
+      return 'noopNode';
     default:
       return 'eventNode';
   }
