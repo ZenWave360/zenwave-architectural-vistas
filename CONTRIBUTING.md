@@ -24,6 +24,9 @@ pnpm install
 | `apps/eventflow-toolbar-webview` | `@zenwave360/vistas-eventflow-toolbar-webview-app` | No. Private host of the page with a Flow / Systems selector, for VS Code. |
 | `apps/zfl-editor-harness` | `@zenwave360/vistas-zfl-editor-harness` | No. Private browser harness of the visual ZFL editor (`pnpm dev:editor`, see docs/dev-editor.md). |
 | `packages/eventflow-page` | `@zenwave360/vistas-eventflow-page` | No. Source-only: the diagram page component and host bridge both apps embed. |
+| `packages/stategraph-webview` | `@zenwave360/vistas-stategraph-webview` | Yes. The state graph panel (FX-R18) built by `apps/stategraph-webview`, packaged for IDE hosts. Its tests are the browser tests of the panel. |
+| `apps/stategraph-webview` | `@zenwave360/vistas-stategraph-webview-app` | No. Private host that builds the state graph page. |
+| `packages/stategraph-page` | `@zenwave360/vistas-stategraph-page` | No. Source-only: the panel (F, A, simulation, detail, findings, and E with the EventFlow component), its model and its host bridge. |
 
 See [REPOSITORY_SCOPE.md](https://github.com/ZenWave360/zenwave-specs/blob/main/zenwave-architectural-vistas/REPOSITORY_SCOPE.md) for what belongs in this repository.
 

@@ -1,0 +1,561 @@
+// Loads the packaged state graph panel in a headless Chromium-based browser, as a VS Code webview would, with the
+// real explorer output of the fixtures (see test/fixtures/README.md), and checks that F, A and E stay in step.
+//
+// Every scenario fails on an uncaught exception, a content security policy violation, a request to anything other
+// than the local test server, or a failed request.
+// Set ZENWAVE_SCREENSHOT_DIR to also save screenshots there.
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import process from 'node:process';
+import { after, before, describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { STATEGRAPH_WEBVIEW_PROTOCOL, STATEGRAPH_WEBVIEW_PROTOCOL_VERSION } from '../index.js';
+import { buildIndex, enabledSteps, findingsOf, groupByTuple, pathStates, resolveTrace, shortestPath, startStepOf } from '../../stategraph-page/src/model.ts';
+import { findBrowser, launchBrowser } from './support/browser.mjs';
+import { startServer } from './support/server.mjs';
+
+const packageDirectory = fileURLToPath(new URL('../', import.meta.url));
+const webviewDirectory = path.join(packageDirectory, 'webview');
+const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
+
+const arcadia = { graph: fixture('arcadia.flowStateGraph'), exploration: fixture('arcadia.flowExploration'), view: fixture('arcadia.eventFlowView') };
+const smallNoop = { graph: fixture('small-noop.flowStateGraph'), exploration: fixture('small-noop.flowExploration'), view: fixture('small-noop.eventFlowView') };
+
+const executable = findBrowser();
+const requireBrowser = Boolean(process.env.CI) || process.env.ZENWAVE_REQUIRE_BROWSER === 'true';
+const skip = executable
+  ? false
+  : 'no Chromium-based browser found; set ZENWAVE_TEST_BROWSER to run the webview browser tests';
+if (!executable && requireBrowser) {
+  throw new Error('No Chromium-based browser found, and CI requires the webview browser tests. Set ZENWAVE_TEST_BROWSER.');
+}
+
+// A stand-in for the object VS Code injects into a webview.
+const FAKE_VSCODE_API = `
+  window.__vscodeMessages = [];
+  window.acquireVsCodeApi = function () {
+    return {
+      postMessage: (message) => window.__vscodeMessages.push(message),
+      getState: () => undefined,
+      setState: () => undefined,
+    };
+  };
+`;
+const RECORD_VIOLATIONS = `
+  window.__cspViolations = [];
+  document.addEventListener('securitypolicyviolation', (event) => {
+    window.__cspViolations.push(event.violatedDirective + ' ' + event.blockedURI);
+  });
+`;
+
+const post = (message) => `window.postMessage(${JSON.stringify(message)}, '*')`;
+const bundle = (data, select) => ({
+  type: 'renderStateGraph',
+  payload: { stateGraph: data.graph, exploration: data.exploration, flowGraph: data.view, diagramId: `file:///flows/${data.graph.flow}.zfl#${data.graph.start}`, ...(select ? { select } : {}) },
+});
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const ROOT = `document.querySelector('[data-testid=stategraph]')`;
+
+describe('the state graph panel in a browser', { skip }, () => {
+  let server;
+  let browser;
+
+  before(async () => {
+    server = await startServer(webviewDirectory);
+    browser = await launchBrowser(executable);
+  });
+
+  after(async () => {
+    await browser?.close();
+    await server?.close();
+  });
+
+  async function openPanel(data, select, { beforeLoad } = {}) {
+    const page = await browser.newPage();
+    await page.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+    await page.addInitScript(RECORD_VIOLATIONS);
+    await page.addInitScript(FAKE_VSCODE_API);
+    if (beforeLoad) await beforeLoad(page);
+    await page.goto(`${server.origin}/webview/index.html`);
+    await page.waitFor(`typeof window.renderStateGraph === 'function'`);
+    if (data) {
+      await page.evaluate(post(bundle(data, select)));
+      await page.waitFor(`!!${ROOT}`);
+      await page.waitFor(`document.querySelectorAll('.react-flow__node').length > 0`);
+    }
+    return page;
+  }
+
+  async function assertClean(page) {
+    assert.deepEqual(page.exceptions.map((e) => e.exception?.description ?? e.text), [], 'uncaught exceptions');
+    assert.deepEqual(page.cspViolations(), [], 'CSP violations in the log');
+    assert.deepEqual(await page.evaluate('window.__cspViolations'), [], 'CSP violations seen by the page');
+    assert.deepEqual(page.failedRequests, [], 'failed requests');
+    for (const url of page.requests) {
+      assert.ok(url.startsWith(server.origin) || url.startsWith('data:') || url === 'about:blank', `request to ${url}`);
+    }
+  }
+
+  async function shot(page, name) {
+    if (!process.env.ZENWAVE_SCREENSHOT_DIR) return;
+    await pause(700);
+    const result = await page.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+    writeFileSync(path.join(process.env.ZENWAVE_SCREENSHOT_DIR, `${name}.png`), Buffer.from(result.data, 'base64'));
+  }
+
+  /** What F, A and E show right now. */
+  const snapshot = (page) => page.evaluate(`(() => {
+    const root = ${ROOT};
+    const row = document.querySelector('.sg-row[aria-current=step]');
+    const chip = document.querySelector('.sg-chip[data-current=true]');
+    return {
+      cursor: Number(root.dataset.cursor),
+      pathLength: Number(root.dataset.pathLength),
+      state: root.dataset.state,
+      rows: document.querySelectorAll('.sg-row').length,
+      rowStep: row ? Number(row.dataset.step) : null,
+      rowState: row ? row.dataset.state : null,
+      chipStates: chip ? chip.dataset.states : null,
+      traceChips: document.querySelectorAll('.sg-chip[data-in-trace=true]').length,
+      litNodes: [...document.querySelectorAll('.react-flow__node.eventflow-trace-highlighted')].map((el) => el.dataset.id),
+      litEdges: [...document.querySelectorAll('.react-flow__edge.eventflow-trace-edge-highlighted')].map((el) => el.dataset.testid.replace(/^rf__edge-/, '')),
+      caption: document.querySelector('[data-testid=e-caption]').textContent,
+      title: document.querySelector('[data-testid=trace-title]').textContent,
+      detailState: document.querySelector('[data-testid=detail-state]').textContent,
+      simState: document.querySelector('[data-testid=sim-state]').textContent,
+    };
+  })()`);
+
+  const click = (page, selector) => page.evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  const sent = (page, type) => page.evaluate(`window.__vscodeMessages.filter((message) => message.type === ${JSON.stringify(type)})`);
+
+  /** Waits for the panel to settle at a step, then checks that F, A and E all agree on it. */
+  async function assertInStep(page, index, path, expectedStep, startStep) {
+    const states = pathStates(index, path);
+    const node = index.nodeById.get(states[expectedStep]);
+    await page.waitFor(`${ROOT}.dataset.cursor === '${expectedStep}'`);
+    const edge = expectedStep > 0 ? index.graph.edges[path[expectedStep - 1]] : undefined;
+    const step = edge ?? startStep;
+    // E lights the step's nodes: wait for the diagram to follow the cursor
+    await page.waitFor(`(() => {
+      const lit = [...document.querySelectorAll('.react-flow__node.eventflow-trace-highlighted')].map((el) => el.dataset.id);
+      return ${JSON.stringify(Boolean(step))} ? lit.length > 0 && lit.every((id) => id.startsWith('synthetic:') || ${JSON.stringify(step?.flowNodes ?? [])}.includes(id)) : true;
+    })()`);
+    const seen = await snapshot(page);
+    // A
+    assert.equal(seen.rowStep, expectedStep);
+    assert.equal(seen.rowState, states[expectedStep]);
+    // F: the chip of the current step is the tuple of this state
+    assert.equal(seen.chipStates, index.memberNames.map((name) => node.members[name]).join('|'));
+    // the detail and the simulation are those of the same state
+    assert.equal(seen.detailState, states[expectedStep]);
+    assert.equal(seen.simState, states[expectedStep]);
+    // E: what is lit is what the step crosses, and the caption names the step
+    if (step) {
+      assert.ok(seen.litNodes.length > 0, `step ${expectedStep} lights no node`);
+      for (const id of seen.litNodes) assert.ok(id.startsWith('synthetic:') || step.flowNodes.includes(id), `${id} is not crossed by step ${expectedStep}`);
+      for (const id of seen.litEdges) assert.ok(id.startsWith('synthetic:') || step.flowEdges.includes(id), `${id} is not crossed by step ${expectedStep}`);
+      if (edge) assert.ok(seen.litEdges.length > 0, `step ${expectedStep} lights no edge`);
+    }
+    assert.match(seen.caption, new RegExp(`^step ${expectedStep}:`));
+    return seen;
+  }
+
+  test('loads under a strict CSP, tells the host it is ready, and waits for data', async () => {
+    const page = await openPanel(null);
+    try {
+      assert.equal(await page.evaluate(`document.querySelector('[data-testid=waiting]').textContent`), 'Waiting for state graph data from host...');
+      assert.deepEqual(await sent(page, 'webviewReady'), [
+        { type: 'webviewReady', payload: { protocol: STATEGRAPH_WEBVIEW_PROTOCOL, protocolVersion: STATEGRAPH_WEBVIEW_PROTOCOL_VERSION } },
+      ]);
+      await assertClean(page);
+    } finally {
+      await browser.closePage(page);
+    }
+  });
+
+  test('a message that arrives while the page starts is applied once it is ready', async () => {
+    const page = await openPanel(null, undefined, {
+      beforeLoad: (p) => p.addInitScript(`window.addEventListener('DOMContentLoaded', () => window.postMessage(${JSON.stringify(bundle(smallNoop))}, '*'))`),
+    });
+    try {
+      await page.waitFor(`!!${ROOT}`);
+      assert.match(await page.evaluate(`document.querySelector('[data-testid=stats]').textContent`), /^6 states · 5 steps/);
+    } finally {
+      await browser.closePage(page);
+    }
+  });
+
+  test('renders the Arcadia graph: tuples, member columns, findings and the EventFlow diagram', async () => {
+    const page = await openPanel(arcadia);
+    try {
+      const index = buildIndex(arcadia.graph);
+      const grouped = groupByTuple(index);
+      assert.equal(await page.evaluate(`document.querySelector('[data-testid=stats]').textContent`), '1140 states · 2428 steps · 58 tuples · 98 at rest · 21 bad');
+      assert.equal(await page.evaluate(`document.querySelectorAll('.sg-chip').length`), grouped.tuples.length);
+      assert.equal(await page.evaluate(`document.querySelectorAll('.sg-chip--bad').length`), grouped.tuples.filter((tuple) => tuple.bad > 0).length);
+      assert.equal(await page.evaluate(`document.querySelectorAll('.sg-chip--good').length`), grouped.tuples.filter((tuple) => tuple.bad === 0 && tuple.rest > 0).length);
+      assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.sg-timeline th.sg-col-member')].map((th) => th.textContent)`), ['Order', 'StockReservation', 'Payment', 'Fulfillment']);
+      // before any selection: the start state, its enabled steps, no trace
+      const seen = await snapshot(page);
+      assert.deepEqual([seen.cursor, seen.pathLength, seen.state, seen.rows], [0, 0, 's0', 1]);
+      assert.equal(seen.detailState, 's0');
+      assert.equal(await page.evaluate(`document.querySelectorAll('.sg-sim-step').length`), enabledSteps(index, 's0').length);
+      assert.equal(await page.evaluate(`document.querySelectorAll('.sg-finding').length`), findingsOf(arcadia.exploration, 'StartOrderCheckout').length);
+      // the findings of the flow as a whole have no trace to load
+      assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.sg-finding-main')].map((b) => b.disabled)`), [false, false, false, false, false, false, true, true]);
+      assert.equal(await page.evaluate(`document.querySelectorAll('.react-flow__node').length > 20`), true);
+      // the story of a finding: what it says
+      assert.match(await page.evaluate(`document.querySelector('.sg-finding-what').textContent`), /^the flow reaches completed and orderCancelled/);
+      await assertClean(page);
+      await shot(page, 'arcadia-start');
+    } finally {
+      await browser.closePage(page);
+    }
+  });
+
+  test('a finding loads its trace, and stepping through it keeps F, A and E in step', async () => {
+    const page = await openPanel(arcadia);
+    try {
+      const index = buildIndex(arcadia.graph);
+      const findings = findingsOf(arcadia.exploration, 'StartOrderCheckout');
+      const at = findings.findIndex((finding) => finding.check === 'E3');
+      const finding = findings[at];
+      const path = resolveTrace(index, finding.trace);
+      const startStep = startStepOf(findings);
+
+      await click(page, `.sg-finding[data-finding="${at}"] .sg-finding-main`);
+      // loaded at its last state
+      let seen = await assertInStep(page, index, path, path.length, startStep);
+      assert.equal(seen.pathLength, finding.trace.length - 1);
+      assert.equal(seen.rows, path.length + 1);
+      assert.match(seen.title, new RegExp(`^trace of E3 at line ${finding.range.line} · step ${path.length} of ${path.length}`));
+      assert.equal(seen.state, finding.trace.at(-1).state);
+      // the whole trace is filled in F: one chip per distinct tuple of its states
+      const grouped = groupByTuple(index);
+      assert.equal(seen.traceChips, new Set(pathStates(index, path).map((id) => grouped.tupleOf.get(id))).size);
+      // the story: how it gets there and what was expected
+      assert.equal(await page.evaluate(`document.querySelector('.sg-finding--selected .sg-story').textContent.includes(${JSON.stringify(finding.story.expected)})`), true);
+      await shot(page, 'arcadia-finding-e3-last-step');
+
+      // back to the start with Previous, checking every step
+      for (let step = path.length - 1; step >= 0; step--) {
+        await click(page, 'button[aria-label="Previous step"]');
+        await assertInStep(page, index, path, step, startStep);
+      }
+      assert.equal(await page.evaluate(`document.querySelector('button[aria-label="Previous step"]').disabled`), true);
+      await shot(page, 'arcadia-finding-e3-first-step');
+
+      // forward with Next, then First and Last
+      for (let step = 1; step <= path.length; step++) {
+        await click(page, 'button[aria-label="Next step"]');
+        seen = await assertInStep(page, index, path, step, startStep);
+        if (step === 5) await shot(page, 'arcadia-finding-e3-step-5');
+      }
+      assert.equal(await page.evaluate(`document.querySelector('button[aria-label="Next step"]').disabled`), true);
+      await click(page, 'button[aria-label="First step"]');
+      await assertInStep(page, index, path, 0, startStep);
+      await click(page, 'button[aria-label="Last step"]');
+      await assertInStep(page, index, path, path.length, startStep);
+
+      // a click on a row moves there
+      await click(page, '.sg-row[data-step="3"]');
+      await assertInStep(page, index, path, 3, startStep);
+      await click(page, '.sg-row[data-step="7"] .sg-pick--k');
+      await assertInStep(page, index, path, 7, startStep);
+      await assertClean(page);
+    } finally {
+      await browser.closePage(page);
+    }
+  });
+
+  test('the timeline marks a changed member with its previous state, and gives each step its trigger, line, emits, noop and assumptions', async () => {
+    const page = await openPanel(arcadia, { finding: { check: 'E3', line: 364 } });
+    try {
+      const index = buildIndex(arcadia.graph);
+      const finding = findingsOf(arcadia.exploration, 'StartOrderCheckout').find((candidate) => candidate.check === 'E3' && candidate.range.line === 364);
+      const path = resolveTrace(index, finding.trace);
+      const rows = await page.evaluate(`[...document.querySelectorAll('.sg-row')].map((row) => ({
+        step: row.querySelector('.sg-step-label').textContent,
+        sub: row.querySelector('.sg-step-sub').textContent,
+        noop: row.querySelector('.sg-step-noop')?.textContent ?? null,
+        assumed: row.querySelector('.sg-step-assumed')?.textContent ?? null,
+        emits: row.querySelector('.sg-col-emits').textContent,
+        cells: [...row.querySelectorAll('.sg-cell')].map((cell) => ({ text: cell.textContent, changed: cell.dataset.changed === 'true', from: cell.querySelector('.sg-cell-from')?.textContent ?? null })),
+      }))`);
+      assert.equal(rows.length, path.length + 1);
+      assert.equal(rows[0].step, 'StartOrderCheckout');
+      assert.match(rows[0].sub, /line 42/);
+      path.forEach((edgeIndex, k) => {
+        const edge = arcadia.graph.edges[edgeIndex];
+        const row = rows[k + 1];
+        assert.ok(row.step.includes(edge.timer ?? edge.command));
+        assert.ok(row.sub.includes(`line ${edge.line}`), row.sub);
+        if (edge.trigger && edge.kind === 'delivery') assert.ok(row.sub.includes(`on ${edge.trigger}`), row.sub);
+        assert.equal(row.emits, edge.emits.join(', ') || '—');
+        assert.equal(row.noop, edge.noop ? `noop${edge.noop.reason ? `: ${edge.noop.reason}` : ''}` : null);
+        assert.equal(row.assumed, edge.assumed?.length ? edge.assumed.join('; ') : null);
+        arcadia.graph.members.forEach((member, m) => {
+          const cell = row.cells[m];
+          const [before, after] = edge.diff[member.name]?.split('→') ?? [];
+          assert.equal(cell.changed, after !== undefined, `${member.name} at step ${k + 1}`);
+          if (after !== undefined) assert.equal(cell.from, `${before === 'none' ? '—' : before} →`);
+        });
+      });
+      assert.ok(rows.some((row) => row.assumed), 'this trace takes assumed branches');
+      assert.ok(rows.some((row) => row.noop), 'this trace takes a noop');
+      assert.ok(rows.some((row) => row.cells.some((cell) => cell.changed)));
+    } finally {
+      await browser.closePage(page);
+    }
+  });
+
+  test('Play steps through the trace by itself and Pause stops it', async () => {
+    const page = await openPanel(arcadia, { finding: { check: 'E7', line: 203 }, step: 0 });
+    try {
+      assert.equal((await snapshot(page)).cursor, 0);
+      await click(page, 'button[aria-label="Play"]');
+      assert.equal(await page.evaluate(`${ROOT}.dataset.playing`), 'true');
+      await page.waitFor(`Number(${ROOT}.dataset.cursor) >= 2`, { timeout: 10000 });
+      await click(page, 'button[aria-label="Pause"]');
+      const stopped = (await snapshot(page)).cursor;
+      await pause(1300);
+      assert.equal((await snapshot(page)).cursor, stopped, 'a paused replay stays put');
+      assert.equal(await page.evaluate(`${ROOT}.dataset.playing ?? null`), null);
+      // from the last step Play starts again from the first
+      await click(page, 'button[aria-label="Last step"]');
+      await click(page, 'button[aria-label="Play"]');
+      await page.waitFor(`${ROOT}.dataset.cursor === '0' || ${ROOT}.dataset.cursor === '1'`, { timeout: 10000 });
+      await click(page, 'button[aria-label="Pause"]');
+    } finally {
+      await browser.closePage(page);
+    }
+  });
+
+  test('a click on a tuple of F loads the shortest trace to its first state; the panel lists the concrete states and a click on one loads its trace', async () => {
+    const page = await openPanel(arcadia);
+    try {
+      const index = buildIndex(arcadia.graph);
+      const grouped = groupByTuple(index);
+      const many = grouped.tuples.findIndex((tuple) => tuple.nodeIds.length > 5);
+      await click(page, `.sg-chip[data-tuple="${many}"]`);
+      const first = grouped.tuples[many].nodeIds[0];
+      const path = shortestPath(index, first);
+      let seen = await snapshot(page);
+      assert.equal(seen.state, first);
+      assert.equal(seen.pathLength, path.length);
+      assert.equal(seen.cursor, path.length);
+      assert.equal(seen.chipStates, grouped.tuples[many].states.join('|'));
+      assert.match(seen.title, new RegExp(`^shortest trace to ${first} `));
+      // the panel lists the concrete states of the tuple
+      assert.deepEqual(
+        await page.evaluate(`[...document.querySelectorAll('.sg-state-btn')].map((button) => button.dataset.stateId)`),
+        grouped.tuples[many].nodeIds.slice(0, 80),
+      );
+      assert.equal(await page.evaluate(`Number(document.querySelector('[data-testid=tuple-count]').textContent)`), grouped.tuples[many].nodeIds.length);
+      await shot(page, 'arcadia-tuple-picked');
+      // a click on another concrete state of the tuple loads its own shortest trace
+      const other = grouped.tuples[many].nodeIds[3];
+      await click(page, `.sg-state-btn[data-state-id="${other}"]`);
+      seen = await snapshot(page);
+      assert.equal(seen.state, other);
+      assert.equal(seen.pathLength, shortestPath(index, other).length);
+      assert.equal(seen.chipStates, grouped.tuples[many].states.join('|'));
+      assert.equal(seen.rows, seen.pathLength + 1);
+      assert.equal(await page.evaluate(`document.querySelector('.sg-state-btn[aria-pressed=true]').dataset.stateId`), other);
+
+      // a bad tuple: its first state, and its verdict in the detail
+      const bad = grouped.tuples.findIndex((tuple) => tuple.bad > 0);
+      await click(page, `.sg-chip[data-tuple="${bad}"]`);
+      assert.equal((await snapshot(page)).state, grouped.tuples[bad].nodeIds[0]);
+      await assertClean(page);
+    } finally {
+      await browser.closePage(page);
+    }
+  });
+
+  test('manual simulation: the enabled steps of the current state, and choosing one cuts the trace there and follows it', async () => {
+    const page = await openPanel(arcadia, { finding: { check: 'E3', line: 362 } });
+    try {
+      const index = buildIndex(arcadia.graph);
+      const findings = findingsOf(arcadia.exploration, 'StartOrderCheckout');
+      const finding = findings.find((candidate) => candidate.check === 'E3' && candidate.range.line === 362);
+      const path = resolveTrace(index, finding.trace);
+      const states = pathStates(index, path);
+
+      // stand at step 4 and list what is enabled there: the outgoing edges of that state, with their changes
+      await click(page, '.sg-row[data-step="4"]');
+      await page.waitFor(`document.querySelector('[data-testid=sim-state]').textContent === ${JSON.stringify(states[4])}`);
+      const enabled = enabledSteps(index, states[4]);
+      assert.ok(enabled.length >= 2, 'the trace leaves other choices open at step 4');
+      const shown = await page.evaluate(`[...document.querySelectorAll('.sg-sim-step')].map((button) => ({ edge: Number(button.dataset.edge), text: button.textContent }))`);
+      assert.deepEqual(shown.map((step) => step.edge), enabled.map((step) => step.edgeIndex));
+      for (const [at, step] of enabled.entries()) {
+        for (const change of step.changes) assert.ok(shown[at].text.includes(`${change.member}: ${change.before === 'none' ? '—' : change.before}→${change.after}`), shown[at].text);
+        if (step.changes.length === 0) assert.ok(shown[at].text.includes('no member changes'));
+        for (const event of step.edge.emits) assert.ok(shown[at].text.includes(event));
+      }
+      await shot(page, 'arcadia-simulation');
+
+      // choose a step the trace did not take
+      const other = enabled.find((step) => step.edgeIndex !== path[4]);
+      await click(page, `.sg-sim-step[data-edge="${other.edgeIndex}"]`);
+      const seen = await snapshot(page);
+      assert.equal(seen.pathLength, 5, 'the trace is cut at step 4 and gains the chosen step');
+      assert.equal(seen.cursor, 5);
+      assert.equal(seen.state, other.edge.to);
+      assert.equal(seen.rows, 6);
+      assert.match(seen.title, /^your own steps/);
+      assert.equal(await page.evaluate(`document.querySelector('.sg-finding--selected')`), null, 'it is no longer the finding\'s trace');
+      // the other panels follow the new trace
+      await assertInStep(page, index, [...path.slice(0, 4), other.edgeIndex], 5, startStepOf(findings));
+      // and it can be followed on: what is enabled is now that state's
+      assert.deepEqual(
+        await page.evaluate(`[...document.querySelectorAll('.sg-sim-step')].map((button) => Number(button.dataset.edge))`),
+        enabledSteps(index, other.edge.to).map((step) => step.edgeIndex),
+      );
+    } finally {
+      await browser.closePage(page);
+    }
+  });
+
+  test('the state detail shows what the state holds: pending, armed, spent and cancelled timers, continuations, ends and the verdict', async () => {
+    const page = await openPanel(arcadia);
+    try {
+      const probes = [
+        arcadia.graph.nodes.find((node) => node.spentTimers?.length && node.pending.length),
+        arcadia.graph.nodes.find((node) => node.timers.length),
+        arcadia.graph.nodes.find((node) => node.continuations?.length),
+        arcadia.graph.nodes.find((node) => node.atRest && node.verdict === 'bad' && node.ends.length),
+        arcadia.graph.nodes.find((node) => node.atRest && node.verdict === 'good'),
+      ];
+      assert.ok(probes.every(Boolean), 'the fixture has a state for each field');
+      for (const node of probes) {
+        await page.evaluate(post({ type: 'selectTrace', payload: { stateId: node.id } }));
+        await page.waitFor(`document.querySelector('[data-testid=detail-state]').textContent === ${JSON.stringify(node.id)}`);
+        const field = (name) => page.evaluate(`document.querySelector('[data-field=${name}]').textContent`);
+        const text = (values) => (values?.length ? values.join(', ') : '—');
+        assert.equal(await field('pending'), node.pending.length ? node.pending.map((d) => `${d.event} → ${d.command}`).join(', ') : '—');
+        assert.equal(await field('timers'), text(node.timers));
+        assert.equal(await field('spentTimers'), text(node.spentTimers));
+        assert.equal(await field('cancelledTimers'), text(node.cancelledTimers));
+        assert.equal(await field('continuations'), text(node.continuations));
+        assert.equal(await field('ends'), text(node.ends));
+        assert.equal(await page.evaluate(`document.querySelector('[data-testid=detail-verdict]').textContent`), node.atRest ? `at rest · ${node.verdict}` : 'not at rest');
+        assert.equal((await snapshot(page)).state, node.id);
+      }
+      // Arcadia's graph has no cancelled timer and no async call in flight: the same real graph with both added to one state
+      const target = arcadia.graph.nodes.find((node) => node.timers.length);
+      const patched = { ...arcadia.graph, nodes: arcadia.graph.nodes.map((node) => (node === target
+        ? { ...node, cancelledTimers: ['expireReservation after OrderCreated'], pendingAsyncCalls: [{ command: 'scheduleFulfillment', caller: 'confirmOrder', line: 97 }] }
+        : node)) };
+      await page.evaluate(post({ type: 'renderStateGraph', payload: { stateGraph: patched, select: { stateId: target.id } } }));
+      await page.waitFor(`document.querySelector('[data-field=cancelledTimers]').textContent !== '—'`);
+      assert.equal(await page.evaluate(`document.querySelector('[data-field=cancelledTimers]').textContent`), 'expireReservation after OrderCreated');
+      assert.equal(await page.evaluate(`document.querySelector('[data-field=pendingAsyncCalls]').textContent`), 'scheduleFulfillment (from confirmOrder)');
+      await shot(page, 'arcadia-state-detail');
+    } finally {
+      await browser.closePage(page);
+    }
+  });
+
+  test('a line number asks the host to open the source; moving between steps does not', async () => {
+    const page = await openPanel(arcadia, { finding: { check: 'E3', line: 362 } });
+    try {
+      const index = buildIndex(arcadia.graph);
+      const finding = findingsOf(arcadia.exploration, 'StartOrderCheckout').find((candidate) => candidate.check === 'E3' && candidate.range.line === 362);
+      const path = resolveTrace(index, finding.trace);
+      assert.deepEqual(await sent(page, 'openSourceLine'), []);
+      await click(page, 'button[aria-label="Previous step"]');
+      await click(page, '.sg-row[data-step="2"]');
+      assert.deepEqual(await sent(page, 'openSourceLine'), [], 'selecting is not asking to open');
+
+      await click(page, '.sg-row[data-step="3"] .sg-line');
+      const edge = arcadia.graph.edges[path[2]];
+      assert.deepEqual(await sent(page, 'openSourceLine'), [
+        { type: 'openSourceLine', payload: { line: edge.line, ...(edge.command ? { command: edge.command } : {}), ...(edge.timer ? { timer: edge.timer } : {}), stateId: edge.to } },
+      ]);
+      // the start row opens the start's line
+      await click(page, '.sg-row[data-step="0"] .sg-line');
+      const [, start] = await sent(page, 'openSourceLine');
+      assert.equal(start.payload.line, 42);
+      // a finding opens its line
+      await click(page, '.sg-finding--selected .sg-line');
+      const messages = await sent(page, 'openSourceLine');
+      assert.deepEqual(messages.at(-1), { type: 'openSourceLine', payload: { line: 362, check: 'E3' } });
+      assert.equal(messages.length, 3);
+    } finally {
+      await browser.closePage(page);
+    }
+  });
+
+  test('the host can select a trace, and a new graph clears it', async () => {
+    const page = await openPanel(arcadia);
+    try {
+      const index = buildIndex(arcadia.graph);
+      const findings = findingsOf(arcadia.exploration, 'StartOrderCheckout');
+      // by finding, standing on a step
+      await page.evaluate(post({ type: 'selectTrace', payload: { finding: { check: 'E7', line: 340 }, step: 2 } }));
+      await page.waitFor(`${ROOT}.dataset.cursor === '2'`);
+      const e7 = findings.find((finding) => finding.check === 'E7' && finding.range.line === 340);
+      assert.equal((await snapshot(page)).pathLength, e7.trace.length - 1);
+      assert.equal(await page.evaluate(`document.querySelector('.sg-finding--selected').dataset.check`), 'E7');
+      // by state
+      await page.evaluate(post({ type: 'selectTrace', payload: { stateId: 's100' } }));
+      await page.waitFor(`${ROOT}.dataset.state === 's100'`);
+      assert.equal((await snapshot(page)).pathLength, shortestPath(index, 's100').length);
+      // a selection the graph does not have changes nothing
+      await page.evaluate(post({ type: 'selectTrace', payload: { stateId: 'nope' } }));
+      await page.evaluate(post({ type: 'selectTrace', payload: { finding: { check: 'E9' } } }));
+      await pause(200);
+      assert.equal((await snapshot(page)).state, 's100');
+      // a bundle with no graph leaves the graph and the trace
+      await page.evaluate(post({ type: 'renderStateGraph', payload: { diagramId: 'same' } }));
+      await pause(200);
+      assert.equal((await snapshot(page)).state, 's100');
+      // a new graph clears the trace; the host can say what to load with it
+      await page.evaluate(post(bundle(smallNoop, { stateId: 's3' })));
+      await page.waitFor(`document.querySelector('[data-testid=stats]').textContent.startsWith('6 states')`);
+      assert.equal((await snapshot(page)).state, 's3');
+      await page.evaluate(post({ type: 'renderStateGraph', payload: { stateGraph: smallNoop.graph } }));
+      await page.waitFor(`${ROOT}.dataset.cursor === '0' && ${ROOT}.dataset.state === 's0'`);
+      // null clears the graph and the page waits again
+      await page.evaluate(post({ type: 'renderStateGraph', payload: { stateGraph: null } }));
+      await page.waitFor(`!!document.querySelector('[data-testid=waiting]')`);
+      await assertClean(page);
+    } finally {
+      await browser.closePage(page);
+    }
+  });
+
+  test('a noop step lights its dashed exit on the EventFlow, and the timeline gives its reason', async () => {
+    const index = buildIndex(smallNoop.graph);
+    const noop = smallNoop.graph.edges.find((edge) => edge.noop);
+    const path = shortestPath(index, noop.to);
+    const page = await openPanel(smallNoop, { stateId: noop.to });
+    try {
+      assert.equal(path.at(-1), smallNoop.graph.edges.indexOf(noop));
+      assert.equal((await snapshot(page)).cursor, path.length);
+      await page.waitFor(`document.querySelectorAll('.react-flow__node.eventflow-trace-highlighted').length > 0`);
+      const lit = (await snapshot(page)).litNodes;
+      assert.ok(lit.some((id) => id.startsWith('noop:')), lit.join(','));
+      assert.equal(await page.evaluate(`getComputedStyle(document.querySelector('.react-flow__node.eventflow-trace-highlighted .eventflow-noop-node')).borderTopStyle`), 'dashed');
+      assert.equal(await page.evaluate(`document.querySelector('.sg-row--current .sg-step-noop').textContent`), `noop: ${noop.noop.reason}`);
+      assert.equal(await page.evaluate(`document.querySelector('[data-testid=detail-verdict]').textContent`), `at rest · ${index.nodeById.get(noop.to).verdict}`);
+      await shot(page, 'small-noop-step');
+      await assertClean(page);
+    } finally {
+      await browser.closePage(page);
+    }
+  });
+
+  test('a cut graph says so', async () => {
+    const page = await openPanel({ ...smallNoop, graph: { ...smallNoop.graph, cut: true, complete: false } });
+    try {
+      assert.match(await page.evaluate(`document.querySelector('[data-testid=notice]').textContent`), /cut at the state cap/);
+    } finally {
+      await browser.closePage(page);
+    }
+  });
+});

@@ -1,0 +1,40 @@
+{
+  "name": "@zenwave360/vistas-stategraph-webview",
+  "version": "0.1.0",
+  "description": "Static state graph panel webview bundle for IDE hosts such as VS Code webviews: the graph by member tuple, the timeline, simulation, findings and the EventFlow diagram in one page",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZenWave360/zenwave-architectural-vistas.git",
+    "directory": "packages/stategraph-webview"
+  },
+  "files": [
+    "webview",
+    "index.js",
+    "index.d.ts",
+    "README.md"
+  ],
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./protocol.json": "./webview/protocol.json",
+    "./webview/*": "./webview/*",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "pnpm --filter @zenwave360/vistas-stategraph-webview-app build && node scripts/copy-webview.mjs",
+    "check": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@zenwave360/vistas-stategraph-webview-app": "workspace:*",
+    "typescript": "^5.3.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
