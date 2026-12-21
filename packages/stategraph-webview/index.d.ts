@@ -15,6 +15,13 @@ export interface FindingRef {
 /** What a host can open for a finding, beside the panel. */
 export type FindingLink = 'replay' | 'sequence';
 
+/** A step of a trace, whatever its number is: the state it reaches and the command or timer that does. */
+export interface StepRef {
+  stateId: string;
+  command?: string;
+  timer?: string;
+}
+
 /**
  * What to load: the trace of a finding, or the shortest trace to a state. Exactly one of finding and stateId; a
  * finding wins when both are given. A selection that names nothing the page has is ignored.
@@ -24,6 +31,13 @@ export interface TraceSelection {
   stateId?: string;
   /** The step to stand on: 0 is the start state. The last step of the trace when absent. */
   step?: number;
+  /** The step to stand on, instead of its number. When the trace does not have it, the page stands on the last one and says so. */
+  at?: StepRef;
+  /**
+   * What the user chose or stood on is not in this graph, and the page says so. `step`: the trace is loaded at its last step.
+   * `trace`: given with neither finding nor stateId, the page shows the start state.
+   */
+  lost?: 'step' | 'trace';
   /**
    * With stateId: the user came to that state by their own steps (selectionChanged said `manual`), which cannot be loaded
    * again. The page loads the shortest trace to it and says that the steps are gone.
@@ -137,6 +151,8 @@ export interface SelectionChangedMessage {
     step: number;
     /** How many steps the trace has: the user stands on the last one when `step` is the same. */
     steps: number;
+    /** The step the user stands on, to find it again in another graph. Absent at the start state and with `manual`. */
+    at?: StepRef;
     /** The trace is the user's own steps (manual simulation), which no selection loads again. */
     manual?: true;
     /** The renderId of the graph the user looks at, when the host gave one. */

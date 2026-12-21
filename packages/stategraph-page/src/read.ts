@@ -3,7 +3,7 @@
  * older or leaner server may leave out a list, and the page fills it with an empty one rather than failing.
  */
 import type { FlowViewModel } from '@zenwave360/vistas-eventflow/react';
-import type { Exploration, FindingLink, FindingRef, GraphEdge, GraphMember, GraphNode, PendingDelivery, StateGraph, TraceSelection } from './types';
+import type { Exploration, FindingLink, FindingRef, GraphEdge, GraphMember, GraphNode, PendingDelivery, StateGraph, StepRef, TraceSelection } from './types';
 
 export interface RenderBundle {
   /** The result of zenwave/flowStateGraph. A new graph resets the trace to the selection, or to the start. Omit to leave the current one. */
@@ -112,15 +112,26 @@ function readFindingRef(value: unknown): FindingRef | undefined {
   return ref;
 }
 
-/** A selection names a finding or a state, not both; a finding wins. Anything else is no selection. */
+function readStepRef(value: unknown): StepRef | undefined {
+  if (!isRecord(value) || typeof value.stateId !== 'string' || value.stateId.length === 0) return undefined;
+  const ref: StepRef = { stateId: value.stateId };
+  if (typeof value.command === 'string') ref.command = value.command;
+  if (typeof value.timer === 'string') ref.timer = value.timer;
+  return ref;
+}
+
+/** A selection names a finding or a state, not both; a finding wins. Or it says that the trace is lost. Anything else is no selection. */
 export function readSelection(value: unknown): TraceSelection | undefined {
   if (!isRecord(value)) return undefined;
   const finding = readFindingRef(value.finding);
   const stateId = typeof value.stateId === 'string' && value.stateId.length > 0 ? value.stateId : undefined;
-  if (!finding && !stateId) return undefined;
+  if (!finding && !stateId) return value.lost === 'trace' ? { lost: 'trace', ...(value.manual === true ? { manual: true } : {}) } : undefined;
   const selection: TraceSelection = finding ? { finding } : { stateId };
   const step = optionalLine(value.step);
   if (step !== undefined && step >= 0) selection.step = Math.floor(step);
+  const at = readStepRef(value.at);
+  if (at) selection.at = at;
+  if (value.lost === 'step') selection.lost = 'step';
   if (value.manual === true) selection.manual = true;
   return selection;
 }

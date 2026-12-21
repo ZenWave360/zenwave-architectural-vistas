@@ -20,6 +20,7 @@ import {
   shortestPath,
   startStepOf,
   stateDetail,
+  stepAt,
   stepHighlight,
   stepLabel,
   stepOrigin,
@@ -377,4 +378,16 @@ test('every node and edge a step crosses is one of the EventFlow view, the noops
       assert.deepEqual(edge.flowEdges.filter((id) => !edges.has(id)), [], name);
     }
   }
+});
+
+test('a step is found on a trace by the state it reaches and its command, and not when another command reaches the state', () => {
+  const index = buildIndex(smallNoop);
+  const finding = findingsOf(fixture<Exploration>('small-noop.flowExploration'), smallNoop.start)[0]!;
+  const path = resolveTrace(index, finding.trace!);
+  path.forEach((edgeIndex, at) => {
+    const { to, command, timer } = index.graph.edges[edgeIndex]!;
+    assert.equal(stepAt(index, path, { stateId: to, command, timer }), at + 1);
+    assert.equal(stepAt(index, path, { stateId: to, command: 'another' }), -1);
+  });
+  assert.equal(stepAt(index, path, { stateId: 'nowhere' }), -1);
 });

@@ -3,7 +3,7 @@
  * nodes by member tuple, finds shortest traces, places a finding's trace on the graph and lists the steps a state
  * enables. The server computes none of this (FX-R18): the page does, from the whole graph.
  */
-import type { ChosenOutcome, Exploration, Finding, FindingRef, GraphEdge, GraphNode, StateGraph, StepInfo, TraceStep } from './types';
+import type { ChosenOutcome, Exploration, Finding, FindingRef, GraphEdge, GraphNode, StateGraph, StepInfo, TraceStep, StepRef } from './types';
 
 export interface GraphIndex {
   graph: StateGraph;
@@ -62,6 +62,15 @@ export function shortestPath(index: GraphIndex, stateId: string): number[] | nul
 /** The state at each step of a path: the start, then the state each edge reaches. */
 export function pathStates(index: GraphIndex, path: readonly number[]): string[] {
   return [index.startId, ...path.map((edgeIndex) => index.graph.edges[edgeIndex]!.to)];
+}
+
+/** The step of a path that reaches a state with a command or timer: 1 is the first after the start. -1 when the path has none. */
+export function stepAt(index: GraphIndex, path: readonly number[], at: StepRef): number {
+  const found = path.findIndex((edgeIndex) => {
+    const edge = index.graph.edges[edgeIndex]!;
+    return edge.to === at.stateId && edge.command === at.command && edge.timer === at.timer;
+  });
+  return found < 0 ? -1 : found + 1;
 }
 
 /** What tells apart two steps between the same two states, the most telling first. */

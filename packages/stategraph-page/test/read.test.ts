@@ -46,6 +46,12 @@ test('a selection names a finding or a state; a finding wins; a step is a whole 
   assert.deepEqual(readSelection({ stateId: 's5', manual: true }), { stateId: 's5', manual: true });
   assert.deepEqual(readSelection({ stateId: 's5', manual: 'yes' }), { stateId: 's5' });
   assert.deepEqual([readRenderBundle({ renderId: '7' }).renderId, 'renderId' in readRenderBundle({ renderId: 7 })], ['7', false]);
+  const at = { stateId: 's2', command: 'reserve' };
+  assert.deepEqual(readSelection({ finding: { check: 'E1' }, at: { ...at, extra: 1 } }), { finding: { check: 'E1' }, at });
+  assert.deepEqual(readSelection({ stateId: 's5', at: { command: 'reserve' } }), { stateId: 's5' });
+  assert.deepEqual(readSelection({ stateId: 's5', lost: 'step' }), { stateId: 's5', lost: 'step' });
+  assert.deepEqual(readSelection({ lost: 'trace', manual: true }), { lost: 'trace', manual: true });
+  assert.deepEqual([readSelection({ lost: 'step' }), readSelection({ lost: 'x' }), readSelection({ stateId: 's5', lost: 'trace' })], [undefined, undefined, { stateId: 's5' }]);
   for (const value of [null, undefined, 'x', {}, { finding: { line: 3 } }, { stateId: '' }, { stateId: 4 }]) assert.equal(readSelection(value), undefined);
 });
 

@@ -16,6 +16,7 @@ import {
   shortestPath,
   showState,
   startStepOf,
+  stepAt,
   stepHighlight,
   stepLabel,
   takeStep,
@@ -25,7 +26,7 @@ import {
 import { Findings, Simulation, StateDetail, TupleStates } from './Panels';
 import { readRenderBundle, readSelection } from './read';
 import { Timeline } from './Timeline';
-import type { Exploration, Finding, FindingLink, FindingRef, GraphEdge, SelectionReport, StepInfo, TraceSelection } from './types';
+import type { Exploration, Finding, FindingLink, FindingRef, GraphEdge, SelectionReport, StepInfo, StepRef, TraceSelection } from './types';
 
 /** What the host gave: the graph and what is derived from it once. */
 interface Data {
@@ -78,12 +79,21 @@ function viewFor(data: Data, selection: TraceSelection): View | null {
     const path = shortestPath(index, selection.stateId);
     if (path) view = { path, cursor: path.length, origin: 'state', finding: -1 };
   }
-  return view && { ...view, cursor: Math.min(selection.step ?? view.path.length, view.path.length) };
+  if (!view) return null;
+  const at = selection.at ? stepAt(index, view.path, selection.at) : selection.step ?? -1;
+  return { ...view, cursor: at < 0 ? view.path.length : Math.min(at, view.path.length) };
 }
 
 /** What the host is told the user looks at, so that it can ask for it again on a graph drawn after an edit. */
 function reportOf(data: Data, view: View): SelectionReport {
-  const at = { step: view.cursor, steps: view.path.length };
+  const edge = view.cursor > 0 ? data.index?.graph.edges[view.path[view.cursor - 1]!] : undefined;
+  const stands: StepRef | undefined = edge && {
+    stateId: edge.to,
+    ...(edge.command === undefined ? {} : { command: edge.command }),
+    ...(edge.timer === undefined ? {} : { timer: edge.timer }),
+  };
+  const count = { step: view.cursor, steps: view.path.length };
+  const at = { ...count, ...(stands ? { at: stands } : {}) };
   const finding = view.origin === 'finding' ? data.findings[view.finding] : undefined;
   if (finding) {
     const line = findingLine(finding);
@@ -91,15 +101,28 @@ function reportOf(data: Data, view: View): SelectionReport {
   }
   if (!data.index || view.origin === 'none') return at;
   const states = pathStates(data.index, view.path);
-  return view.origin === 'manual' ? { stateId: states[view.cursor]!, ...at, manual: true } : { stateId: states[states.length - 1]!, ...at };
+  return view.origin === 'manual' ? { stateId: states[view.cursor]!, ...count, manual: true } : { stateId: states[states.length - 1]!, ...at };
+}
+
+const NO_TRACE_ANY_MORE = 'The graph was drawn again without the trace you were looking at. This is the start state.';
+
+/** What the host's selection says is lost, or null when the view shows all it asked for. */
+function toldLoss({ index }: Data, after: View, select: TraceSelection): string | null {
+  if (select.manual) return `The graph was drawn again and your own steps are gone. ${after.origin === 'none' ? 'This is the start state.' : 'This is the shortest trace to the state you were at.'}`;
+  if (select.lost === 'trace') return NO_TRACE_ANY_MORE;
+  if (!index || after.origin === 'none') return null;
+  if (select.lost === 'step' || (select.at && stepAt(index, after.path, select.at) < 0)) {
+    return 'The graph was drawn again and the step you were at is not in this trace any more. This is its last step.';
+  }
+  return null;
 }
 
 /** What a new graph took from the user, or null when it still shows what they were looking at. */
-function lossOf(before: View, after: View, select: TraceSelection | undefined): string | null {
-  const now = after.origin === 'none' ? 'This is the start state.' : 'This is the shortest trace to the state you were at.';
-  if (select?.manual) return `The graph was drawn again and your own steps are gone. ${now}`;
-  if (before.origin === 'manual') return `The graph was drawn again and your own steps are gone. ${after.origin === 'none' ? now : ''}`.trimEnd();
-  if (before.origin !== 'none' && after.origin === 'none') return `The graph was drawn again without the trace you were looking at. ${now}`;
+function lossOf(data: Data, before: View, after: View, select: TraceSelection | undefined): string | null {
+  const told = select ? toldLoss(data, after, select) : null;
+  if (told) return told;
+  if (before.origin === 'manual') return `The graph was drawn again and your own steps are gone.${after.origin === 'none' ? ' This is the start state.' : ''}`;
+  if (before.origin !== 'none' && after.origin === 'none') return NO_TRACE_ANY_MORE;
   return null;
 }
 
@@ -178,16 +201,17 @@ export function StateGraphPage({ playIntervalMs = 900, initialBundle }: StateGra
         const shown = (bundle.select && viewFor(next, bundle.select)) ?? NO_VIEW;
         const before = viewRef.current;
         // Said until the user chooses something, also when the graph is drawn once more meanwhile.
-        setLoss((said) => lossOf(before, shown, bundle.select) ?? (before.origin === 'none' && shown.origin === 'none' ? said : null));
+        setLoss((said) => lossOf(next, before, shown, bundle.select) ?? (before.origin === 'none' && shown.origin === 'none' ? said : null));
         loadForHost(shown);
       }
     };
     const select = (selection: TraceSelection | undefined) => {
       if (!selection) return;
       const next = viewFor(dataRef.current, selection);
-      if (!next) return;
-      setLoss(null);
-      loadForHost(next);
+      if (!next && selection.lost !== 'trace') return;
+      const shown = next ?? NO_VIEW;
+      setLoss(toldLoss(dataRef.current, shown, selection));
+      loadForHost(shown);
     };
     const loadForHost = (next: View) => {
       hostView.current = next;

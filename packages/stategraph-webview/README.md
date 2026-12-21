@@ -102,7 +102,8 @@ The data. Every field is optional; one that is left out keeps what the page has.
   the last `renderStateGraph`; when that had none, the messages have none. `webviewReady` comes before any render and has none.
 
 When a new graph takes away what the user was looking at, the panel says so above the graph until they choose something: their
-own steps (manual simulation) are always lost, and a trace is when `select` does not bring it back.
+own steps (manual simulation) are always lost, a trace is when `select` does not bring it back, and a step is when the trace
+does not have the one `select` names with `at`. The host says what it could not find itself with `lost`.
 
 Send the same semantics to `zenwave/flowStateGraph` and `zenwave/flowExploration`: a finding's trace is placed on the graph
 by state ids, which are stable only for the same input (FX-R11). A trace step the graph has no edge for stops the load at
@@ -120,8 +121,22 @@ Loads a trace in the panel that is open, such as when the user chooses another f
 Exactly one of `finding` and `stateId`, as `zenwave/flowTrace` takes them; a finding wins when both are given. A finding is
 found by `check` and, when given, `line` and `subject`; its trace loads and the cursor stands on its last step, or on
 `step` (0 is the start state). A `stateId` loads the shortest trace to that state. A selection the page has no finding or
-state for changes nothing. In `renderStateGraph`, `select` may also have `"manual": true` with a `stateId`: the user came to that
-state by their own steps, as `selectionChanged` said. The shortest trace to it loads, and the panel says that the steps are gone.
+state for changes nothing.
+
+After an edit, for what the user was looking at (also in the `select` of `renderStateGraph`):
+
+```json
+{ "type": "selectTrace", "payload": { "finding": { "check": "E3", "line": 364, "subject": "Order" }, "at": { "stateId": "s14", "command": "cancelOrder" } } }
+{ "type": "selectTrace", "payload": { "finding": { "check": "E3", "line": 364, "subject": "Order" }, "lost": "step" } }
+{ "type": "selectTrace", "payload": { "lost": "trace" } }
+```
+
+- `at`: the step to stand on by the state it reaches and its `command` or `timer`, because an edit changes its number. It wins over
+  `step`. When the trace does not have it, the cursor stands on the last step and the panel says so.
+- `lost`: `"step"` when the host knows that the step is not in the graph, which the panel says; `"trace"`, with neither `finding` nor
+  `stateId`, when the finding or the state is not: the panel shows the start state and says so.
+- `manual`: `true` with a `stateId` the user came to by their own steps, as `selectionChanged` said. The shortest trace to it loads,
+  and the panel says that the steps are gone. With `"lost": "trace"` that state is gone too.
 
 ### Page to host: `openSourceLine`
 
@@ -158,18 +173,19 @@ Sent when the user looks at something else: a finding, a tuple, a state, a step 
 also at each step while it plays. It is not sent for what the host asked for with `select` or `selectTrace`.
 
 ```json
-{ "type": "selectionChanged", "payload": { "finding": { "check": "E3", "line": 362, "subject": "Order" }, "step": 4, "steps": 9, "renderId": "7" } }
-{ "type": "selectionChanged", "payload": { "stateId": "s677", "step": 12, "steps": 12, "renderId": "7" } }
+{ "type": "selectionChanged", "payload": { "finding": { "check": "E3", "line": 362, "subject": "Order" }, "step": 4, "steps": 9, "at": { "stateId": "s9", "command": "cancelOrder" }, "renderId": "7" } }
+{ "type": "selectionChanged", "payload": { "stateId": "s677", "step": 12, "steps": 12, "at": { "stateId": "s677", "timer": "expireReservation" }, "renderId": "7" } }
 { "type": "selectionChanged", "payload": { "stateId": "s12", "step": 3, "steps": 5, "manual": true, "renderId": "7" } }
 ```
 
 `finding` is the finding whose trace is loaded, or `stateId` the state the loaded trace leads to; neither when no trace is
-loaded. `step` is where the user stands (0 is the start state) and `steps` how many steps the trace has. With `manual` the trace
+loaded. `step` is where the user stands (0 is the start state), `steps` how many steps the trace has, and `at` that step by its state
+and command, absent at the start state and with `manual`. With `manual` the trace
 is the user's own steps and `stateId` the state they stand on. A host that draws the graph again sends it back as `select`,
 once it has found the same finding or state in the new graph: lines move with an edit, and state ids are stable only for
-the same input (FX-R11). Leave `step` out when it equals `steps`, to stay on the last step.
+the same input (FX-R11). It finds the state of `at` the same way and sends that, not `step`, which may be another step now.
 
-`renderId`, `selectionChanged` and `manual` were added to protocol version 1. A page or a host without them works as before.
+`renderId`, `selectionChanged`, `manual`, `at` and `lost` were added to protocol version 1. A page or a host without them works as before.
 
 ## What the host does
 
@@ -185,7 +201,8 @@ For the VS Code host (FX/22):
 4. On `openSourceLine`, open the flow's document at `line`, or the ZDL of `system` when there is one.
 5. On a later finding chosen in the editor, send `selectTrace`.
 6. On `selectionChanged`, remember it, and send it as the `select` of the next `renderStateGraph` after an edit, or when the page
-   says `webviewReady` again (a reloaded webview). Ignore it, and open nothing, when its `renderId` is not the last one sent.
+   says `webviewReady` again (a reloaded webview). When its `renderId` is not the last one sent, the user chose it before the page
+   drew the new graph: find it there and send `selectTrace`, with `lost` when it is not. A line or a link of such a graph opens nothing.
 7. On `openReplay` and `openSequence`, show the replay or the sequence diagram of `finding`, from `zenwave/flowTrace`.
 
 The panel needs nothing else from the host: F, A, E, the simulation and the detail run in the page, and it works on the

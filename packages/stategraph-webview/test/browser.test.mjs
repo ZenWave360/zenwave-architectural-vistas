@@ -779,7 +779,11 @@ describe('the state graph panel in a browser', { skip }, () => {
       assert.deepEqual(await sent(page, 'selectionChanged'), []);
 
       await click(page, '.sg-row[data-step="4"]');
-      assert.deepEqual(await last(1), { finding: key, step: 4, steps: path.length });
+      const stepOf = (edgeIndex) => {
+        const { to, command, timer } = index.graph.edges[edgeIndex];
+        return { stateId: to, ...(command === undefined ? {} : { command }), ...(timer === undefined ? {} : { timer }) };
+      };
+      assert.deepEqual(await last(1), { finding: key, step: 4, steps: path.length, at: stepOf(path[3]) });
       // the same row again is no change
       await click(page, '.sg-row[data-step="4"]');
       const states = pathStates(index, path);
@@ -791,9 +795,10 @@ describe('the state graph panel in a browser', { skip }, () => {
       assert.deepEqual(await last(3), { stateId: states[4], step: 4, steps: 5, manual: true });
       const { tuples } = groupByTuple(index);
       const tuple = tuples.findIndex((candidate) => candidate.layer === 2);
-      const steps = shortestPath(index, tuples[tuple].nodeIds[0]).length;
+      const toTuple = shortestPath(index, tuples[tuple].nodeIds[0]);
+      const steps = toTuple.length;
       await click(page, `.sg-chip[data-tuple="${tuple}"]`);
-      assert.deepEqual(await last(4), { stateId: tuples[tuple].nodeIds[0], step: steps, steps });
+      assert.deepEqual(await last(4), { stateId: tuples[tuple].nodeIds[0], step: steps, steps, at: stepOf(toTuple.at(-1)) });
       await assertClean(page);
     } finally {
       await browser.closePage(page);
@@ -837,6 +842,50 @@ describe('the state graph panel in a browser', { skip }, () => {
       } finally {
         await browser.closePage(fresh);
       }
+      await assertClean(page);
+    } finally {
+      await browser.closePage(page);
+    }
+  });
+
+  test('the host names the step to stand on by its state and command, and what a new graph does not have is said', async () => {
+    const index = buildIndex(smallNoop.graph);
+    const finding = findingsOf(smallNoop.exploration, smallNoop.graph.start)[0];
+    const key = { check: finding.check, line: finding.range.line };
+    const path = resolveTrace(index, finding.trace);
+    const { to, command, timer } = index.graph.edges[path[1]];
+    const at = { stateId: to, command, timer };
+    const page = await openPanel(smallNoop, { finding: key, at });
+    try {
+      const loss = () => page.evaluate(`document.querySelector('[data-testid=loss]')?.textContent ?? null`);
+      const send = async (message) => {
+        await page.evaluate(post(message));
+        await pause(200);
+        return { ...(await snapshot(page)), loss: await loss() };
+      };
+      const first = await snapshot(page);
+      assert.deepEqual([first.cursor, first.state, await loss()], [2, to, null]);
+
+      for (const select of [{ finding: key, lost: 'step' }, { finding: key, at: { stateId: to, command: 'another' } }]) {
+        const shown = await send(bundle(smallNoop, select));
+        assert.equal(shown.cursor, path.length);
+        assert.match(shown.loss, /the step you were at is not in this trace.*its last step/);
+      }
+      const back = await send(bundle(smallNoop, { finding: key, at }));
+      assert.deepEqual([back.cursor, back.loss], [2, null]);
+
+      const none = await send(bundle(smallNoop, { lost: 'trace' }));
+      assert.equal(none.cursor, 0);
+      assert.match(none.loss, /without the trace you were looking at.*start state/);
+      // a choice made on the graph before this one: the host finds it, or says it is lost, though this graph showed no trace
+      const chosen = await send({ type: 'selectTrace', payload: { finding: key, at } });
+      assert.deepEqual([chosen.cursor, chosen.loss], [2, null]);
+      await send(bundle(smallNoop));
+      const lost = await send({ type: 'selectTrace', payload: { lost: 'trace' } });
+      assert.deepEqual([lost.cursor, lost.pathLength], [0, 0]);
+      assert.match(lost.loss, /without the trace you were looking at/);
+      assert.match((await send({ type: 'selectTrace', payload: { lost: 'trace', manual: true } })).loss, /your own steps are gone.*start state/);
+      assert.deepEqual(await sent(page, 'selectionChanged'), []);
       await assertClean(page);
     } finally {
       await browser.closePage(page);

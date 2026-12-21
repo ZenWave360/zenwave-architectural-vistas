@@ -168,12 +168,23 @@ export interface FindingRef {
   subject?: string;
 }
 
+/** A step of a trace, whatever its number is: the state it reaches and the command or timer that does. */
+export interface StepRef {
+  stateId: string;
+  command?: string;
+  timer?: string;
+}
+
 /** What a host asks the page to load: the trace of a finding, or the shortest trace to a state. */
 export interface TraceSelection {
   finding?: FindingRef;
   stateId?: string;
   /** The step to stand on: 0 is the start state. The last step of the trace when absent. */
   step?: number;
+  /** The step to stand on, instead of its number. When the trace does not have it, the last one, and the page says so. */
+  at?: StepRef;
+  /** What the user chose or stood on is not in this graph: the step of the trace, or, with nothing else, the trace. The page says so. */
+  lost?: 'step' | 'trace';
   /** The user came to the state by their own steps, which nobody can load again: the page says they are gone. */
   manual?: boolean;
 }
@@ -187,6 +198,8 @@ export interface SelectionReport {
   step: number;
   /** How many steps the trace has. */
   steps: number;
+  /** The step the user stands on. None at the start state, nor on their own steps. */
+  at?: StepRef;
   manual?: true;
 }
 
