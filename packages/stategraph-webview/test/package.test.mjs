@@ -79,6 +79,12 @@ test('the message types of the API are those the page handles and the README doc
   }
 });
 
+test('the release workflow can release the package, and package.json has the licence of the repository', () => {
+  const root = path.resolve(packageDirectory, '../..');
+  assert.ok(readFileSync(path.join(root, '.github/workflows/release.yml'), 'utf8').includes(`- "${manifest.name}"`));
+  assert.match(readFileSync(path.join(root, 'LICENSE'), 'utf8'), new RegExp(`^${manifest.license} License`));
+});
+
 test('package.json exposes the webview directory and ships no source maps or lifecycle scripts', () => {
   assert.equal(api.STATEGRAPH_WEBVIEW_ENTRY, `${api.STATEGRAPH_WEBVIEW_DIRECTORY}/index.html`);
   assert.ok(manifest.files.includes(api.STATEGRAPH_WEBVIEW_DIRECTORY));

@@ -135,6 +135,7 @@ The workflow `package` input is a select:
 | `@zenwave360/vistas-eventflow` | Only that package, if it has pending Changesets |
 | `@zenwave360/eventcatalog-components` | Only that package, if it has pending Changesets |
 | `@zenwave360/vistas-eventflow-webview` | Only that package, if it has pending Changesets |
+| `@zenwave360/vistas-stategraph-webview` | Only that package, if it has pending Changesets |
 | `all` | Every public package that has pending Changesets, in one run |
 
 **Individual** means you pick one package. Other pending Changesets stay on `main` for a later run. Public packages keep independent versions.
@@ -180,6 +181,8 @@ Run those commands from an npm account that can write the `@zenwave360` org and 
 ### First publish
 
 OIDC trusted publishing cannot create a package that does not already exist on the registry. Publish the first version of a new package from a trusted machine, once. After that, use this workflow.
+
+The first version is the one in `package.json`, so a new package has no Changeset until it is on npm: a pending one would bump it before its first publish.
 
 ### One-time setup
 

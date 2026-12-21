@@ -2,6 +2,7 @@
   "name": "@zenwave360/vistas-stategraph-webview",
   "version": "0.1.0",
   "description": "Static state graph panel webview bundle for IDE hosts such as VS Code webviews: the graph by member tuple, the timeline, simulation, findings and the EventFlow diagram in one page",
+  "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
