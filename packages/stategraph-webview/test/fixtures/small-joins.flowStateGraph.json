@@ -1,0 +1,3836 @@
+{
+ "flow": "J",
+ "start": "Go",
+ "semantics": {},
+ "complete": true,
+ "cut": false,
+ "checks": "run",
+ "members": [],
+ "nodes": [
+  {
+   "id": "s0",
+   "members": {},
+   "pending": [
+    {
+     "event": "Go",
+     "command": "open",
+     "line": 6
+    }
+   ],
+   "timers": [],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s1",
+   "members": {},
+   "pending": [
+    {
+     "event": "A",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "B",
+     "command": "close",
+     "line": 15
+    }
+   ],
+   "asyncCalls": [
+    "notify"
+   ],
+   "pendingAsyncCalls": [
+    {
+     "command": "notify",
+     "caller": "open",
+     "line": 9
+    }
+   ],
+   "timers": [],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s2",
+   "members": {},
+   "pending": [
+    {
+     "event": "A",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "B",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "Notified",
+     "command": "check",
+     "line": 20
+    }
+   ],
+   "timers": [],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s3",
+   "members": {},
+   "pending": [
+    {
+     "event": "B",
+     "command": "close",
+     "line": 15
+    }
+   ],
+   "asyncCalls": [
+    "notify"
+   ],
+   "pendingAsyncCalls": [
+    {
+     "command": "notify",
+     "caller": "open",
+     "line": 9
+    }
+   ],
+   "halfJoins": [
+    {
+     "command": "close",
+     "line": 15,
+     "seen": [
+      "A"
+     ],
+     "waits": [
+      "B"
+     ]
+    }
+   ],
+   "timers": [],
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [
+      1,
+      0
+     ],
+     "fired": false
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s4",
+   "members": {},
+   "pending": [
+    {
+     "event": "A",
+     "command": "close",
+     "line": 15
+    }
+   ],
+   "asyncCalls": [
+    "notify"
+   ],
+   "pendingAsyncCalls": [
+    {
+     "command": "notify",
+     "caller": "open",
+     "line": 9
+    }
+   ],
+   "halfJoins": [
+    {
+     "command": "close",
+     "line": 15,
+     "seen": [
+      "B"
+     ],
+     "waits": [
+      "A"
+     ]
+    }
+   ],
+   "timers": [],
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [
+      0,
+      1
+     ],
+     "fired": false
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s5",
+   "members": {},
+   "pending": [
+    {
+     "event": "B",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "Notified",
+     "command": "check",
+     "line": 20
+    }
+   ],
+   "halfJoins": [
+    {
+     "command": "close",
+     "line": 15,
+     "seen": [
+      "A"
+     ],
+     "waits": [
+      "B"
+     ]
+    }
+   ],
+   "timers": [],
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [
+      1,
+      0
+     ],
+     "fired": false
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s6",
+   "members": {},
+   "pending": [
+    {
+     "event": "A",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "Notified",
+     "command": "check",
+     "line": 20
+    }
+   ],
+   "halfJoins": [
+    {
+     "command": "close",
+     "line": 15,
+     "seen": [
+      "B"
+     ],
+     "waits": [
+      "A"
+     ]
+    }
+   ],
+   "timers": [],
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [
+      0,
+      1
+     ],
+     "fired": false
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s7",
+   "members": {},
+   "pending": [
+    {
+     "event": "A",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "B",
+     "command": "close",
+     "line": 15
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 1
+   },
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s8",
+   "members": {},
+   "pending": [
+    {
+     "event": "A",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "B",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "Failed",
+     "command": "retry",
+     "line": 27
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 1
+   },
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s9",
+   "members": {},
+   "pending": [],
+   "asyncCalls": [
+    "notify"
+   ],
+   "pendingAsyncCalls": [
+    {
+     "command": "notify",
+     "caller": "open",
+     "line": 9
+    }
+   ],
+   "timers": [],
+   "rules": {
+    "small": "holds"
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [],
+     "fired": true
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s10",
+   "members": {},
+   "pending": [],
+   "asyncCalls": [
+    "notify"
+   ],
+   "pendingAsyncCalls": [
+    {
+     "command": "notify",
+     "caller": "open",
+     "line": 9
+    }
+   ],
+   "timers": [],
+   "rules": {
+    "small": "does not hold"
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [],
+     "fired": true
+    }
+   ],
+   "ends": [
+    "Closed"
+   ],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s11",
+   "members": {},
+   "pending": [
+    {
+     "event": "Notified",
+     "command": "check",
+     "line": 20
+    }
+   ],
+   "timers": [],
+   "rules": {
+    "small": "holds"
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [],
+     "fired": true
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s12",
+   "members": {},
+   "pending": [
+    {
+     "event": "Notified",
+     "command": "check",
+     "line": 20
+    }
+   ],
+   "timers": [],
+   "rules": {
+    "small": "does not hold"
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [],
+     "fired": true
+    }
+   ],
+   "ends": [
+    "Closed"
+   ],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s13",
+   "members": {},
+   "pending": [
+    {
+     "event": "B",
+     "command": "close",
+     "line": 15
+    }
+   ],
+   "halfJoins": [
+    {
+     "command": "close",
+     "line": 15,
+     "seen": [
+      "A"
+     ],
+     "waits": [
+      "B"
+     ]
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 1
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [
+      1,
+      0
+     ],
+     "fired": false
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s14",
+   "members": {},
+   "pending": [
+    {
+     "event": "B",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "Failed",
+     "command": "retry",
+     "line": 27
+    }
+   ],
+   "halfJoins": [
+    {
+     "command": "close",
+     "line": 15,
+     "seen": [
+      "A"
+     ],
+     "waits": [
+      "B"
+     ]
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 1
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [
+      1,
+      0
+     ],
+     "fired": false
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s15",
+   "members": {},
+   "pending": [
+    {
+     "event": "A",
+     "command": "close",
+     "line": 15
+    }
+   ],
+   "halfJoins": [
+    {
+     "command": "close",
+     "line": 15,
+     "seen": [
+      "B"
+     ],
+     "waits": [
+      "A"
+     ]
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 1
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [
+      0,
+      1
+     ],
+     "fired": false
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s16",
+   "members": {},
+   "pending": [
+    {
+     "event": "A",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "Failed",
+     "command": "retry",
+     "line": 27
+    }
+   ],
+   "halfJoins": [
+    {
+     "command": "close",
+     "line": 15,
+     "seen": [
+      "B"
+     ],
+     "waits": [
+      "A"
+     ]
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 1
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [
+      0,
+      1
+     ],
+     "fired": false
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s17",
+   "members": {},
+   "pending": [
+    {
+     "event": "A",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "B",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "Retried",
+     "command": "check",
+     "line": 20
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 1,
+    "retry": 1
+   },
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s18",
+   "members": {},
+   "pending": [],
+   "timers": [],
+   "retries": {
+    "check": 1
+   },
+   "rules": {
+    "small": "holds"
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [],
+     "fired": true
+    }
+   ],
+   "ends": [],
+   "atRest": true,
+   "expanded": true,
+   "verdict": "bad"
+  },
+  {
+   "id": "s19",
+   "members": {},
+   "pending": [
+    {
+     "event": "Failed",
+     "command": "retry",
+     "line": 27
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 1
+   },
+   "rules": {
+    "small": "holds"
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [],
+     "fired": true
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s20",
+   "members": {},
+   "pending": [],
+   "timers": [],
+   "retries": {
+    "check": 1
+   },
+   "rules": {
+    "small": "does not hold"
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [],
+     "fired": true
+    }
+   ],
+   "ends": [
+    "Closed"
+   ],
+   "atRest": true,
+   "expanded": true,
+   "verdict": "good"
+  },
+  {
+   "id": "s21",
+   "members": {},
+   "pending": [
+    {
+     "event": "Failed",
+     "command": "retry",
+     "line": 27
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 1
+   },
+   "rules": {
+    "small": "does not hold"
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [],
+     "fired": true
+    }
+   ],
+   "ends": [
+    "Closed"
+   ],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s22",
+   "members": {},
+   "pending": [
+    {
+     "event": "B",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "Retried",
+     "command": "check",
+     "line": 20
+    }
+   ],
+   "halfJoins": [
+    {
+     "command": "close",
+     "line": 15,
+     "seen": [
+      "A"
+     ],
+     "waits": [
+      "B"
+     ]
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 1,
+    "retry": 1
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [
+      1,
+      0
+     ],
+     "fired": false
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s23",
+   "members": {},
+   "pending": [
+    {
+     "event": "A",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "Retried",
+     "command": "check",
+     "line": 20
+    }
+   ],
+   "halfJoins": [
+    {
+     "command": "close",
+     "line": 15,
+     "seen": [
+      "B"
+     ],
+     "waits": [
+      "A"
+     ]
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 1,
+    "retry": 1
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [
+      0,
+      1
+     ],
+     "fired": false
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s24",
+   "members": {},
+   "pending": [
+    {
+     "event": "A",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "B",
+     "command": "close",
+     "line": 15
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 2,
+    "retry": 1
+   },
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s25",
+   "members": {},
+   "pending": [
+    {
+     "event": "A",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "B",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "Failed",
+     "command": "retry",
+     "line": 27
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 2,
+    "retry": 1
+   },
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s26",
+   "members": {},
+   "pending": [
+    {
+     "event": "Retried",
+     "command": "check",
+     "line": 20
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 1,
+    "retry": 1
+   },
+   "rules": {
+    "small": "holds"
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [],
+     "fired": true
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s27",
+   "members": {},
+   "pending": [
+    {
+     "event": "Retried",
+     "command": "check",
+     "line": 20
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 1,
+    "retry": 1
+   },
+   "rules": {
+    "small": "does not hold"
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [],
+     "fired": true
+    }
+   ],
+   "ends": [
+    "Closed"
+   ],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s28",
+   "members": {},
+   "pending": [
+    {
+     "event": "B",
+     "command": "close",
+     "line": 15
+    }
+   ],
+   "halfJoins": [
+    {
+     "command": "close",
+     "line": 15,
+     "seen": [
+      "A"
+     ],
+     "waits": [
+      "B"
+     ]
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 2,
+    "retry": 1
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [
+      1,
+      0
+     ],
+     "fired": false
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s29",
+   "members": {},
+   "pending": [
+    {
+     "event": "B",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "Failed",
+     "command": "retry",
+     "line": 27
+    }
+   ],
+   "halfJoins": [
+    {
+     "command": "close",
+     "line": 15,
+     "seen": [
+      "A"
+     ],
+     "waits": [
+      "B"
+     ]
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 2,
+    "retry": 1
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [
+      1,
+      0
+     ],
+     "fired": false
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s30",
+   "members": {},
+   "pending": [
+    {
+     "event": "A",
+     "command": "close",
+     "line": 15
+    }
+   ],
+   "halfJoins": [
+    {
+     "command": "close",
+     "line": 15,
+     "seen": [
+      "B"
+     ],
+     "waits": [
+      "A"
+     ]
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 2,
+    "retry": 1
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [
+      0,
+      1
+     ],
+     "fired": false
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s31",
+   "members": {},
+   "pending": [
+    {
+     "event": "A",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "Failed",
+     "command": "retry",
+     "line": 27
+    }
+   ],
+   "halfJoins": [
+    {
+     "command": "close",
+     "line": 15,
+     "seen": [
+      "B"
+     ],
+     "waits": [
+      "A"
+     ]
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 2,
+    "retry": 1
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [
+      0,
+      1
+     ],
+     "fired": false
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s32",
+   "members": {},
+   "pending": [
+    {
+     "event": "A",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "B",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "Retried",
+     "command": "check",
+     "line": 20
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 2,
+    "retry": 2
+   },
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s33",
+   "members": {},
+   "pending": [],
+   "timers": [],
+   "retries": {
+    "check": 2,
+    "retry": 1
+   },
+   "rules": {
+    "small": "holds"
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [],
+     "fired": true
+    }
+   ],
+   "ends": [],
+   "atRest": true,
+   "expanded": true,
+   "verdict": "bad"
+  },
+  {
+   "id": "s34",
+   "members": {},
+   "pending": [
+    {
+     "event": "Failed",
+     "command": "retry",
+     "line": 27
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 2,
+    "retry": 1
+   },
+   "rules": {
+    "small": "holds"
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [],
+     "fired": true
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s35",
+   "members": {},
+   "pending": [],
+   "timers": [],
+   "retries": {
+    "check": 2,
+    "retry": 1
+   },
+   "rules": {
+    "small": "does not hold"
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [],
+     "fired": true
+    }
+   ],
+   "ends": [
+    "Closed"
+   ],
+   "atRest": true,
+   "expanded": true,
+   "verdict": "good"
+  },
+  {
+   "id": "s36",
+   "members": {},
+   "pending": [
+    {
+     "event": "Failed",
+     "command": "retry",
+     "line": 27
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 2,
+    "retry": 1
+   },
+   "rules": {
+    "small": "does not hold"
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [],
+     "fired": true
+    }
+   ],
+   "ends": [
+    "Closed"
+   ],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s37",
+   "members": {},
+   "pending": [
+    {
+     "event": "B",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "Retried",
+     "command": "check",
+     "line": 20
+    }
+   ],
+   "halfJoins": [
+    {
+     "command": "close",
+     "line": 15,
+     "seen": [
+      "A"
+     ],
+     "waits": [
+      "B"
+     ]
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 2,
+    "retry": 2
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [
+      1,
+      0
+     ],
+     "fired": false
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s38",
+   "members": {},
+   "pending": [
+    {
+     "event": "A",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "Retried",
+     "command": "check",
+     "line": 20
+    }
+   ],
+   "halfJoins": [
+    {
+     "command": "close",
+     "line": 15,
+     "seen": [
+      "B"
+     ],
+     "waits": [
+      "A"
+     ]
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 2,
+    "retry": 2
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [
+      0,
+      1
+     ],
+     "fired": false
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s39",
+   "members": {},
+   "pending": [
+    {
+     "event": "A",
+     "command": "close",
+     "line": 15
+    },
+    {
+     "event": "B",
+     "command": "close",
+     "line": 15
+    }
+   ],
+   "timers": [],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s40",
+   "members": {},
+   "pending": [
+    {
+     "event": "Retried",
+     "command": "check",
+     "line": 20
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 2,
+    "retry": 2
+   },
+   "rules": {
+    "small": "holds"
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [],
+     "fired": true
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s41",
+   "members": {},
+   "pending": [
+    {
+     "event": "Retried",
+     "command": "check",
+     "line": 20
+    }
+   ],
+   "timers": [],
+   "retries": {
+    "check": 2,
+    "retry": 2
+   },
+   "rules": {
+    "small": "does not hold"
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [],
+     "fired": true
+    }
+   ],
+   "ends": [
+    "Closed"
+   ],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s42",
+   "members": {},
+   "pending": [
+    {
+     "event": "B",
+     "command": "close",
+     "line": 15
+    }
+   ],
+   "halfJoins": [
+    {
+     "command": "close",
+     "line": 15,
+     "seen": [
+      "A"
+     ],
+     "waits": [
+      "B"
+     ]
+    }
+   ],
+   "timers": [],
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [
+      1,
+      0
+     ],
+     "fired": false
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s43",
+   "members": {},
+   "pending": [
+    {
+     "event": "A",
+     "command": "close",
+     "line": 15
+    }
+   ],
+   "halfJoins": [
+    {
+     "command": "close",
+     "line": 15,
+     "seen": [
+      "B"
+     ],
+     "waits": [
+      "A"
+     ]
+    }
+   ],
+   "timers": [],
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [
+      0,
+      1
+     ],
+     "fired": false
+    }
+   ],
+   "ends": [],
+   "atRest": false,
+   "expanded": true
+  },
+  {
+   "id": "s44",
+   "members": {},
+   "pending": [],
+   "timers": [],
+   "rules": {
+    "small": "holds"
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [],
+     "fired": true
+    }
+   ],
+   "ends": [],
+   "atRest": true,
+   "expanded": true,
+   "verdict": "bad"
+  },
+  {
+   "id": "s45",
+   "members": {},
+   "pending": [],
+   "timers": [],
+   "rules": {
+    "small": "does not hold"
+   },
+   "joinCounts": [
+    {
+     "command": "close",
+     "line": 15,
+     "counts": [],
+     "fired": true
+    }
+   ],
+   "ends": [
+    "Closed"
+   ],
+   "atRest": true,
+   "expanded": true,
+   "verdict": "good"
+  }
+ ],
+ "edges": [
+  {
+   "from": "s0",
+   "to": "s1",
+   "kind": "delivery",
+   "command": "open",
+   "trigger": "Go",
+   "line": 6,
+   "emits": [
+    "A",
+    "B"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Go",
+    "policy:Go:open",
+    "command:open",
+    "event:A",
+    "event:B"
+   ],
+   "flowEdges": [
+    "from[event:Go]to[policy:Go:open]:TRIGGER",
+    "from[policy:Go:open]to[command:open]:TRIGGER",
+    "from[command:open]to[event:A]:CAUSATION",
+    "from[command:open]to[event:B]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s1",
+   "to": "s2",
+   "kind": "asyncCall",
+   "command": "notify",
+   "line": 9,
+   "emits": [
+    "Notified"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "command:notify",
+    "event:Notified"
+   ],
+   "flowEdges": [
+    "from[command:open]to[command:notify]:CALL:label[async]",
+    "from[command:notify]to[event:Notified]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s1",
+   "to": "s3",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [],
+   "join": "waits for B",
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER"
+   ]
+  },
+  {
+   "from": "s1",
+   "to": "s4",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [],
+   "join": "waits for A",
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER"
+   ]
+  },
+  {
+   "from": "s2",
+   "to": "s5",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [],
+   "join": "waits for B",
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER"
+   ]
+  },
+  {
+   "from": "s2",
+   "to": "s6",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [],
+   "join": "waits for A",
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER"
+   ]
+  },
+  {
+   "from": "s2",
+   "to": "s7",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Notified",
+   "line": 20,
+   "emits": [
+    "Checked"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Notified",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Checked"
+   ],
+   "flowEdges": [
+    "from[event:Notified]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+    "from[command:check]to[event:Checked]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s2",
+   "to": "s8",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Notified",
+   "line": 20,
+   "emits": [
+    "Failed"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Notified",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Failed"
+   ],
+   "flowEdges": [
+    "from[event:Notified]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Failed]:CAUSATION:outcome[failed]",
+    "from[command:check]to[event:Failed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s3",
+   "to": "s5",
+   "kind": "asyncCall",
+   "command": "notify",
+   "line": 9,
+   "emits": [
+    "Notified"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "command:notify",
+    "event:Notified"
+   ],
+   "flowEdges": [
+    "from[command:open]to[command:notify]:CALL:label[async]",
+    "from[command:notify]to[event:Notified]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s3",
+   "to": "s9",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [],
+   "assumed": [
+    "rules(small) holds"
+   ],
+   "noop": {
+    "reason": "too small",
+    "condition": "rules(small)",
+    "line": 17
+   },
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close",
+    "command:close",
+    "noop:close:1"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+   ]
+  },
+  {
+   "from": "s3",
+   "to": "s10",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [
+    "Closed"
+   ],
+   "assumed": [
+    "rules(small) does not hold"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close",
+    "command:close",
+    "event:Closed"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[event:Closed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s4",
+   "to": "s6",
+   "kind": "asyncCall",
+   "command": "notify",
+   "line": 9,
+   "emits": [
+    "Notified"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "command:notify",
+    "event:Notified"
+   ],
+   "flowEdges": [
+    "from[command:open]to[command:notify]:CALL:label[async]",
+    "from[command:notify]to[event:Notified]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s4",
+   "to": "s9",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [],
+   "assumed": [
+    "rules(small) holds"
+   ],
+   "noop": {
+    "reason": "too small",
+    "condition": "rules(small)",
+    "line": 17
+   },
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close",
+    "command:close",
+    "noop:close:1"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+   ]
+  },
+  {
+   "from": "s4",
+   "to": "s10",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [
+    "Closed"
+   ],
+   "assumed": [
+    "rules(small) does not hold"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close",
+    "command:close",
+    "event:Closed"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[event:Closed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s5",
+   "to": "s11",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [],
+   "assumed": [
+    "rules(small) holds"
+   ],
+   "noop": {
+    "reason": "too small",
+    "condition": "rules(small)",
+    "line": 17
+   },
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close",
+    "command:close",
+    "noop:close:1"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+   ]
+  },
+  {
+   "from": "s5",
+   "to": "s12",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [
+    "Closed"
+   ],
+   "assumed": [
+    "rules(small) does not hold"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close",
+    "command:close",
+    "event:Closed"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[event:Closed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s5",
+   "to": "s13",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Notified",
+   "line": 20,
+   "emits": [
+    "Checked"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Notified",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Checked"
+   ],
+   "flowEdges": [
+    "from[event:Notified]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+    "from[command:check]to[event:Checked]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s5",
+   "to": "s14",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Notified",
+   "line": 20,
+   "emits": [
+    "Failed"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Notified",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Failed"
+   ],
+   "flowEdges": [
+    "from[event:Notified]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Failed]:CAUSATION:outcome[failed]",
+    "from[command:check]to[event:Failed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s6",
+   "to": "s11",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [],
+   "assumed": [
+    "rules(small) holds"
+   ],
+   "noop": {
+    "reason": "too small",
+    "condition": "rules(small)",
+    "line": 17
+   },
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close",
+    "command:close",
+    "noop:close:1"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+   ]
+  },
+  {
+   "from": "s6",
+   "to": "s12",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [
+    "Closed"
+   ],
+   "assumed": [
+    "rules(small) does not hold"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close",
+    "command:close",
+    "event:Closed"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[event:Closed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s6",
+   "to": "s15",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Notified",
+   "line": 20,
+   "emits": [
+    "Checked"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Notified",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Checked"
+   ],
+   "flowEdges": [
+    "from[event:Notified]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+    "from[command:check]to[event:Checked]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s6",
+   "to": "s16",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Notified",
+   "line": 20,
+   "emits": [
+    "Failed"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Notified",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Failed"
+   ],
+   "flowEdges": [
+    "from[event:Notified]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Failed]:CAUSATION:outcome[failed]",
+    "from[command:check]to[event:Failed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s7",
+   "to": "s13",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [],
+   "join": "waits for B",
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER"
+   ]
+  },
+  {
+   "from": "s7",
+   "to": "s15",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [],
+   "join": "waits for A",
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER"
+   ]
+  },
+  {
+   "from": "s8",
+   "to": "s14",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [],
+   "join": "waits for B",
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER"
+   ]
+  },
+  {
+   "from": "s8",
+   "to": "s16",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [],
+   "join": "waits for A",
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER"
+   ]
+  },
+  {
+   "from": "s8",
+   "to": "s17",
+   "kind": "delivery",
+   "command": "retry",
+   "trigger": "Failed",
+   "line": 27,
+   "emits": [
+    "Retried"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Failed",
+    "policy:Failed:retry",
+    "command:retry",
+    "event:Retried"
+   ],
+   "flowEdges": [
+    "from[event:Failed]to[policy:Failed:retry]:TRIGGER",
+    "from[policy:Failed:retry]to[command:retry]:TRIGGER",
+    "from[command:retry]to[event:Retried]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s9",
+   "to": "s11",
+   "kind": "asyncCall",
+   "command": "notify",
+   "line": 9,
+   "emits": [
+    "Notified"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "command:notify",
+    "event:Notified"
+   ],
+   "flowEdges": [
+    "from[command:open]to[command:notify]:CALL:label[async]",
+    "from[command:notify]to[event:Notified]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s10",
+   "to": "s12",
+   "kind": "asyncCall",
+   "command": "notify",
+   "line": 9,
+   "emits": [
+    "Notified"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "command:notify",
+    "event:Notified"
+   ],
+   "flowEdges": [
+    "from[command:open]to[command:notify]:CALL:label[async]",
+    "from[command:notify]to[event:Notified]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s11",
+   "to": "s18",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Notified",
+   "line": 20,
+   "emits": [
+    "Checked"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Notified",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Checked"
+   ],
+   "flowEdges": [
+    "from[event:Notified]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+    "from[command:check]to[event:Checked]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s11",
+   "to": "s19",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Notified",
+   "line": 20,
+   "emits": [
+    "Failed"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Notified",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Failed"
+   ],
+   "flowEdges": [
+    "from[event:Notified]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Failed]:CAUSATION:outcome[failed]",
+    "from[command:check]to[event:Failed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s12",
+   "to": "s20",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Notified",
+   "line": 20,
+   "emits": [
+    "Checked"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Notified",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Checked"
+   ],
+   "flowEdges": [
+    "from[event:Notified]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+    "from[command:check]to[event:Checked]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s12",
+   "to": "s21",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Notified",
+   "line": 20,
+   "emits": [
+    "Failed"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Notified",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Failed"
+   ],
+   "flowEdges": [
+    "from[event:Notified]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Failed]:CAUSATION:outcome[failed]",
+    "from[command:check]to[event:Failed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s13",
+   "to": "s18",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [],
+   "assumed": [
+    "rules(small) holds"
+   ],
+   "noop": {
+    "reason": "too small",
+    "condition": "rules(small)",
+    "line": 17
+   },
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close",
+    "command:close",
+    "noop:close:1"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+   ]
+  },
+  {
+   "from": "s13",
+   "to": "s20",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [
+    "Closed"
+   ],
+   "assumed": [
+    "rules(small) does not hold"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close",
+    "command:close",
+    "event:Closed"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[event:Closed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s14",
+   "to": "s19",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [],
+   "assumed": [
+    "rules(small) holds"
+   ],
+   "noop": {
+    "reason": "too small",
+    "condition": "rules(small)",
+    "line": 17
+   },
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close",
+    "command:close",
+    "noop:close:1"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+   ]
+  },
+  {
+   "from": "s14",
+   "to": "s21",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [
+    "Closed"
+   ],
+   "assumed": [
+    "rules(small) does not hold"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close",
+    "command:close",
+    "event:Closed"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[event:Closed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s14",
+   "to": "s22",
+   "kind": "delivery",
+   "command": "retry",
+   "trigger": "Failed",
+   "line": 27,
+   "emits": [
+    "Retried"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Failed",
+    "policy:Failed:retry",
+    "command:retry",
+    "event:Retried"
+   ],
+   "flowEdges": [
+    "from[event:Failed]to[policy:Failed:retry]:TRIGGER",
+    "from[policy:Failed:retry]to[command:retry]:TRIGGER",
+    "from[command:retry]to[event:Retried]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s15",
+   "to": "s18",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [],
+   "assumed": [
+    "rules(small) holds"
+   ],
+   "noop": {
+    "reason": "too small",
+    "condition": "rules(small)",
+    "line": 17
+   },
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close",
+    "command:close",
+    "noop:close:1"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+   ]
+  },
+  {
+   "from": "s15",
+   "to": "s20",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [
+    "Closed"
+   ],
+   "assumed": [
+    "rules(small) does not hold"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close",
+    "command:close",
+    "event:Closed"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[event:Closed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s16",
+   "to": "s19",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [],
+   "assumed": [
+    "rules(small) holds"
+   ],
+   "noop": {
+    "reason": "too small",
+    "condition": "rules(small)",
+    "line": 17
+   },
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close",
+    "command:close",
+    "noop:close:1"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+   ]
+  },
+  {
+   "from": "s16",
+   "to": "s21",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [
+    "Closed"
+   ],
+   "assumed": [
+    "rules(small) does not hold"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close",
+    "command:close",
+    "event:Closed"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[event:Closed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s16",
+   "to": "s23",
+   "kind": "delivery",
+   "command": "retry",
+   "trigger": "Failed",
+   "line": 27,
+   "emits": [
+    "Retried"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Failed",
+    "policy:Failed:retry",
+    "command:retry",
+    "event:Retried"
+   ],
+   "flowEdges": [
+    "from[event:Failed]to[policy:Failed:retry]:TRIGGER",
+    "from[policy:Failed:retry]to[command:retry]:TRIGGER",
+    "from[command:retry]to[event:Retried]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s17",
+   "to": "s22",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [],
+   "join": "waits for B",
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER"
+   ]
+  },
+  {
+   "from": "s17",
+   "to": "s23",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [],
+   "join": "waits for A",
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER"
+   ]
+  },
+  {
+   "from": "s17",
+   "to": "s24",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Retried",
+   "line": 20,
+   "emits": [
+    "Checked"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Retried",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Checked"
+   ],
+   "flowEdges": [
+    "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+    "from[command:check]to[event:Checked]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s17",
+   "to": "s25",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Retried",
+   "line": 20,
+   "emits": [
+    "Failed"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Retried",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Failed"
+   ],
+   "flowEdges": [
+    "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Failed]:CAUSATION:outcome[failed]",
+    "from[command:check]to[event:Failed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s19",
+   "to": "s26",
+   "kind": "delivery",
+   "command": "retry",
+   "trigger": "Failed",
+   "line": 27,
+   "emits": [
+    "Retried"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Failed",
+    "policy:Failed:retry",
+    "command:retry",
+    "event:Retried"
+   ],
+   "flowEdges": [
+    "from[event:Failed]to[policy:Failed:retry]:TRIGGER",
+    "from[policy:Failed:retry]to[command:retry]:TRIGGER",
+    "from[command:retry]to[event:Retried]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s21",
+   "to": "s27",
+   "kind": "delivery",
+   "command": "retry",
+   "trigger": "Failed",
+   "line": 27,
+   "emits": [
+    "Retried"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Failed",
+    "policy:Failed:retry",
+    "command:retry",
+    "event:Retried"
+   ],
+   "flowEdges": [
+    "from[event:Failed]to[policy:Failed:retry]:TRIGGER",
+    "from[policy:Failed:retry]to[command:retry]:TRIGGER",
+    "from[command:retry]to[event:Retried]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s22",
+   "to": "s26",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [],
+   "assumed": [
+    "rules(small) holds"
+   ],
+   "noop": {
+    "reason": "too small",
+    "condition": "rules(small)",
+    "line": 17
+   },
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close",
+    "command:close",
+    "noop:close:1"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+   ]
+  },
+  {
+   "from": "s22",
+   "to": "s27",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [
+    "Closed"
+   ],
+   "assumed": [
+    "rules(small) does not hold"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close",
+    "command:close",
+    "event:Closed"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[event:Closed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s22",
+   "to": "s28",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Retried",
+   "line": 20,
+   "emits": [
+    "Checked"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Retried",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Checked"
+   ],
+   "flowEdges": [
+    "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+    "from[command:check]to[event:Checked]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s22",
+   "to": "s29",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Retried",
+   "line": 20,
+   "emits": [
+    "Failed"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Retried",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Failed"
+   ],
+   "flowEdges": [
+    "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Failed]:CAUSATION:outcome[failed]",
+    "from[command:check]to[event:Failed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s23",
+   "to": "s26",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [],
+   "assumed": [
+    "rules(small) holds"
+   ],
+   "noop": {
+    "reason": "too small",
+    "condition": "rules(small)",
+    "line": 17
+   },
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close",
+    "command:close",
+    "noop:close:1"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+   ]
+  },
+  {
+   "from": "s23",
+   "to": "s27",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [
+    "Closed"
+   ],
+   "assumed": [
+    "rules(small) does not hold"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close",
+    "command:close",
+    "event:Closed"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[event:Closed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s23",
+   "to": "s30",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Retried",
+   "line": 20,
+   "emits": [
+    "Checked"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Retried",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Checked"
+   ],
+   "flowEdges": [
+    "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+    "from[command:check]to[event:Checked]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s23",
+   "to": "s31",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Retried",
+   "line": 20,
+   "emits": [
+    "Failed"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Retried",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Failed"
+   ],
+   "flowEdges": [
+    "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Failed]:CAUSATION:outcome[failed]",
+    "from[command:check]to[event:Failed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s24",
+   "to": "s28",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [],
+   "join": "waits for B",
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER"
+   ]
+  },
+  {
+   "from": "s24",
+   "to": "s30",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [],
+   "join": "waits for A",
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER"
+   ]
+  },
+  {
+   "from": "s25",
+   "to": "s29",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [],
+   "join": "waits for B",
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER"
+   ]
+  },
+  {
+   "from": "s25",
+   "to": "s31",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [],
+   "join": "waits for A",
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER"
+   ]
+  },
+  {
+   "from": "s25",
+   "to": "s32",
+   "kind": "delivery",
+   "command": "retry",
+   "trigger": "Failed",
+   "line": 27,
+   "emits": [
+    "Retried"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Failed",
+    "policy:Failed:retry",
+    "command:retry",
+    "event:Retried"
+   ],
+   "flowEdges": [
+    "from[event:Failed]to[policy:Failed:retry]:TRIGGER",
+    "from[policy:Failed:retry]to[command:retry]:TRIGGER",
+    "from[command:retry]to[event:Retried]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s26",
+   "to": "s33",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Retried",
+   "line": 20,
+   "emits": [
+    "Checked"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Retried",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Checked"
+   ],
+   "flowEdges": [
+    "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+    "from[command:check]to[event:Checked]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s26",
+   "to": "s34",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Retried",
+   "line": 20,
+   "emits": [
+    "Failed"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Retried",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Failed"
+   ],
+   "flowEdges": [
+    "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Failed]:CAUSATION:outcome[failed]",
+    "from[command:check]to[event:Failed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s27",
+   "to": "s35",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Retried",
+   "line": 20,
+   "emits": [
+    "Checked"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Retried",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Checked"
+   ],
+   "flowEdges": [
+    "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+    "from[command:check]to[event:Checked]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s27",
+   "to": "s36",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Retried",
+   "line": 20,
+   "emits": [
+    "Failed"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Retried",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Failed"
+   ],
+   "flowEdges": [
+    "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Failed]:CAUSATION:outcome[failed]",
+    "from[command:check]to[event:Failed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s28",
+   "to": "s33",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [],
+   "assumed": [
+    "rules(small) holds"
+   ],
+   "noop": {
+    "reason": "too small",
+    "condition": "rules(small)",
+    "line": 17
+   },
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close",
+    "command:close",
+    "noop:close:1"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+   ]
+  },
+  {
+   "from": "s28",
+   "to": "s35",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [
+    "Closed"
+   ],
+   "assumed": [
+    "rules(small) does not hold"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close",
+    "command:close",
+    "event:Closed"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[event:Closed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s29",
+   "to": "s34",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [],
+   "assumed": [
+    "rules(small) holds"
+   ],
+   "noop": {
+    "reason": "too small",
+    "condition": "rules(small)",
+    "line": 17
+   },
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close",
+    "command:close",
+    "noop:close:1"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+   ]
+  },
+  {
+   "from": "s29",
+   "to": "s36",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [
+    "Closed"
+   ],
+   "assumed": [
+    "rules(small) does not hold"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close",
+    "command:close",
+    "event:Closed"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[event:Closed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s29",
+   "to": "s37",
+   "kind": "delivery",
+   "command": "retry",
+   "trigger": "Failed",
+   "line": 27,
+   "emits": [
+    "Retried"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Failed",
+    "policy:Failed:retry",
+    "command:retry",
+    "event:Retried"
+   ],
+   "flowEdges": [
+    "from[event:Failed]to[policy:Failed:retry]:TRIGGER",
+    "from[policy:Failed:retry]to[command:retry]:TRIGGER",
+    "from[command:retry]to[event:Retried]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s30",
+   "to": "s33",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [],
+   "assumed": [
+    "rules(small) holds"
+   ],
+   "noop": {
+    "reason": "too small",
+    "condition": "rules(small)",
+    "line": 17
+   },
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close",
+    "command:close",
+    "noop:close:1"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+   ]
+  },
+  {
+   "from": "s30",
+   "to": "s35",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [
+    "Closed"
+   ],
+   "assumed": [
+    "rules(small) does not hold"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close",
+    "command:close",
+    "event:Closed"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[event:Closed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s31",
+   "to": "s34",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [],
+   "assumed": [
+    "rules(small) holds"
+   ],
+   "noop": {
+    "reason": "too small",
+    "condition": "rules(small)",
+    "line": 17
+   },
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close",
+    "command:close",
+    "noop:close:1"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+   ]
+  },
+  {
+   "from": "s31",
+   "to": "s36",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [
+    "Closed"
+   ],
+   "assumed": [
+    "rules(small) does not hold"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close",
+    "command:close",
+    "event:Closed"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[event:Closed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s31",
+   "to": "s38",
+   "kind": "delivery",
+   "command": "retry",
+   "trigger": "Failed",
+   "line": 27,
+   "emits": [
+    "Retried"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Failed",
+    "policy:Failed:retry",
+    "command:retry",
+    "event:Retried"
+   ],
+   "flowEdges": [
+    "from[event:Failed]to[policy:Failed:retry]:TRIGGER",
+    "from[policy:Failed:retry]to[command:retry]:TRIGGER",
+    "from[command:retry]to[event:Retried]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s32",
+   "to": "s37",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [],
+   "join": "waits for B",
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER"
+   ]
+  },
+  {
+   "from": "s32",
+   "to": "s38",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [],
+   "join": "waits for A",
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER"
+   ]
+  },
+  {
+   "from": "s32",
+   "to": "s39",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Retried",
+   "line": 20,
+   "emits": [
+    "Checked"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Retried",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Checked"
+   ],
+   "flowEdges": [
+    "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+    "from[command:check]to[event:Checked]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s34",
+   "to": "s40",
+   "kind": "delivery",
+   "command": "retry",
+   "trigger": "Failed",
+   "line": 27,
+   "emits": [
+    "Retried"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Failed",
+    "policy:Failed:retry",
+    "command:retry",
+    "event:Retried"
+   ],
+   "flowEdges": [
+    "from[event:Failed]to[policy:Failed:retry]:TRIGGER",
+    "from[policy:Failed:retry]to[command:retry]:TRIGGER",
+    "from[command:retry]to[event:Retried]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s36",
+   "to": "s41",
+   "kind": "delivery",
+   "command": "retry",
+   "trigger": "Failed",
+   "line": 27,
+   "emits": [
+    "Retried"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Failed",
+    "policy:Failed:retry",
+    "command:retry",
+    "event:Retried"
+   ],
+   "flowEdges": [
+    "from[event:Failed]to[policy:Failed:retry]:TRIGGER",
+    "from[policy:Failed:retry]to[command:retry]:TRIGGER",
+    "from[command:retry]to[event:Retried]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s37",
+   "to": "s40",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [],
+   "assumed": [
+    "rules(small) holds"
+   ],
+   "noop": {
+    "reason": "too small",
+    "condition": "rules(small)",
+    "line": 17
+   },
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close",
+    "command:close",
+    "noop:close:1"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+   ]
+  },
+  {
+   "from": "s37",
+   "to": "s41",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [
+    "Closed"
+   ],
+   "assumed": [
+    "rules(small) does not hold"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close",
+    "command:close",
+    "event:Closed"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[event:Closed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s37",
+   "to": "s42",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Retried",
+   "line": 20,
+   "emits": [
+    "Checked"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Retried",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Checked"
+   ],
+   "flowEdges": [
+    "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+    "from[command:check]to[event:Checked]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s38",
+   "to": "s40",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [],
+   "assumed": [
+    "rules(small) holds"
+   ],
+   "noop": {
+    "reason": "too small",
+    "condition": "rules(small)",
+    "line": 17
+   },
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close",
+    "command:close",
+    "noop:close:1"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+   ]
+  },
+  {
+   "from": "s38",
+   "to": "s41",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [
+    "Closed"
+   ],
+   "assumed": [
+    "rules(small) does not hold"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close",
+    "command:close",
+    "event:Closed"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[event:Closed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s38",
+   "to": "s43",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Retried",
+   "line": 20,
+   "emits": [
+    "Checked"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Retried",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Checked"
+   ],
+   "flowEdges": [
+    "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+    "from[command:check]to[event:Checked]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s39",
+   "to": "s42",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [],
+   "join": "waits for B",
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER"
+   ]
+  },
+  {
+   "from": "s39",
+   "to": "s43",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [],
+   "join": "waits for A",
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER"
+   ]
+  },
+  {
+   "from": "s40",
+   "to": "s44",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Retried",
+   "line": 20,
+   "emits": [
+    "Checked"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Retried",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Checked"
+   ],
+   "flowEdges": [
+    "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+    "from[command:check]to[event:Checked]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s41",
+   "to": "s45",
+   "kind": "delivery",
+   "command": "check",
+   "trigger": "Retried",
+   "line": 20,
+   "emits": [
+    "Checked"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:Retried",
+    "policy:Notified,Retried:check",
+    "command:check",
+    "event:Checked"
+   ],
+   "flowEdges": [
+    "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+    "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+    "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+    "from[command:check]to[event:Checked]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s42",
+   "to": "s44",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [],
+   "assumed": [
+    "rules(small) holds"
+   ],
+   "noop": {
+    "reason": "too small",
+    "condition": "rules(small)",
+    "line": 17
+   },
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close",
+    "command:close",
+    "noop:close:1"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+   ]
+  },
+  {
+   "from": "s42",
+   "to": "s45",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "B",
+   "line": 15,
+   "emits": [
+    "Closed"
+   ],
+   "assumed": [
+    "rules(small) does not hold"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:B",
+    "policy:A,B:close",
+    "command:close",
+    "event:Closed"
+   ],
+   "flowEdges": [
+    "from[event:B]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[event:Closed]:CAUSATION"
+   ]
+  },
+  {
+   "from": "s43",
+   "to": "s44",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [],
+   "assumed": [
+    "rules(small) holds"
+   ],
+   "noop": {
+    "reason": "too small",
+    "condition": "rules(small)",
+    "line": 17
+   },
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close",
+    "command:close",
+    "noop:close:1"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+   ]
+  },
+  {
+   "from": "s43",
+   "to": "s45",
+   "kind": "delivery",
+   "command": "close",
+   "trigger": "A",
+   "line": 15,
+   "emits": [
+    "Closed"
+   ],
+   "assumed": [
+    "rules(small) does not hold"
+   ],
+   "diff": {},
+   "flowNodes": [
+    "event:A",
+    "policy:A,B:close",
+    "command:close",
+    "event:Closed"
+   ],
+   "flowEdges": [
+    "from[event:A]to[policy:A,B:close]:TRIGGER",
+    "from[policy:A,B:close]to[command:close]:TRIGGER",
+    "from[command:close]to[event:Closed]:CAUSATION"
+   ]
+  }
+ ]
+}

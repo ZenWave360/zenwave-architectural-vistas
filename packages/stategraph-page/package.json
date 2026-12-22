@@ -1,0 +1,30 @@
+{
+  "name": "@zenwave360/vistas-stategraph-page",
+  "version": "0.0.0",
+  "description": "The state graph panel (FX-R18): F the graph by member tuple, A the timeline, manual simulation, state detail, findings and E the EventFlow diagram in one page, with its host bridge. Source only.",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./bootstrap": "./src/bootstrap.ts",
+    "./protocol": "./src/protocol.ts",
+    "./model": "./src/model.ts",
+    "./page.css": "./src/page.css",
+    "./vite": "./src/vite.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@zenwave360/vistas-eventflow": "workspace:*",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.55",
+    "@types/react-dom": "^18.2.19",
+    "typescript": "^5.3.3",
+    "vite": "^7.3.0"
+  }
+}

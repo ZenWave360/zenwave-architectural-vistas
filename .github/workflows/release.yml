@@ -36,6 +36,7 @@ on:
           - "@zenwave360/vistas-eventflow"
           - "@zenwave360/eventcatalog-components"
           - "@zenwave360/vistas-eventflow-webview"
+          - "@zenwave360/vistas-stategraph-webview"
 
 permissions:
   contents: read

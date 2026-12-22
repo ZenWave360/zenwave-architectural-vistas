@@ -1,0 +1,1340 @@
+{
+ "flow": "J",
+ "members": [],
+ "semantics": {},
+ "result": "violations",
+ "notes": [
+  "No view: the members are the aggregates with a lifecycle that the commands change, none.",
+  "A command with several possible target states moves every instance of a [] member to the same one.",
+  "Information: check → retry loops with no bound in the model; explored up to 2"
+ ],
+ "starts": [
+  {
+   "start": "Go",
+   "line": 2,
+   "result": "violations",
+   "checks": "run",
+   "summary": {
+    "states": 46,
+    "transitions": 95,
+    "atRest": 6,
+    "cut": false,
+    "good": 3,
+    "bad": 3
+   },
+   "findings": [
+    {
+     "check": "E1",
+     "message": "stuck: at rest no end was reached (); only on assumed rule branches: rules(small) holds",
+     "story": {
+      "what": "the flow stops with no end reached, while ",
+      "how": "open → async call notify → close (waits for B) → close (noop: too small) (assuming rules(small) holds) → check (only on assumed rule branches)",
+      "expected": "one of the ends: closed"
+     },
+     "range": {
+      "line": 20
+     },
+     "trace": [
+      {
+       "state": "s0",
+       "kind": "start",
+       "trigger": "Go",
+       "line": 2,
+       "emits": [
+        "Go"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Go"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[event:Go]:TRIGGER"
+       ]
+      },
+      {
+       "state": "s1",
+       "kind": "delivery",
+       "command": "open",
+       "trigger": "Go",
+       "line": 6,
+       "emits": [
+        "A",
+        "B"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Go",
+        "policy:Go:open",
+        "command:open",
+        "event:A",
+        "event:B"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[policy:Go:open]:TRIGGER",
+        "from[policy:Go:open]to[command:open]:TRIGGER",
+        "from[command:open]to[event:A]:CAUSATION",
+        "from[command:open]to[event:B]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s2",
+       "kind": "asyncCall",
+       "command": "notify",
+       "line": 9,
+       "emits": [
+        "Notified"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "command:notify",
+        "event:Notified"
+       ],
+       "flowEdges": [
+        "from[command:open]to[command:notify]:CALL:label[async]",
+        "from[command:notify]to[event:Notified]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s5",
+       "kind": "delivery",
+       "command": "close",
+       "trigger": "A",
+       "line": 15,
+       "emits": [],
+       "diff": {},
+       "join": "waits for B",
+       "flowNodes": [
+        "event:A",
+        "policy:A,B:close"
+       ],
+       "flowEdges": [
+        "from[event:A]to[policy:A,B:close]:TRIGGER"
+       ]
+      },
+      {
+       "state": "s11",
+       "kind": "delivery",
+       "command": "close",
+       "trigger": "B",
+       "line": 15,
+       "emits": [],
+       "diff": {},
+       "assumed": [
+        "rules(small) holds"
+       ],
+       "noop": {
+        "reason": "too small",
+        "condition": "rules(small)",
+        "line": 17
+       },
+       "flowNodes": [
+        "event:B",
+        "policy:A,B:close",
+        "command:close",
+        "noop:close:1"
+       ],
+       "flowEdges": [
+        "from[event:B]to[policy:A,B:close]:TRIGGER",
+        "from[policy:A,B:close]to[command:close]:TRIGGER",
+        "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+       ]
+      },
+      {
+       "state": "s18",
+       "kind": "delivery",
+       "command": "check",
+       "trigger": "Notified",
+       "line": 20,
+       "emits": [
+        "Checked"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Notified",
+        "policy:Notified,Retried:check",
+        "command:check",
+        "event:Checked"
+       ],
+       "flowEdges": [
+        "from[event:Notified]to[policy:Notified,Retried:check]:TRIGGER",
+        "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+        "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+        "from[command:check]to[event:Checked]:CAUSATION"
+       ]
+      }
+     ]
+    },
+    {
+     "check": "E7",
+     "message": "Checked is emitted and nothing consumes it",
+     "story": {
+      "what": "Checked is emitted by check and nobody listens",
+      "how": "open → async call notify → check",
+      "expected": "a `when Checked`, or Checked as an end"
+     },
+     "subject": "emit:Checked",
+     "range": {
+      "line": 22
+     },
+     "trace": [
+      {
+       "state": "s0",
+       "kind": "start",
+       "trigger": "Go",
+       "line": 2,
+       "emits": [
+        "Go"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Go"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[event:Go]:TRIGGER"
+       ]
+      },
+      {
+       "state": "s1",
+       "kind": "delivery",
+       "command": "open",
+       "trigger": "Go",
+       "line": 6,
+       "emits": [
+        "A",
+        "B"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Go",
+        "policy:Go:open",
+        "command:open",
+        "event:A",
+        "event:B"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[policy:Go:open]:TRIGGER",
+        "from[policy:Go:open]to[command:open]:TRIGGER",
+        "from[command:open]to[event:A]:CAUSATION",
+        "from[command:open]to[event:B]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s2",
+       "kind": "asyncCall",
+       "command": "notify",
+       "line": 9,
+       "emits": [
+        "Notified"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "command:notify",
+        "event:Notified"
+       ],
+       "flowEdges": [
+        "from[command:open]to[command:notify]:CALL:label[async]",
+        "from[command:notify]to[event:Notified]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s7",
+       "kind": "delivery",
+       "command": "check",
+       "trigger": "Notified",
+       "line": 20,
+       "emits": [
+        "Checked"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Notified",
+        "policy:Notified,Retried:check",
+        "command:check",
+        "event:Checked"
+       ],
+       "flowEdges": [
+        "from[event:Notified]to[policy:Notified,Retried:check]:TRIGGER",
+        "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+        "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+        "from[command:check]to[event:Checked]:CAUSATION"
+       ]
+      }
+     ]
+    }
+   ],
+   "atRest": [
+    {
+     "state": "s18",
+     "members": {},
+     "ends": [],
+     "trace": [
+      {
+       "state": "s0",
+       "kind": "start",
+       "trigger": "Go",
+       "line": 2,
+       "emits": [
+        "Go"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Go"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[event:Go]:TRIGGER"
+       ]
+      },
+      {
+       "state": "s1",
+       "kind": "delivery",
+       "command": "open",
+       "trigger": "Go",
+       "line": 6,
+       "emits": [
+        "A",
+        "B"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Go",
+        "policy:Go:open",
+        "command:open",
+        "event:A",
+        "event:B"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[policy:Go:open]:TRIGGER",
+        "from[policy:Go:open]to[command:open]:TRIGGER",
+        "from[command:open]to[event:A]:CAUSATION",
+        "from[command:open]to[event:B]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s2",
+       "kind": "asyncCall",
+       "command": "notify",
+       "line": 9,
+       "emits": [
+        "Notified"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "command:notify",
+        "event:Notified"
+       ],
+       "flowEdges": [
+        "from[command:open]to[command:notify]:CALL:label[async]",
+        "from[command:notify]to[event:Notified]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s5",
+       "kind": "delivery",
+       "command": "close",
+       "trigger": "A",
+       "line": 15,
+       "emits": [],
+       "diff": {},
+       "join": "waits for B",
+       "flowNodes": [
+        "event:A",
+        "policy:A,B:close"
+       ],
+       "flowEdges": [
+        "from[event:A]to[policy:A,B:close]:TRIGGER"
+       ]
+      },
+      {
+       "state": "s11",
+       "kind": "delivery",
+       "command": "close",
+       "trigger": "B",
+       "line": 15,
+       "emits": [],
+       "diff": {},
+       "assumed": [
+        "rules(small) holds"
+       ],
+       "noop": {
+        "reason": "too small",
+        "condition": "rules(small)",
+        "line": 17
+       },
+       "flowNodes": [
+        "event:B",
+        "policy:A,B:close",
+        "command:close",
+        "noop:close:1"
+       ],
+       "flowEdges": [
+        "from[event:B]to[policy:A,B:close]:TRIGGER",
+        "from[policy:A,B:close]to[command:close]:TRIGGER",
+        "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+       ]
+      },
+      {
+       "state": "s18",
+       "kind": "delivery",
+       "command": "check",
+       "trigger": "Notified",
+       "line": 20,
+       "emits": [
+        "Checked"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Notified",
+        "policy:Notified,Retried:check",
+        "command:check",
+        "event:Checked"
+       ],
+       "flowEdges": [
+        "from[event:Notified]to[policy:Notified,Retried:check]:TRIGGER",
+        "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+        "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+        "from[command:check]to[event:Checked]:CAUSATION"
+       ]
+      }
+     ]
+    },
+    {
+     "state": "s20",
+     "members": {},
+     "ends": [
+      "Closed"
+     ],
+     "trace": [
+      {
+       "state": "s0",
+       "kind": "start",
+       "trigger": "Go",
+       "line": 2,
+       "emits": [
+        "Go"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Go"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[event:Go]:TRIGGER"
+       ]
+      },
+      {
+       "state": "s1",
+       "kind": "delivery",
+       "command": "open",
+       "trigger": "Go",
+       "line": 6,
+       "emits": [
+        "A",
+        "B"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Go",
+        "policy:Go:open",
+        "command:open",
+        "event:A",
+        "event:B"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[policy:Go:open]:TRIGGER",
+        "from[policy:Go:open]to[command:open]:TRIGGER",
+        "from[command:open]to[event:A]:CAUSATION",
+        "from[command:open]to[event:B]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s2",
+       "kind": "asyncCall",
+       "command": "notify",
+       "line": 9,
+       "emits": [
+        "Notified"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "command:notify",
+        "event:Notified"
+       ],
+       "flowEdges": [
+        "from[command:open]to[command:notify]:CALL:label[async]",
+        "from[command:notify]to[event:Notified]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s5",
+       "kind": "delivery",
+       "command": "close",
+       "trigger": "A",
+       "line": 15,
+       "emits": [],
+       "diff": {},
+       "join": "waits for B",
+       "flowNodes": [
+        "event:A",
+        "policy:A,B:close"
+       ],
+       "flowEdges": [
+        "from[event:A]to[policy:A,B:close]:TRIGGER"
+       ]
+      },
+      {
+       "state": "s12",
+       "kind": "delivery",
+       "command": "close",
+       "trigger": "B",
+       "line": 15,
+       "emits": [
+        "Closed"
+       ],
+       "diff": {},
+       "assumed": [
+        "rules(small) does not hold"
+       ],
+       "flowNodes": [
+        "event:B",
+        "policy:A,B:close",
+        "command:close",
+        "event:Closed"
+       ],
+       "flowEdges": [
+        "from[event:B]to[policy:A,B:close]:TRIGGER",
+        "from[policy:A,B:close]to[command:close]:TRIGGER",
+        "from[command:close]to[event:Closed]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s20",
+       "kind": "delivery",
+       "command": "check",
+       "trigger": "Notified",
+       "line": 20,
+       "emits": [
+        "Checked"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Notified",
+        "policy:Notified,Retried:check",
+        "command:check",
+        "event:Checked"
+       ],
+       "flowEdges": [
+        "from[event:Notified]to[policy:Notified,Retried:check]:TRIGGER",
+        "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+        "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+        "from[command:check]to[event:Checked]:CAUSATION"
+       ]
+      }
+     ]
+    },
+    {
+     "state": "s33",
+     "members": {},
+     "ends": [],
+     "trace": [
+      {
+       "state": "s0",
+       "kind": "start",
+       "trigger": "Go",
+       "line": 2,
+       "emits": [
+        "Go"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Go"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[event:Go]:TRIGGER"
+       ]
+      },
+      {
+       "state": "s1",
+       "kind": "delivery",
+       "command": "open",
+       "trigger": "Go",
+       "line": 6,
+       "emits": [
+        "A",
+        "B"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Go",
+        "policy:Go:open",
+        "command:open",
+        "event:A",
+        "event:B"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[policy:Go:open]:TRIGGER",
+        "from[policy:Go:open]to[command:open]:TRIGGER",
+        "from[command:open]to[event:A]:CAUSATION",
+        "from[command:open]to[event:B]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s2",
+       "kind": "asyncCall",
+       "command": "notify",
+       "line": 9,
+       "emits": [
+        "Notified"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "command:notify",
+        "event:Notified"
+       ],
+       "flowEdges": [
+        "from[command:open]to[command:notify]:CALL:label[async]",
+        "from[command:notify]to[event:Notified]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s5",
+       "kind": "delivery",
+       "command": "close",
+       "trigger": "A",
+       "line": 15,
+       "emits": [],
+       "diff": {},
+       "join": "waits for B",
+       "flowNodes": [
+        "event:A",
+        "policy:A,B:close"
+       ],
+       "flowEdges": [
+        "from[event:A]to[policy:A,B:close]:TRIGGER"
+       ]
+      },
+      {
+       "state": "s11",
+       "kind": "delivery",
+       "command": "close",
+       "trigger": "B",
+       "line": 15,
+       "emits": [],
+       "diff": {},
+       "assumed": [
+        "rules(small) holds"
+       ],
+       "noop": {
+        "reason": "too small",
+        "condition": "rules(small)",
+        "line": 17
+       },
+       "flowNodes": [
+        "event:B",
+        "policy:A,B:close",
+        "command:close",
+        "noop:close:1"
+       ],
+       "flowEdges": [
+        "from[event:B]to[policy:A,B:close]:TRIGGER",
+        "from[policy:A,B:close]to[command:close]:TRIGGER",
+        "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+       ]
+      },
+      {
+       "state": "s19",
+       "kind": "delivery",
+       "command": "check",
+       "trigger": "Notified",
+       "line": 20,
+       "emits": [
+        "Failed"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Notified",
+        "policy:Notified,Retried:check",
+        "command:check",
+        "event:Failed"
+       ],
+       "flowEdges": [
+        "from[event:Notified]to[policy:Notified,Retried:check]:TRIGGER",
+        "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+        "from[command:check]to[event:Failed]:CAUSATION:outcome[failed]",
+        "from[command:check]to[event:Failed]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s26",
+       "kind": "delivery",
+       "command": "retry",
+       "trigger": "Failed",
+       "line": 27,
+       "emits": [
+        "Retried"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Failed",
+        "policy:Failed:retry",
+        "command:retry",
+        "event:Retried"
+       ],
+       "flowEdges": [
+        "from[event:Failed]to[policy:Failed:retry]:TRIGGER",
+        "from[policy:Failed:retry]to[command:retry]:TRIGGER",
+        "from[command:retry]to[event:Retried]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s33",
+       "kind": "delivery",
+       "command": "check",
+       "trigger": "Retried",
+       "line": 20,
+       "emits": [
+        "Checked"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Retried",
+        "policy:Notified,Retried:check",
+        "command:check",
+        "event:Checked"
+       ],
+       "flowEdges": [
+        "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+        "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+        "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+        "from[command:check]to[event:Checked]:CAUSATION"
+       ]
+      }
+     ]
+    },
+    {
+     "state": "s35",
+     "members": {},
+     "ends": [
+      "Closed"
+     ],
+     "trace": [
+      {
+       "state": "s0",
+       "kind": "start",
+       "trigger": "Go",
+       "line": 2,
+       "emits": [
+        "Go"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Go"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[event:Go]:TRIGGER"
+       ]
+      },
+      {
+       "state": "s1",
+       "kind": "delivery",
+       "command": "open",
+       "trigger": "Go",
+       "line": 6,
+       "emits": [
+        "A",
+        "B"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Go",
+        "policy:Go:open",
+        "command:open",
+        "event:A",
+        "event:B"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[policy:Go:open]:TRIGGER",
+        "from[policy:Go:open]to[command:open]:TRIGGER",
+        "from[command:open]to[event:A]:CAUSATION",
+        "from[command:open]to[event:B]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s2",
+       "kind": "asyncCall",
+       "command": "notify",
+       "line": 9,
+       "emits": [
+        "Notified"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "command:notify",
+        "event:Notified"
+       ],
+       "flowEdges": [
+        "from[command:open]to[command:notify]:CALL:label[async]",
+        "from[command:notify]to[event:Notified]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s5",
+       "kind": "delivery",
+       "command": "close",
+       "trigger": "A",
+       "line": 15,
+       "emits": [],
+       "diff": {},
+       "join": "waits for B",
+       "flowNodes": [
+        "event:A",
+        "policy:A,B:close"
+       ],
+       "flowEdges": [
+        "from[event:A]to[policy:A,B:close]:TRIGGER"
+       ]
+      },
+      {
+       "state": "s12",
+       "kind": "delivery",
+       "command": "close",
+       "trigger": "B",
+       "line": 15,
+       "emits": [
+        "Closed"
+       ],
+       "diff": {},
+       "assumed": [
+        "rules(small) does not hold"
+       ],
+       "flowNodes": [
+        "event:B",
+        "policy:A,B:close",
+        "command:close",
+        "event:Closed"
+       ],
+       "flowEdges": [
+        "from[event:B]to[policy:A,B:close]:TRIGGER",
+        "from[policy:A,B:close]to[command:close]:TRIGGER",
+        "from[command:close]to[event:Closed]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s21",
+       "kind": "delivery",
+       "command": "check",
+       "trigger": "Notified",
+       "line": 20,
+       "emits": [
+        "Failed"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Notified",
+        "policy:Notified,Retried:check",
+        "command:check",
+        "event:Failed"
+       ],
+       "flowEdges": [
+        "from[event:Notified]to[policy:Notified,Retried:check]:TRIGGER",
+        "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+        "from[command:check]to[event:Failed]:CAUSATION:outcome[failed]",
+        "from[command:check]to[event:Failed]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s27",
+       "kind": "delivery",
+       "command": "retry",
+       "trigger": "Failed",
+       "line": 27,
+       "emits": [
+        "Retried"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Failed",
+        "policy:Failed:retry",
+        "command:retry",
+        "event:Retried"
+       ],
+       "flowEdges": [
+        "from[event:Failed]to[policy:Failed:retry]:TRIGGER",
+        "from[policy:Failed:retry]to[command:retry]:TRIGGER",
+        "from[command:retry]to[event:Retried]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s35",
+       "kind": "delivery",
+       "command": "check",
+       "trigger": "Retried",
+       "line": 20,
+       "emits": [
+        "Checked"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Retried",
+        "policy:Notified,Retried:check",
+        "command:check",
+        "event:Checked"
+       ],
+       "flowEdges": [
+        "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+        "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+        "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+        "from[command:check]to[event:Checked]:CAUSATION"
+       ]
+      }
+     ]
+    },
+    {
+     "state": "s44",
+     "members": {},
+     "ends": [],
+     "trace": [
+      {
+       "state": "s0",
+       "kind": "start",
+       "trigger": "Go",
+       "line": 2,
+       "emits": [
+        "Go"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Go"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[event:Go]:TRIGGER"
+       ]
+      },
+      {
+       "state": "s1",
+       "kind": "delivery",
+       "command": "open",
+       "trigger": "Go",
+       "line": 6,
+       "emits": [
+        "A",
+        "B"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Go",
+        "policy:Go:open",
+        "command:open",
+        "event:A",
+        "event:B"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[policy:Go:open]:TRIGGER",
+        "from[policy:Go:open]to[command:open]:TRIGGER",
+        "from[command:open]to[event:A]:CAUSATION",
+        "from[command:open]to[event:B]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s2",
+       "kind": "asyncCall",
+       "command": "notify",
+       "line": 9,
+       "emits": [
+        "Notified"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "command:notify",
+        "event:Notified"
+       ],
+       "flowEdges": [
+        "from[command:open]to[command:notify]:CALL:label[async]",
+        "from[command:notify]to[event:Notified]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s5",
+       "kind": "delivery",
+       "command": "close",
+       "trigger": "A",
+       "line": 15,
+       "emits": [],
+       "diff": {},
+       "join": "waits for B",
+       "flowNodes": [
+        "event:A",
+        "policy:A,B:close"
+       ],
+       "flowEdges": [
+        "from[event:A]to[policy:A,B:close]:TRIGGER"
+       ]
+      },
+      {
+       "state": "s11",
+       "kind": "delivery",
+       "command": "close",
+       "trigger": "B",
+       "line": 15,
+       "emits": [],
+       "diff": {},
+       "assumed": [
+        "rules(small) holds"
+       ],
+       "noop": {
+        "reason": "too small",
+        "condition": "rules(small)",
+        "line": 17
+       },
+       "flowNodes": [
+        "event:B",
+        "policy:A,B:close",
+        "command:close",
+        "noop:close:1"
+       ],
+       "flowEdges": [
+        "from[event:B]to[policy:A,B:close]:TRIGGER",
+        "from[policy:A,B:close]to[command:close]:TRIGGER",
+        "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]"
+       ]
+      },
+      {
+       "state": "s19",
+       "kind": "delivery",
+       "command": "check",
+       "trigger": "Notified",
+       "line": 20,
+       "emits": [
+        "Failed"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Notified",
+        "policy:Notified,Retried:check",
+        "command:check",
+        "event:Failed"
+       ],
+       "flowEdges": [
+        "from[event:Notified]to[policy:Notified,Retried:check]:TRIGGER",
+        "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+        "from[command:check]to[event:Failed]:CAUSATION:outcome[failed]",
+        "from[command:check]to[event:Failed]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s26",
+       "kind": "delivery",
+       "command": "retry",
+       "trigger": "Failed",
+       "line": 27,
+       "emits": [
+        "Retried"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Failed",
+        "policy:Failed:retry",
+        "command:retry",
+        "event:Retried"
+       ],
+       "flowEdges": [
+        "from[event:Failed]to[policy:Failed:retry]:TRIGGER",
+        "from[policy:Failed:retry]to[command:retry]:TRIGGER",
+        "from[command:retry]to[event:Retried]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s34",
+       "kind": "delivery",
+       "command": "check",
+       "trigger": "Retried",
+       "line": 20,
+       "emits": [
+        "Failed"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Retried",
+        "policy:Notified,Retried:check",
+        "command:check",
+        "event:Failed"
+       ],
+       "flowEdges": [
+        "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+        "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+        "from[command:check]to[event:Failed]:CAUSATION:outcome[failed]",
+        "from[command:check]to[event:Failed]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s40",
+       "kind": "delivery",
+       "command": "retry",
+       "trigger": "Failed",
+       "line": 27,
+       "emits": [
+        "Retried"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Failed",
+        "policy:Failed:retry",
+        "command:retry",
+        "event:Retried"
+       ],
+       "flowEdges": [
+        "from[event:Failed]to[policy:Failed:retry]:TRIGGER",
+        "from[policy:Failed:retry]to[command:retry]:TRIGGER",
+        "from[command:retry]to[event:Retried]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s44",
+       "kind": "delivery",
+       "command": "check",
+       "trigger": "Retried",
+       "line": 20,
+       "emits": [
+        "Checked"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Retried",
+        "policy:Notified,Retried:check",
+        "command:check",
+        "event:Checked"
+       ],
+       "flowEdges": [
+        "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+        "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+        "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+        "from[command:check]to[event:Checked]:CAUSATION"
+       ]
+      }
+     ]
+    },
+    {
+     "state": "s45",
+     "members": {},
+     "ends": [
+      "Closed"
+     ],
+     "trace": [
+      {
+       "state": "s0",
+       "kind": "start",
+       "trigger": "Go",
+       "line": 2,
+       "emits": [
+        "Go"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Go"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[event:Go]:TRIGGER"
+       ]
+      },
+      {
+       "state": "s1",
+       "kind": "delivery",
+       "command": "open",
+       "trigger": "Go",
+       "line": 6,
+       "emits": [
+        "A",
+        "B"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Go",
+        "policy:Go:open",
+        "command:open",
+        "event:A",
+        "event:B"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[policy:Go:open]:TRIGGER",
+        "from[policy:Go:open]to[command:open]:TRIGGER",
+        "from[command:open]to[event:A]:CAUSATION",
+        "from[command:open]to[event:B]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s2",
+       "kind": "asyncCall",
+       "command": "notify",
+       "line": 9,
+       "emits": [
+        "Notified"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "command:notify",
+        "event:Notified"
+       ],
+       "flowEdges": [
+        "from[command:open]to[command:notify]:CALL:label[async]",
+        "from[command:notify]to[event:Notified]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s5",
+       "kind": "delivery",
+       "command": "close",
+       "trigger": "A",
+       "line": 15,
+       "emits": [],
+       "diff": {},
+       "join": "waits for B",
+       "flowNodes": [
+        "event:A",
+        "policy:A,B:close"
+       ],
+       "flowEdges": [
+        "from[event:A]to[policy:A,B:close]:TRIGGER"
+       ]
+      },
+      {
+       "state": "s12",
+       "kind": "delivery",
+       "command": "close",
+       "trigger": "B",
+       "line": 15,
+       "emits": [
+        "Closed"
+       ],
+       "diff": {},
+       "assumed": [
+        "rules(small) does not hold"
+       ],
+       "flowNodes": [
+        "event:B",
+        "policy:A,B:close",
+        "command:close",
+        "event:Closed"
+       ],
+       "flowEdges": [
+        "from[event:B]to[policy:A,B:close]:TRIGGER",
+        "from[policy:A,B:close]to[command:close]:TRIGGER",
+        "from[command:close]to[event:Closed]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s21",
+       "kind": "delivery",
+       "command": "check",
+       "trigger": "Notified",
+       "line": 20,
+       "emits": [
+        "Failed"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Notified",
+        "policy:Notified,Retried:check",
+        "command:check",
+        "event:Failed"
+       ],
+       "flowEdges": [
+        "from[event:Notified]to[policy:Notified,Retried:check]:TRIGGER",
+        "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+        "from[command:check]to[event:Failed]:CAUSATION:outcome[failed]",
+        "from[command:check]to[event:Failed]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s27",
+       "kind": "delivery",
+       "command": "retry",
+       "trigger": "Failed",
+       "line": 27,
+       "emits": [
+        "Retried"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Failed",
+        "policy:Failed:retry",
+        "command:retry",
+        "event:Retried"
+       ],
+       "flowEdges": [
+        "from[event:Failed]to[policy:Failed:retry]:TRIGGER",
+        "from[policy:Failed:retry]to[command:retry]:TRIGGER",
+        "from[command:retry]to[event:Retried]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s36",
+       "kind": "delivery",
+       "command": "check",
+       "trigger": "Retried",
+       "line": 20,
+       "emits": [
+        "Failed"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Retried",
+        "policy:Notified,Retried:check",
+        "command:check",
+        "event:Failed"
+       ],
+       "flowEdges": [
+        "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+        "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+        "from[command:check]to[event:Failed]:CAUSATION:outcome[failed]",
+        "from[command:check]to[event:Failed]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s41",
+       "kind": "delivery",
+       "command": "retry",
+       "trigger": "Failed",
+       "line": 27,
+       "emits": [
+        "Retried"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Failed",
+        "policy:Failed:retry",
+        "command:retry",
+        "event:Retried"
+       ],
+       "flowEdges": [
+        "from[event:Failed]to[policy:Failed:retry]:TRIGGER",
+        "from[policy:Failed:retry]to[command:retry]:TRIGGER",
+        "from[command:retry]to[event:Retried]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s45",
+       "kind": "delivery",
+       "command": "check",
+       "trigger": "Retried",
+       "line": 20,
+       "emits": [
+        "Checked"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Retried",
+        "policy:Notified,Retried:check",
+        "command:check",
+        "event:Checked"
+       ],
+       "flowEdges": [
+        "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+        "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+        "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+        "from[command:check]to[event:Checked]:CAUSATION"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

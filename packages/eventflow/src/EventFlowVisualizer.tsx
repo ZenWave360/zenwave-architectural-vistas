@@ -27,6 +27,7 @@ import { StartNode } from './components/StartNode';
 import { EndNode } from './components/EndNode';
 import { ReadModelNode } from './components/ReadModelNode';
 import { LaneBands } from './components/LaneBands';
+import { NoopNode } from './components/NoopNode';
 import { getNodeTypeKey } from './nodeTypeKey';
 import { OutcomeNode } from './components/OutcomeNode';
 import { CausationEdge } from './components/CausationEdge';
@@ -209,7 +210,8 @@ function toEditableReactFlowNodes(
 
     const renderedDimensions = getRenderedDimensions(node);
 
-    const label = shouldHumanizeLabels ? humanizeLabel(node.label) : node.label;
+    // A noop label carries free text (`noop: <reason>`), so it is never humanized.
+    const label = shouldHumanizeLabels && node.type !== FlowNodeType.NOOP ? humanizeLabel(node.label) : node.label;
     const endOutcomeLabels = getNodeEndOutcome(node)
       ?.filter((outcomeLabel) => outcomeLabel != null && outcomeLabel.trim().length > 0)
       .map((outcomeLabel) => shouldHumanizeLabels ? humanizeLabel(outcomeLabel) : outcomeLabel);
@@ -278,7 +280,8 @@ function buildEdge(
   target: string,
   edgeType: FlowEdgeType,
   label?: string,
-  sourceRef?: SourceRef | null
+  sourceRef?: SourceRef | null,
+  toNoop = false
 ): Edge {
   return {
     id,
@@ -289,6 +292,7 @@ function buildEdge(
     data: {
       edgeType,
       sourceRef: sourceRef ?? undefined,
+      toNoop: toNoop || undefined,
     },
     markerEnd: {
       type: MarkerType.ArrowClosed,
@@ -681,6 +685,7 @@ function EventFlowCanvas({
     policyNode: PolicyNode,
     endNode: EndNode,
     readModelNode: ReadModelNode,
+    noopNode: NoopNode,
     outcomeNode: OutcomeNode,
   }), []);
 
@@ -750,6 +755,7 @@ function EventFlowCanvas({
     const visibleNodeIds = new Set(renderNodes.map((node) => node.id));
     const danglingEdgeIds: string[] = [];
 
+    const flowNodeTypeById = new Map(flowViewModel.nodes.map((node) => [node.id, node.type]));
     const visibleEdges = flowViewModel.edges.flatMap((edge) => {
       if (syntheticOutcomeRouting.groupedEdgeIds.has(edge.id)) {
         return [];
@@ -768,7 +774,8 @@ function EventFlowCanvas({
         edge.target,
         edge.type,
         outcomeLabel || edge.label || undefined,
-        edge.sourceRef
+        edge.sourceRef,
+        flowNodeTypeById.get(edge.target) === FlowNodeType.NOOP
       )];
     });
 

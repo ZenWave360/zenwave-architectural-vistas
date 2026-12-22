@@ -1,0 +1,28 @@
+systems { Stock { service StockService { commands: reserve, expire } }
+  Pay { service PayService { commands: pay, getPayment } } }
+flow F {
+    view V by Reservation.orderId { Reservation Payment.orderId }
+    start Go { orderId String }
+
+
+    when Go do reserve {
+        service Stock.StockService
+        emits Reserved
+    }
+    when Reserved do pay {
+        service Pay.PayService
+        emits Paid
+    }
+    timer after Reserved "10 minutes" do expire {
+        service Stock.StockService
+        call getPayment returns Payment
+        on { Payment: not none } noop("payment owns the end")
+        emits Expired
+    }
+
+    do getPayment { service Pay.PayService }
+    end {
+        paid: Paid { Reservation: RESERVED }
+        expired: Expired { Reservation: RELEASED }
+    }
+}

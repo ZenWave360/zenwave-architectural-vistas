@@ -33,3 +33,6 @@ packages/eventflow-webview/build/
 
 # Local Serena HTTP client wiring (localhost ports; do not commit)
 .grok/config.toml
+
+# Built state graph webview copied into the publishable package
+packages/stategraph-webview/webview/

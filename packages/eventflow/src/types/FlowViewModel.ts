@@ -25,7 +25,9 @@ export enum FlowNodeType {
   EVENT = "EVENT",
   POLICY = "POLICY",
   END = "END",
-  READ_MODEL = "READ_MODEL"
+  READ_MODEL = "READ_MODEL",
+  /** A `noop` exit of a command (ZFL-X5); its reason is in `FlowNode.reason`. */
+  NOOP = "NOOP"
 }
 
 /**
@@ -82,6 +84,8 @@ export interface FlowNode {
   title?: string | null;
   policyKind?: 'actor' | 'timer' | null;
   timer?: string | null;
+  /** NOOP nodes only: the reason of `noop("reason")`. */
+  reason?: string | null;
   /** Id of the server's lane band. Absent/null for older models or no lanes. */
   lane?: string | null;
   system: string | null;
