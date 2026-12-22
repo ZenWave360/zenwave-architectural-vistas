@@ -9,8 +9,8 @@
    "service": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 2,
-    "column": 1
+    "line": 4,
+    "column": 5
    },
    "endOutcomeLabels": null,
    "startKind": "system",
@@ -37,8 +37,8 @@
    "service": "ShopService",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 2,
-    "column": 1
+    "line": 6,
+    "column": 5
    },
    "endOutcomeLabels": null,
    "startKind": null,
@@ -121,8 +121,8 @@
    "service": "ShopService",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 2,
-    "column": 1
+    "line": 11,
+    "column": 5
    },
    "endOutcomeLabels": null,
    "startKind": null,
@@ -177,8 +177,8 @@
    "service": "ShopService",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 2,
-    "column": 1
+    "line": 15,
+    "column": 5
    },
    "endOutcomeLabels": null,
    "startKind": null,
@@ -205,8 +205,8 @@
    "service": "ShopService",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 2,
-    "column": 1
+    "line": 15,
+    "column": 5
    },
    "endOutcomeLabels": null,
    "startKind": null,
@@ -263,8 +263,8 @@
    "service": "ShopService",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 2,
-    "column": 1
+    "line": 20,
+    "column": 5
    },
    "endOutcomeLabels": null,
    "startKind": null,
@@ -347,8 +347,8 @@
    "service": "ShopService",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 2,
-    "column": 1
+    "line": 27,
+    "column": 5
    },
    "endOutcomeLabels": null,
    "startKind": null,
@@ -518,8 +518,8 @@
    "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 2,
-    "column": 1
+    "line": 4,
+    "column": 5
    },
    "condition": null
   },
@@ -532,8 +532,8 @@
    "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 2,
-    "column": 1
+    "line": 6,
+    "column": 5
    },
    "condition": null
   },
@@ -546,8 +546,8 @@
    "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 2,
-    "column": 1
+    "line": 6,
+    "column": 5
    },
    "condition": null
   },
@@ -560,8 +560,8 @@
    "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 2,
-    "column": 1
+    "line": 6,
+    "column": 5
    },
    "condition": null
   },
@@ -574,8 +574,8 @@
    "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 2,
-    "column": 1
+    "line": 11,
+    "column": 5
    },
    "condition": null
   },
@@ -588,8 +588,8 @@
    "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 2,
-    "column": 1
+    "line": 15,
+    "column": 5
    },
    "condition": "rules(small)"
   },
@@ -602,8 +602,8 @@
    "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 2,
-    "column": 1
+    "line": 15,
+    "column": 5
    },
    "condition": null
   },
@@ -616,8 +616,8 @@
    "outcome": "ok",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 2,
-    "column": 1
+    "line": 20,
+    "column": 5
    },
    "condition": null
   },
@@ -630,8 +630,8 @@
    "outcome": "failed",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 2,
-    "column": 1
+    "line": 20,
+    "column": 5
    },
    "condition": null
   },
@@ -644,8 +644,8 @@
    "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 2,
-    "column": 1
+    "line": 27,
+    "column": 5
    },
    "condition": null
   },

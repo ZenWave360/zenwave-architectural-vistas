@@ -84,6 +84,13 @@ export interface StepNoop {
   line?: number;
 }
 
+/** The outcome a step took, when there was a choice. The option counts from 0; the outcome starts with the command. */
+export interface StepChoice {
+  command: string;
+  option: number;
+  outcome: string;
+}
+
 /** What an edge and a trace step both carry (FX-R7, FX-R17). */
 export interface StepInfo {
   kind: string;
@@ -94,6 +101,8 @@ export interface StepInfo {
   emits: string[];
   assumed?: string[];
   outcomes?: string[];
+  /** Only when the same event, timer or continuation has steps with other outcomes from that state. */
+  chosen?: StepChoice;
   noop?: StepNoop;
   /** What a `call … returns` read. */
   reads?: Record<string, string>;

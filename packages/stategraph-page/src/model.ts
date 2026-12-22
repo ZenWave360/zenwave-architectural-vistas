@@ -3,7 +3,7 @@
  * nodes by member tuple, finds shortest traces, places a finding's trace on the graph and lists the steps a state
  * enables. The server computes none of this (FX-R18): the page does, from the whole graph.
  */
-import type { ChosenOutcome, Exploration, Finding, FindingRef, GraphEdge, GraphNode, StateGraph, StepInfo, TraceStep, StepRef } from './types';
+import type { ChosenOutcome, Exploration, Finding, FindingRef, GraphEdge, GraphNode, StateGraph, StepChoice, StepInfo, TraceStep, StepRef } from './types';
 
 export interface GraphIndex {
   graph: StateGraph;
@@ -74,7 +74,7 @@ export function stepAt(index: GraphIndex, path: readonly number[], at: StepRef):
 }
 
 /** What tells apart two steps between the same two states, the most telling first. */
-const STEP_FIELDS = ['kind', 'command', 'timer', 'line', 'trigger', 'emits', 'outcomes', 'noop', 'assumed', 'reads', 'join', 'flowNodes', 'flowEdges'] as const;
+const STEP_FIELDS = ['kind', 'command', 'timer', 'line', 'trigger', 'chosen', 'emits', 'outcomes', 'noop', 'assumed', 'reads', 'join', 'flowNodes', 'flowEdges'] as const;
 
 /** Whether each field of the step is the same on the edge. An absent field and an empty one are the same. */
 function agreement(edge: GraphEdge, step: TraceStep): boolean[] {
@@ -330,6 +330,30 @@ export function stepOrigin(edge: Pick<GraphEdge, 'kind' | 'trigger'>): string {
   if (edge.kind === 'asyncCall') return 'async call';
   if (!edge.trigger) return edge.kind;
   return edge.kind === 'timer' ? `timer after ${edge.trigger}` : `${edge.kind} on ${edge.trigger}`;
+}
+
+/** The outcome a step chose, without the command its label has already: `outcome 1: authorized (PaymentAuthorized)`. */
+export function choiceText({ command, option, outcome }: StepChoice): string {
+  const words = outcome === command ? '' : outcome.startsWith(`${command} `) ? outcome.slice(command.length + 1) : outcome;
+  return `outcome ${option + 1}: ${words.replace(/^\[([^\]]*)\]/, '$1').replace(/^→ /, '') || 'no event'}`;
+}
+
+export interface StepNote {
+  kind: 'chosen' | 'outcome' | 'noop' | 'assumed';
+  text: string;
+}
+
+/** What a step chose, took and read besides its changes: it is all that tells some steps of a state apart. */
+export function stepNotes(step: StepInfo): StepNote[] {
+  const notes: StepNote[] = [];
+  if (step.chosen) notes.push({ kind: 'chosen', text: choiceText(step.chosen) });
+  if (step.outcomes?.length) notes.push({ kind: 'outcome', text: step.outcomes.join('; ') });
+  const reads = entries(step.reads);
+  if (reads.length > 0) notes.push({ kind: 'outcome', text: `reads ${reads.map(([member, state]) => `${member} ${showState(state)}`).join(', ')}` });
+  if (step.join) notes.push({ kind: 'outcome', text: `join ${step.join}` });
+  if (step.noop) notes.push({ kind: 'noop', text: `noop${step.noop.reason ? `: ${step.noop.reason}` : ''}` });
+  if (step.assumed?.length) notes.push({ kind: 'assumed', text: step.assumed.join('; ') });
+  return notes;
 }
 
 export interface EnabledStep {

@@ -429,6 +429,10 @@ body {
   color: var(--sg-muted);
 }
 
+.sg-step-chosen {
+  font-size: 11px;
+}
+
 .sg-step-outcome {
   font-size: 11px;
   color: var(--sg-muted);

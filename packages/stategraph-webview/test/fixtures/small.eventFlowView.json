@@ -9,8 +9,8 @@
    "service": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 3,
-    "column": 1
+    "line": 5,
+    "column": 5
    },
    "endOutcomeLabels": null,
    "startKind": "system",
@@ -37,8 +37,8 @@
    "service": "StockService",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 3,
-    "column": 1
+    "line": 8,
+    "column": 5
    },
    "endOutcomeLabels": null,
    "startKind": null,
@@ -93,8 +93,8 @@
    "service": "PayService",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 3,
-    "column": 1
+    "line": 12,
+    "column": 5
    },
    "endOutcomeLabels": null,
    "startKind": null,
@@ -151,8 +151,8 @@
    "service": "StockService",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 3,
-    "column": 1
+    "line": 16,
+    "column": 5
    },
    "endOutcomeLabels": null,
    "startKind": null,
@@ -209,8 +209,8 @@
    "service": "PayService",
    "sourceRef": {
     "file": "<zfl>",
-    "line": 3,
-    "column": 1
+    "line": 21,
+    "column": 5
    },
    "endOutcomeLabels": null,
    "startKind": null,
@@ -324,8 +324,8 @@
    "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 3,
-    "column": 1
+    "line": 5,
+    "column": 5
    },
    "condition": null
   },
@@ -338,8 +338,8 @@
    "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 3,
-    "column": 1
+    "line": 8,
+    "column": 5
    },
    "condition": null
   },
@@ -352,8 +352,8 @@
    "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 3,
-    "column": 1
+    "line": 12,
+    "column": 5
    },
    "condition": null
   },
@@ -366,8 +366,8 @@
    "outcome": null,
    "sourceRef": {
     "file": "<zfl>",
-    "line": 3,
-    "column": 1
+    "line": 16,
+    "column": 5
    },
    "condition": null
   },
