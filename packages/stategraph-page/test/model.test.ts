@@ -4,11 +4,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
-  abbreviate,
   buildIndex,
   checksRan,
-  CHIP_HEIGHT,
-  CHIP_WIDTH,
+  choiceText,
+  chipText,
   enabledSteps,
   findFinding,
   findingRef,
@@ -23,12 +22,13 @@ import {
   stepAt,
   stepHighlight,
   stepLabel,
+  stepNotes,
   stepOrigin,
   takeStep,
   tupleVerdict,
   verdictOf,
 } from '../src/model.ts';
-import type { Exploration, GraphNode, StateGraph, TraceStep } from '../src/types.ts';
+import type { Exploration, GraphEdge, GraphNode, StateGraph, TraceStep } from '../src/types.ts';
 
 const fixture = <T>(name: string): T => JSON.parse(readFileSync(new URL(`../../stategraph-webview/test/fixtures/${name}.json`, import.meta.url), 'utf8')) as T;
 
@@ -123,6 +123,7 @@ test('a tuple counts the states at rest and the bad ones', () => {
 test('the layers follow the steps from the start and no two chips overlap', () => {
   const index = buildIndex(arcadia);
   const grouped = groupByTuple(index);
+  const { chipWidth, chipHeight } = grouped;
   const startTuple = grouped.tuples[grouped.tupleOf.get('s0')!]!;
   assert.equal(startTuple.layer, 0);
   for (const key of grouped.links.keys()) {
@@ -130,9 +131,9 @@ test('the layers follow the steps from the start and no two chips overlap', () =
     assert.ok(grouped.tuples[to]!.layer <= grouped.tuples[from]!.layer + 1, `${key} skips a layer`);
   }
   for (const [i, a] of grouped.tuples.entries()) {
-    assert.ok(a.x + CHIP_WIDTH <= grouped.width && a.y + CHIP_HEIGHT <= grouped.height);
+    assert.ok(a.x + chipWidth <= grouped.width && a.y + chipHeight <= grouped.height);
     for (const b of grouped.tuples.slice(i + 1)) {
-      const apart = a.x + CHIP_WIDTH <= b.x || b.x + CHIP_WIDTH <= a.x || a.y + CHIP_HEIGHT <= b.y || b.y + CHIP_HEIGHT <= a.y;
+      const apart = a.x + chipWidth <= b.x || b.x + chipWidth <= a.x || a.y + chipHeight <= b.y || b.y + chipHeight <= a.y;
       assert.ok(apart, `${a.states} and ${b.states} overlap`);
     }
   }
@@ -213,11 +214,11 @@ test('a step lights the nodes and edges it crosses, and no step lights none', ()
   assert.equal(stepHighlight(undefined), null);
 });
 
-test('abbreviations of states and the verdict of a node', () => {
-  assert.equal(abbreviate('none'), '—');
-  assert.equal(abbreviate('AUTHORIZATION_REQUESTED'), 'AUTH.REQ');
-  assert.equal(abbreviate('[RESERVED, RELEASED]'), 'RESERVED+RELEASED');
-  assert.equal(abbreviate('CAPTURED'), 'CAPTURED');
+test('the text of a state in a chip and the verdict of a node', () => {
+  assert.equal(chipText('none'), '—');
+  assert.equal(chipText('AUTHORIZATION_REQUESTED'), 'AUTHORIZATION_REQUESTED');
+  assert.equal(chipText('[RESERVED, RELEASED]'), 'RESERVED+RELEASED');
+  assert.equal(chipText('REJECTED_BY_THE_CUSTOMER_NOTIFICATION_GATEWAY'), 'REJECTED_BY_THE_…ICATION_GATEWAY');
   const [moving] = arcadia.nodes;
   assert.equal(verdictOf(moving!), 'moving');
   assert.equal(verdictOf({ ...moving!, atRest: true, verdict: 'bad' }), 'bad');
@@ -229,7 +230,7 @@ test('the start step of a trace is the start\'s trigger, with the EventFlow node
   const start = startStepOf(arcadiaExploration, 'StartOrderCheckout')!;
   assert.equal(start.trigger, 'StartOrderCheckout');
   assert.deepEqual(start.flowNodes, ['event:StartOrderCheckout']);
-  assert.equal(start.line, 42);
+  assert.equal(start.line, 86, 'the line of the keyword, not of its comment');
   assert.equal(startStepOf(null, 'StartOrderCheckout'), undefined);
   assert.equal(startStepOf(arcadiaExploration, 'Other'), undefined);
 });
@@ -259,6 +260,38 @@ test('of parallel edges between two states, a trace takes the one its step descr
       assert.equal(resolveTrace(index, trace).at(-1), at, `${from}→${to} ${step.command} ${step.emits}`);
     }
   }
+});
+
+test('parallel edges that differ only in the outcome chosen are told apart by it', () => {
+  const edge = arcadia.edges.find((candidate) => candidate.from === 's0' && candidate.chosen)!;
+  const other = { ...edge, chosen: { ...edge.chosen!, option: 9, outcome: `${edge.command} (Other)` } };
+  const index = buildIndex({ ...arcadia, edges: [edge, other] });
+  const step = ({ from: _from, to: state, ...info }: GraphEdge): TraceStep => ({ ...info, state });
+  assert.deepEqual(resolveTrace(index, [step(edge)]), [0]);
+  assert.deepEqual(resolveTrace(index, [step(other)]), [1]);
+});
+
+/** All a simulation card says of a step but the state it goes to, which only names it. */
+const card = ({ edge, changes }: ReturnType<typeof enabledSteps>[number]) => JSON.stringify([stepLabel(edge), stepOrigin(edge), edge.line, changes, edge.emits, stepNotes(edge)]);
+
+test('no two steps enabled at a state read the same', () => {
+  for (const [name, graph] of Object.entries({ arcadia, arcadiaNoop, small, smallNoop, joins })) {
+    const index = buildIndex(graph);
+    for (const node of graph.nodes) {
+      const cards = enabledSteps(index, node.id).map(card);
+      assert.deepEqual(cards.filter((text, at) => cards.indexOf(text) !== at), [], `${name} ${node.id}`);
+    }
+  }
+});
+
+test('the outcome a step chose reads in short words, without the command again', () => {
+  const text = (outcome: string, option = 0) => choiceText({ command: 'pay', option, outcome });
+  assert.equal(text('pay [authorized] (PaymentAuthorized)'), 'outcome 1: authorized (PaymentAuthorized)');
+  assert.equal(text('pay (Paid)', 1), 'outcome 2: (Paid)');
+  assert.equal(text('pay [ok] (Paid) → hold [held] (Held)'), 'outcome 1: ok (Paid) → hold [held] (Held)');
+  assert.equal(text('pay → getStatus (Started)'), 'outcome 1: getStatus (Started)');
+  assert.equal(text('pay'), 'outcome 1: no event');
+  assert.equal(text('payment (Paid)'), 'outcome 1: payment (Paid)', 'another command that starts the same is kept');
 });
 
 test('a leaner trace step, from an older server, still finds its edge', () => {

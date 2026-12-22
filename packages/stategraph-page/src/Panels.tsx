@@ -1,17 +1,11 @@
 import { Fragment, useEffect, useRef } from 'react';
-import { findingLine, findingRef, showState, stateDetail, stepLabel, stepOrigin, verdictOf, type EnabledStep } from './model';
+import { findingLine, findingRef, showState, stateDetail, stepLabel, stepNotes, stepOrigin, verdictOf, type EnabledStep } from './model';
 import type { Finding, FindingLink, FindingRef, GraphNode, StepInfo } from './types';
 
-/** What a step took and read besides its changes: it is all that tells some steps between the same two states apart. */
 export function StepNotes({ step }: { step: StepInfo }) {
-  const reads = Object.entries(step.reads ?? {});
   return (
     <>
-      {step.outcomes?.length ? <div className="sg-step-outcome">{step.outcomes.join('; ')}</div> : null}
-      {reads.length > 0 ? <div className="sg-step-outcome">reads {reads.map(([member, state]) => `${member} ${showState(state)}`).join(', ')}</div> : null}
-      {step.join ? <div className="sg-step-outcome">join {step.join}</div> : null}
-      {step.noop ? <div className="sg-step-noop">noop{step.noop.reason ? `: ${step.noop.reason}` : ''}</div> : null}
-      {step.assumed?.length ? <div className="sg-step-assumed">{step.assumed.join('; ')}</div> : null}
+      {stepNotes(step).map(({ kind, text }, at) => <div key={at} className={`sg-step-${kind}`}>{text}</div>)}
     </>
   );
 }

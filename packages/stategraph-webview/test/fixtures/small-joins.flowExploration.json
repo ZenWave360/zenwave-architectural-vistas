@@ -11,7 +11,7 @@
  "starts": [
   {
    "start": "Go",
-   "line": 2,
+   "line": 4,
    "result": "violations",
    "checks": "run",
    "summary": {
@@ -39,7 +39,7 @@
        "state": "s0",
        "kind": "start",
        "trigger": "Go",
-       "line": 2,
+       "line": 4,
        "emits": [
         "Go"
        ],
@@ -122,6 +122,11 @@
        "assumed": [
         "rules(small) holds"
        ],
+       "chosen": {
+        "command": "close",
+        "option": 0,
+        "outcome": "close"
+       },
        "noop": {
         "reason": "too small",
         "condition": "rules(small)",
@@ -149,6 +154,11 @@
         "Checked"
        ],
        "diff": {},
+       "chosen": {
+        "command": "check",
+        "option": 0,
+        "outcome": "check [ok] (Checked)"
+       },
        "flowNodes": [
         "event:Notified",
         "policy:Notified,Retried:check",
@@ -181,7 +191,7 @@
        "state": "s0",
        "kind": "start",
        "trigger": "Go",
-       "line": 2,
+       "line": 4,
        "emits": [
         "Go"
        ],
@@ -246,6 +256,11 @@
         "Checked"
        ],
        "diff": {},
+       "chosen": {
+        "command": "check",
+        "option": 0,
+        "outcome": "check [ok] (Checked)"
+       },
        "flowNodes": [
         "event:Notified",
         "policy:Notified,Retried:check",
@@ -272,7 +287,7 @@
        "state": "s0",
        "kind": "start",
        "trigger": "Go",
-       "line": 2,
+       "line": 4,
        "emits": [
         "Go"
        ],
@@ -355,6 +370,11 @@
        "assumed": [
         "rules(small) holds"
        ],
+       "chosen": {
+        "command": "close",
+        "option": 0,
+        "outcome": "close"
+       },
        "noop": {
         "reason": "too small",
         "condition": "rules(small)",
@@ -382,6 +402,11 @@
         "Checked"
        ],
        "diff": {},
+       "chosen": {
+        "command": "check",
+        "option": 0,
+        "outcome": "check [ok] (Checked)"
+       },
        "flowNodes": [
         "event:Notified",
         "policy:Notified,Retried:check",
@@ -408,7 +433,7 @@
        "state": "s0",
        "kind": "start",
        "trigger": "Go",
-       "line": 2,
+       "line": 4,
        "emits": [
         "Go"
        ],
@@ -493,6 +518,11 @@
        "assumed": [
         "rules(small) does not hold"
        ],
+       "chosen": {
+        "command": "close",
+        "option": 1,
+        "outcome": "close (Closed)"
+       },
        "flowNodes": [
         "event:B",
         "policy:A,B:close",
@@ -515,6 +545,11 @@
         "Checked"
        ],
        "diff": {},
+       "chosen": {
+        "command": "check",
+        "option": 0,
+        "outcome": "check [ok] (Checked)"
+       },
        "flowNodes": [
         "event:Notified",
         "policy:Notified,Retried:check",
@@ -539,7 +574,7 @@
        "state": "s0",
        "kind": "start",
        "trigger": "Go",
-       "line": 2,
+       "line": 4,
        "emits": [
         "Go"
        ],
@@ -622,6 +657,11 @@
        "assumed": [
         "rules(small) holds"
        ],
+       "chosen": {
+        "command": "close",
+        "option": 0,
+        "outcome": "close"
+       },
        "noop": {
         "reason": "too small",
         "condition": "rules(small)",
@@ -649,6 +689,11 @@
         "Failed"
        ],
        "diff": {},
+       "chosen": {
+        "command": "check",
+        "option": 1,
+        "outcome": "check [failed] (Failed)"
+       },
        "flowNodes": [
         "event:Notified",
         "policy:Notified,Retried:check",
@@ -694,6 +739,11 @@
         "Checked"
        ],
        "diff": {},
+       "chosen": {
+        "command": "check",
+        "option": 0,
+        "outcome": "check [ok] (Checked)"
+       },
        "flowNodes": [
         "event:Retried",
         "policy:Notified,Retried:check",
@@ -720,7 +770,7 @@
        "state": "s0",
        "kind": "start",
        "trigger": "Go",
-       "line": 2,
+       "line": 4,
        "emits": [
         "Go"
        ],
@@ -805,6 +855,11 @@
        "assumed": [
         "rules(small) does not hold"
        ],
+       "chosen": {
+        "command": "close",
+        "option": 1,
+        "outcome": "close (Closed)"
+       },
        "flowNodes": [
         "event:B",
         "policy:A,B:close",
@@ -827,6 +882,11 @@
         "Failed"
        ],
        "diff": {},
+       "chosen": {
+        "command": "check",
+        "option": 1,
+        "outcome": "check [failed] (Failed)"
+       },
        "flowNodes": [
         "event:Notified",
         "policy:Notified,Retried:check",
@@ -872,6 +932,11 @@
         "Checked"
        ],
        "diff": {},
+       "chosen": {
+        "command": "check",
+        "option": 0,
+        "outcome": "check [ok] (Checked)"
+       },
        "flowNodes": [
         "event:Retried",
         "policy:Notified,Retried:check",
@@ -896,7 +961,7 @@
        "state": "s0",
        "kind": "start",
        "trigger": "Go",
-       "line": 2,
+       "line": 4,
        "emits": [
         "Go"
        ],
@@ -979,6 +1044,11 @@
        "assumed": [
         "rules(small) holds"
        ],
+       "chosen": {
+        "command": "close",
+        "option": 0,
+        "outcome": "close"
+       },
        "noop": {
         "reason": "too small",
         "condition": "rules(small)",
@@ -1006,6 +1076,11 @@
         "Failed"
        ],
        "diff": {},
+       "chosen": {
+        "command": "check",
+        "option": 1,
+        "outcome": "check [failed] (Failed)"
+       },
        "flowNodes": [
         "event:Notified",
         "policy:Notified,Retried:check",
@@ -1051,6 +1126,11 @@
         "Failed"
        ],
        "diff": {},
+       "chosen": {
+        "command": "check",
+        "option": 1,
+        "outcome": "check [failed] (Failed)"
+       },
        "flowNodes": [
         "event:Retried",
         "policy:Notified,Retried:check",
@@ -1122,7 +1202,7 @@
        "state": "s0",
        "kind": "start",
        "trigger": "Go",
-       "line": 2,
+       "line": 4,
        "emits": [
         "Go"
        ],
@@ -1207,6 +1287,11 @@
        "assumed": [
         "rules(small) does not hold"
        ],
+       "chosen": {
+        "command": "close",
+        "option": 1,
+        "outcome": "close (Closed)"
+       },
        "flowNodes": [
         "event:B",
         "policy:A,B:close",
@@ -1229,6 +1314,11 @@
         "Failed"
        ],
        "diff": {},
+       "chosen": {
+        "command": "check",
+        "option": 1,
+        "outcome": "check [failed] (Failed)"
+       },
        "flowNodes": [
         "event:Notified",
         "policy:Notified,Retried:check",
@@ -1274,6 +1364,11 @@
         "Failed"
        ],
        "diff": {},
+       "chosen": {
+        "command": "check",
+        "option": 1,
+        "outcome": "check [failed] (Failed)"
+       },
        "flowNodes": [
         "event:Retried",
         "policy:Notified,Retried:check",

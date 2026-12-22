@@ -11,7 +11,7 @@ import process from 'node:process';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { STATEGRAPH_WEBVIEW_PROTOCOL, STATEGRAPH_WEBVIEW_PROTOCOL_VERSION } from '../index.js';
-import { buildIndex, enabledSteps, findingsOf, groupByTuple, pathStates, resolveTrace, shortestPath, startStepOf, stateDetail, stepOrigin } from '../../stategraph-page/src/model.ts';
+import { buildIndex, choiceText, enabledSteps, findingsOf, groupByTuple, pathStates, resolveTrace, shortestPath, startStepOf, stateDetail, stepOrigin } from '../../stategraph-page/src/model.ts';
 import { findBrowser, launchBrowser } from './support/browser.mjs';
 import { startServer } from './support/server.mjs';
 
@@ -195,7 +195,7 @@ describe('the state graph panel in a browser', { skip }, () => {
     try {
       const index = buildIndex(arcadia.graph);
       const grouped = groupByTuple(index);
-      assert.equal(await page.evaluate(`document.querySelector('[data-testid=stats]').textContent`), '1234 states · 2825 steps · 59 tuples · 134 at rest · 48 bad');
+      assert.equal(await page.evaluate(`document.querySelector('[data-testid=stats]').textContent`), '1234 states · 2459 steps · 59 tuples · 134 at rest · 48 bad');
       assert.equal(await page.evaluate(`document.querySelectorAll('.sg-chip').length`), grouped.tuples.length);
       assert.equal(await page.evaluate(`document.querySelectorAll('.sg-chip--bad').length`), grouped.tuples.filter((tuple) => tuple.bad > 0).length);
       assert.equal(await page.evaluate(`document.querySelectorAll('.sg-chip--good').length`), grouped.tuples.filter((tuple) => tuple.bad === 0 && tuple.rest > 0).length);
@@ -217,6 +217,78 @@ describe('the state graph panel in a browser', { skip }, () => {
       await browser.closePage(page);
     }
   });
+
+  /** Arcadia with three more members, each following one of its own, so the tuples stay the same: seven long lines a chip. */
+  const LONG_STATES = { none: 'none', CONFIRMED: 'WAITING_FOR_CARRIER_CONFIRMATION', CANCELLED: 'REJECTED_BY_THE_CUSTOMER_NOTIFICATION_GATEWAY' };
+  const sevenMembers = (() => {
+    const more = { CustomerNotificationPreference: 'Order', WarehouseReplenishmentRequest: 'StockReservation', InternationalCustomsDeclaration: 'Payment' };
+    const members = [...arcadiaNoop.graph.members, ...Object.keys(more).map((name) => ({ ...arcadiaNoop.graph.members[0], name }))];
+    const nodes = arcadiaNoop.graph.nodes.map((node) => ({
+      ...node,
+      members: { ...node.members, ...Object.fromEntries(Object.entries(more).map(([name, of]) => [name, LONG_STATES[node.members[of]] ?? node.members[of]])) },
+    }));
+    return { ...arcadiaNoop, graph: { ...arcadiaNoop.graph, members, nodes } };
+  })();
+
+  for (const [name, data, screenshot] of [['Arcadia', arcadia], ['Arcadia with noop', arcadiaNoop, 'graph-labels'], ['seven members with long names', sevenMembers, 'graph-labels-seven']]) {
+    test(`every state of a tuple can be read in its chip: ${name}`, async () => {
+      const page = await openPanel(data);
+      try {
+        const chips = () => page.evaluate(`[...document.querySelectorAll('.sg-chip')].map((chip) => {
+          const box = chip.getBoundingClientRect();
+          return {
+            states: chip.dataset.states.split('|'),
+            title: chip.title,
+            label: chip.getAttribute('aria-label'),
+            box: [chip.offsetLeft, chip.offsetTop, chip.offsetWidth, chip.offsetHeight],
+            lines: [...chip.querySelectorAll('.sg-chip-line')].map((line) => {
+              const at = line.getBoundingClientRect();
+              return { text: line.textContent, cut: line.scrollWidth > line.clientWidth, inside: at.top >= box.top && at.bottom <= box.bottom && at.right <= box.right };
+            }),
+          };
+        })`);
+        const currentInView = () => page.evaluate(`(() => {
+          const view = document.querySelector('.sg-graph-scroll').getBoundingClientRect();
+          const chip = document.querySelector('.sg-chip[data-current=true]').getBoundingClientRect();
+          return chip.top >= view.top && chip.bottom <= view.bottom && chip.left >= view.left && chip.right <= view.right;
+        })()`);
+        assert.ok(await currentInView(), 'the start is in view');
+        const members = data.graph.members.map((member) => member.name);
+        const seen = await chips();
+        let shortened = 0;
+        for (const { states, title, label, lines } of seen) {
+          assert.equal(lines.length, members.length, 'one member a line');
+          assert.equal(label, title);
+          states.forEach((state, at) => {
+            const { text, cut, inside } = lines[at];
+            assert.ok(!cut && inside, `${text} is cut off`);
+            assert.ok(title.includes(`${members[at]} ${state === 'none' ? '—' : state}`), `${title} does not name ${state}`);
+            const whole = state === 'none' ? '—' : state.replace(/^\[|\]$/g, '').split(', ').join('+');
+            if (whole.length <= 32) assert.equal(text, whole);
+            else {
+              shortened++;
+              const [head, tail] = text.split('…');
+              assert.ok(text.length <= 32 && tail && whole.startsWith(head) && whole.endsWith(tail), `${text} for ${whole}`);
+            }
+          });
+        }
+        assert.equal(shortened > 0, data === sevenMembers, 'only a state over the maximum is shortened');
+        for (const [i, { box: [x, y, w, h] }] of seen.entries()) {
+          assert.ok(w <= 220, `a chip of ${w}px`);
+          for (const { box: [x2, y2, w2, h2] } of seen.slice(i + 1)) assert.ok(x + w <= x2 || x2 + w2 <= x || y + h <= y2 || y2 + h2 <= y, 'two chips overlap');
+        }
+        // moving through the graph moves no chip
+        await click(page, '.sg-chip[data-tuple="9"]');
+        await page.waitFor(`Number(${ROOT}.dataset.pathLength) > 0`);
+        assert.deepEqual((await chips()).map((chip) => chip.box), seen.map((chip) => chip.box));
+        assert.ok(await currentInView(), 'the current tuple is in view');
+        if (screenshot) await shot(page, screenshot);
+        await assertClean(page);
+      } finally {
+        await browser.closePage(page);
+      }
+    });
+  }
 
   test('a finding loads its trace, and stepping through it keeps F, A and E in step', async () => {
     const page = await openPanel(arcadia);
@@ -288,6 +360,7 @@ describe('the state graph panel in a browser', { skip }, () => {
         step: row.querySelector('.sg-step-label').textContent,
         sub: row.querySelector('.sg-step-sub').textContent,
         noop: row.querySelector('.sg-step-noop')?.textContent ?? null,
+        chosen: row.querySelector('.sg-step-chosen')?.textContent ?? null,
         outcomes: row.querySelector('.sg-step-outcome')?.textContent ?? null,
         assumed: row.querySelector('.sg-step-assumed')?.textContent ?? null,
         emits: row.querySelector('.sg-col-emits').textContent,
@@ -295,7 +368,7 @@ describe('the state graph panel in a browser', { skip }, () => {
       }))`);
       assert.equal(rows.length, path.length + 1);
       assert.equal(rows[0].step, 'StartOrderCheckout');
-      assert.match(rows[0].sub, /line 42/);
+      assert.match(rows[0].sub, new RegExp(`line ${startStepOf(arcadiaNoop.exploration, 'StartOrderCheckout').line}`));
       path.forEach((edgeIndex, k) => {
         const edge = graph.edges[edgeIndex];
         const row = rows[k + 1];
@@ -303,6 +376,7 @@ describe('the state graph panel in a browser', { skip }, () => {
         assert.ok(row.sub.includes(`line ${edge.line}`), row.sub);
         assert.ok(row.sub.startsWith(`${stepOrigin(edge)} · ${edge.to}`), row.sub);
         if (edge.kind === 'timer') assert.ok(row.sub.startsWith(`timer after ${edge.trigger}`), row.sub);
+        assert.equal(row.chosen, edge.chosen ? choiceText(edge.chosen) : null);
         assert.equal(row.outcomes, edge.outcomes?.length ? edge.outcomes.join('; ') : null);
         assert.equal(row.emits, edge.emits.join(', ') || '—');
         assert.equal(row.noop, edge.noop ? `noop${edge.noop.reason ? `: ${edge.noop.reason}` : ''}` : null);
@@ -314,6 +388,7 @@ describe('the state graph panel in a browser', { skip }, () => {
           if (after !== undefined) assert.equal(cell.from, `${before === 'none' ? '—' : before} →`);
         });
       });
+      assert.ok(rows.some((row) => row.chosen), 'this trace chooses an outcome');
       assert.ok(rows.some((row) => row.assumed), 'this trace takes assumed branches');
       assert.ok(rows.some((row) => row.noop), 'this trace takes a noop');
       assert.ok(rows.some((row) => row.cells.some((cell) => cell.changed)));
@@ -432,6 +507,42 @@ describe('the state graph panel in a browser', { skip }, () => {
     }
   });
 
+  test('the simulation tells the steps of a command by the outcome each chooses, and no two cards of a state read the same', async () => {
+    const page = await openPanel(arcadia);
+    try {
+      for (const [name, data] of Object.entries({ arcadia, arcadiaNoop })) {
+        if (data !== arcadia) await page.evaluate(post(bundle(data)));
+        const index = buildIndex(data.graph);
+        // the first state of each kind of choice: the outcomes its steps choose
+        const byChoices = new Map();
+        for (const node of data.graph.nodes) {
+          const choices = enabledSteps(index, node.id).flatMap(({ edge }) => (edge.chosen ? [edge.chosen.outcome] : [])).sort().join('|');
+          if (choices && !byChoices.has(choices)) byChoices.set(choices, node.id);
+        }
+        assert.ok(byChoices.size > 5, `${name} has ${byChoices.size} kinds of choice`);
+        for (const stateId of byChoices.values()) {
+          await page.evaluate(post({ type: 'selectTrace', payload: { stateId } }));
+          await page.waitFor(`document.querySelector('[data-testid=sim-state]').textContent === '${stateId}'`);
+          const cards = await page.evaluate(`[...document.querySelectorAll('.sg-sim-step')].map((card) => ({ chosen: card.querySelector('.sg-step-chosen')?.textContent ?? null, text: card.textContent.replace(/→ s\\d+/, '') }))`);
+          assert.deepEqual(cards.map((card) => card.chosen), enabledSteps(index, stateId).map(({ edge }) => (edge.chosen ? choiceText(edge.chosen) : null)));
+          assert.equal(new Set(cards.map((card) => card.text)).size, cards.length, `${name} ${stateId}: ${JSON.stringify(cards)}`);
+        }
+      }
+      // the three outcomes of authorizePayment, which the same event takes to three states
+      await page.evaluate(post({ type: 'selectTrace', payload: { stateId: 's1' } }));
+      await page.waitFor(`document.querySelector('[data-testid=sim-state]').textContent === 's1'`);
+      assert.deepEqual(
+        await page.evaluate(`[...document.querySelectorAll('.sg-sim-step')].filter((card) => card.textContent.startsWith('authorizePayment')).map((card) => card.querySelector('.sg-step-chosen').textContent)`),
+        ['outcome 1: authorized (PaymentAuthorized)', 'outcome 2: declined (PaymentDeclined)', 'outcome 3: failed (PaymentFailed)'],
+      );
+      await page.evaluate(`document.querySelector('.sg-simulation').scrollIntoView({ block: 'center' })`);
+      await assertClean(page);
+      await shot(page, 'simulation-outcomes');
+    } finally {
+      await browser.closePage(page);
+    }
+  });
+
   test('the state detail shows what the state holds: pending, armed, spent and cancelled timers, continuations, ends and the verdict', async () => {
     const page = await openPanel(arcadia);
     try {
@@ -492,7 +603,7 @@ describe('the state graph panel in a browser', { skip }, () => {
       // the start row opens the start's line
       await click(page, '.sg-row[data-step="0"] .sg-line');
       const [, start] = await sent(page, 'openSourceLine');
-      assert.equal(start.payload.line, 42);
+      assert.equal(start.payload.line, 86);
       // a finding opens its line
       await click(page, '.sg-finding--selected .sg-line');
       const messages = await sent(page, 'openSourceLine');
@@ -679,15 +790,15 @@ describe('the state graph panel in a browser', { skip }, () => {
       const selected = () => page.evaluate(`document.querySelector('.sg-finding--selected')?.textContent ?? null`);
       assert.ok((await selected())?.includes(e6.story.expected), 'the host opens the panel on it');
       assert.deepEqual([(await snapshot(page)).state, (await snapshot(page)).pathLength], ['s0', 0]);
-      assert.match((await snapshot(page)).title, /^E6 at line 56 has no trace/);
+      assert.match((await snapshot(page)).title, /^E6 at line 58 has no trace/);
       // by a click too, after another
       await click(page, '.sg-finding[data-finding="0"] .sg-finding-main');
       await click(page, '.sg-finding[data-check=E6] .sg-finding-main');
       assert.ok((await selected())?.includes(e6.story.expected));
 
       await click(page, '.sg-finding[data-check=E6] .sg-line');
-      assert.deepEqual(await sent(page, 'openSourceLine'), [{ type: 'openSourceLine', payload: { line: 56, check: 'E6', system: 'FulfillmentShipping' } }]);
-      assert.equal(await page.evaluate(`document.querySelector('.sg-finding[data-check=E6] .sg-line').textContent`), 'line 56 of FulfillmentShipping');
+      assert.deepEqual(await sent(page, 'openSourceLine'), [{ type: 'openSourceLine', payload: { line: 58, check: 'E6', system: 'FulfillmentShipping' } }]);
+      assert.equal(await page.evaluate(`document.querySelector('.sg-finding[data-check=E6] .sg-line').textContent`), 'line 58 of FulfillmentShipping');
     } finally {
       await browser.closePage(page);
     }
