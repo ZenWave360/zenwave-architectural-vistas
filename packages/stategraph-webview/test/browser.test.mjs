@@ -218,6 +218,78 @@ describe('the state graph panel in a browser', { skip }, () => {
     }
   });
 
+  /** Arcadia with three more members, each following one of its own, so the tuples stay the same: seven long lines a chip. */
+  const LONG_STATES = { none: 'none', CONFIRMED: 'WAITING_FOR_CARRIER_CONFIRMATION', CANCELLED: 'REJECTED_BY_THE_CUSTOMER_NOTIFICATION_GATEWAY' };
+  const sevenMembers = (() => {
+    const more = { CustomerNotificationPreference: 'Order', WarehouseReplenishmentRequest: 'StockReservation', InternationalCustomsDeclaration: 'Payment' };
+    const members = [...arcadiaNoop.graph.members, ...Object.keys(more).map((name) => ({ ...arcadiaNoop.graph.members[0], name }))];
+    const nodes = arcadiaNoop.graph.nodes.map((node) => ({
+      ...node,
+      members: { ...node.members, ...Object.fromEntries(Object.entries(more).map(([name, of]) => [name, LONG_STATES[node.members[of]] ?? node.members[of]])) },
+    }));
+    return { ...arcadiaNoop, graph: { ...arcadiaNoop.graph, members, nodes } };
+  })();
+
+  for (const [name, data, screenshot] of [['Arcadia', arcadia], ['Arcadia with noop', arcadiaNoop, 'graph-labels'], ['seven members with long names', sevenMembers, 'graph-labels-seven']]) {
+    test(`every state of a tuple can be read in its chip: ${name}`, async () => {
+      const page = await openPanel(data);
+      try {
+        const chips = () => page.evaluate(`[...document.querySelectorAll('.sg-chip')].map((chip) => {
+          const box = chip.getBoundingClientRect();
+          return {
+            states: chip.dataset.states.split('|'),
+            title: chip.title,
+            label: chip.getAttribute('aria-label'),
+            box: [chip.offsetLeft, chip.offsetTop, chip.offsetWidth, chip.offsetHeight],
+            lines: [...chip.querySelectorAll('.sg-chip-line')].map((line) => {
+              const at = line.getBoundingClientRect();
+              return { text: line.textContent, cut: line.scrollWidth > line.clientWidth, inside: at.top >= box.top && at.bottom <= box.bottom && at.right <= box.right };
+            }),
+          };
+        })`);
+        const currentInView = () => page.evaluate(`(() => {
+          const view = document.querySelector('.sg-graph-scroll').getBoundingClientRect();
+          const chip = document.querySelector('.sg-chip[data-current=true]').getBoundingClientRect();
+          return chip.top >= view.top && chip.bottom <= view.bottom && chip.left >= view.left && chip.right <= view.right;
+        })()`);
+        assert.ok(await currentInView(), 'the start is in view');
+        const members = data.graph.members.map((member) => member.name);
+        const seen = await chips();
+        let shortened = 0;
+        for (const { states, title, label, lines } of seen) {
+          assert.equal(lines.length, members.length, 'one member a line');
+          assert.equal(label, title);
+          states.forEach((state, at) => {
+            const { text, cut, inside } = lines[at];
+            assert.ok(!cut && inside, `${text} is cut off`);
+            assert.ok(title.includes(`${members[at]} ${state === 'none' ? '—' : state}`), `${title} does not name ${state}`);
+            const whole = state === 'none' ? '—' : state.replace(/^\[|\]$/g, '').split(', ').join('+');
+            if (whole.length <= 32) assert.equal(text, whole);
+            else {
+              shortened++;
+              const [head, tail] = text.split('…');
+              assert.ok(text.length <= 32 && tail && whole.startsWith(head) && whole.endsWith(tail), `${text} for ${whole}`);
+            }
+          });
+        }
+        assert.equal(shortened > 0, data === sevenMembers, 'only a state over the maximum is shortened');
+        for (const [i, { box: [x, y, w, h] }] of seen.entries()) {
+          assert.ok(w <= 220, `a chip of ${w}px`);
+          for (const { box: [x2, y2, w2, h2] } of seen.slice(i + 1)) assert.ok(x + w <= x2 || x2 + w2 <= x || y + h <= y2 || y2 + h2 <= y, 'two chips overlap');
+        }
+        // moving through the graph moves no chip
+        await click(page, '.sg-chip[data-tuple="9"]');
+        await page.waitFor(`Number(${ROOT}.dataset.pathLength) > 0`);
+        assert.deepEqual((await chips()).map((chip) => chip.box), seen.map((chip) => chip.box));
+        assert.ok(await currentInView(), 'the current tuple is in view');
+        if (screenshot) await shot(page, screenshot);
+        await assertClean(page);
+      } finally {
+        await browser.closePage(page);
+      }
+    });
+  }
+
   test('a finding loads its trace, and stepping through it keeps F, A and E in step', async () => {
     const page = await openPanel(arcadia);
     try {

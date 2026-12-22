@@ -4,11 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
-  abbreviate,
   buildIndex,
   checksRan,
-  CHIP_HEIGHT,
-  CHIP_WIDTH,
+  chipText,
   enabledSteps,
   findFinding,
   findingRef,
@@ -123,6 +121,7 @@ test('a tuple counts the states at rest and the bad ones', () => {
 test('the layers follow the steps from the start and no two chips overlap', () => {
   const index = buildIndex(arcadia);
   const grouped = groupByTuple(index);
+  const { chipWidth, chipHeight } = grouped;
   const startTuple = grouped.tuples[grouped.tupleOf.get('s0')!]!;
   assert.equal(startTuple.layer, 0);
   for (const key of grouped.links.keys()) {
@@ -130,9 +129,9 @@ test('the layers follow the steps from the start and no two chips overlap', () =
     assert.ok(grouped.tuples[to]!.layer <= grouped.tuples[from]!.layer + 1, `${key} skips a layer`);
   }
   for (const [i, a] of grouped.tuples.entries()) {
-    assert.ok(a.x + CHIP_WIDTH <= grouped.width && a.y + CHIP_HEIGHT <= grouped.height);
+    assert.ok(a.x + chipWidth <= grouped.width && a.y + chipHeight <= grouped.height);
     for (const b of grouped.tuples.slice(i + 1)) {
-      const apart = a.x + CHIP_WIDTH <= b.x || b.x + CHIP_WIDTH <= a.x || a.y + CHIP_HEIGHT <= b.y || b.y + CHIP_HEIGHT <= a.y;
+      const apart = a.x + chipWidth <= b.x || b.x + chipWidth <= a.x || a.y + chipHeight <= b.y || b.y + chipHeight <= a.y;
       assert.ok(apart, `${a.states} and ${b.states} overlap`);
     }
   }
@@ -213,11 +212,11 @@ test('a step lights the nodes and edges it crosses, and no step lights none', ()
   assert.equal(stepHighlight(undefined), null);
 });
 
-test('abbreviations of states and the verdict of a node', () => {
-  assert.equal(abbreviate('none'), '—');
-  assert.equal(abbreviate('AUTHORIZATION_REQUESTED'), 'AUTH.REQ');
-  assert.equal(abbreviate('[RESERVED, RELEASED]'), 'RESERVED+RELEASED');
-  assert.equal(abbreviate('CAPTURED'), 'CAPTURED');
+test('the text of a state in a chip and the verdict of a node', () => {
+  assert.equal(chipText('none'), '—');
+  assert.equal(chipText('AUTHORIZATION_REQUESTED'), 'AUTHORIZATION_REQUESTED');
+  assert.equal(chipText('[RESERVED, RELEASED]'), 'RESERVED+RELEASED');
+  assert.equal(chipText('REJECTED_BY_THE_CUSTOMER_NOTIFICATION_GATEWAY'), 'REJECTED_BY_THE_…ICATION_GATEWAY');
   const [moving] = arcadia.nodes;
   assert.equal(verdictOf(moving!), 'moving');
   assert.equal(verdictOf({ ...moving!, atRest: true, verdict: 'bad' }), 'bad');

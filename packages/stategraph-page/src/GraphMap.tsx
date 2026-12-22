@@ -1,4 +1,5 @@
-import { CHIP_HEIGHT, CHIP_WIDTH, abbreviate, showState, tupleVerdict, type GraphIndex, type TupleGraph } from './model';
+import { useLayoutEffect, useRef } from 'react';
+import { chipText, showState, tupleVerdict, type GraphIndex, type TupleGraph } from './model';
 
 export interface GraphMapProps {
   index: GraphIndex;
@@ -15,29 +16,36 @@ export interface GraphMapProps {
 function linkPath(grouped: TupleGraph, from: number, to: number): string {
   const a = grouped.tuples[from]!;
   const b = grouped.tuples[to]!;
+  const { chipWidth, chipHeight } = grouped;
   if (b.x > a.x) {
-    const x1 = a.x + CHIP_WIDTH;
-    const y1 = a.y + CHIP_HEIGHT / 2;
-    const y2 = b.y + CHIP_HEIGHT / 2;
+    const x1 = a.x + chipWidth;
+    const y1 = a.y + chipHeight / 2;
+    const y2 = b.y + chipHeight / 2;
     return `M${x1} ${y1} C${x1 + 14} ${y1} ${b.x - 14} ${y2} ${b.x} ${y2}`;
   }
   // a link that goes back or stays in its layer is drawn under the chips
-  const x1 = a.x + CHIP_WIDTH / 2;
-  const x2 = b.x + CHIP_WIDTH / 2;
-  const drop = CHIP_HEIGHT + 28;
-  return `M${x1} ${a.y + CHIP_HEIGHT} C${x1} ${a.y + drop} ${x2} ${b.y + drop} ${x2} ${b.y + CHIP_HEIGHT}`;
-}
-
-/** Two states a line, so a chip stays small: the abbreviations are in the chip, the whole states in its title. */
-function chipLines(states: readonly string[]): string[] {
-  const short = states.map(abbreviate);
-  const lines: string[] = [];
-  for (let at = 0; at < short.length; at += 2) lines.push(short.slice(at, at + 2).join(' · '));
-  return lines;
+  const x1 = a.x + chipWidth / 2;
+  const x2 = b.x + chipWidth / 2;
+  const drop = chipHeight + 28;
+  return `M${x1} ${a.y + chipHeight} C${x1} ${a.y + drop} ${x2} ${b.y + drop} ${x2} ${b.y + chipHeight}`;
 }
 
 /** F: the graph by member tuple. */
 export function GraphMap({ index, grouped, currentTuple, traceTuples, traceLinks, onPickTuple }: GraphMapProps) {
+  const scroller = useRef<HTMLDivElement>(null);
+  // the current tuple stays in view: F scrolls, and only when it is outside
+  useLayoutEffect(() => {
+    const view = scroller.current;
+    const tuple = grouped.tuples[currentTuple];
+    if (!view || !tuple) return;
+    if (tuple.x < view.scrollLeft || tuple.x + grouped.chipWidth > view.scrollLeft + view.clientWidth) {
+      view.scrollLeft = tuple.x - (view.clientWidth - grouped.chipWidth) / 2;
+    }
+    if (tuple.y < view.scrollTop || tuple.y + grouped.chipHeight > view.scrollTop + view.clientHeight) {
+      view.scrollTop = tuple.y - (view.clientHeight - grouped.chipHeight) / 2;
+    }
+  }, [grouped, currentTuple]);
+
   const links = [...grouped.links.entries()].map(([key, count]) => {
     const [from, to] = key.split('>').map(Number) as [number, number];
     return { key, from, to, count, hot: traceLinks.has(key) };
@@ -46,7 +54,7 @@ export function GraphMap({ index, grouped, currentTuple, traceTuples, traceLinks
   links.sort((a, b) => Number(a.hot) - Number(b.hot) || a.count - b.count);
 
   return (
-    <div className="sg-graph-scroll">
+    <div className="sg-graph-scroll" ref={scroller}>
       <div className="sg-graph" style={{ width: grouped.width, height: grouped.height }}>
         <svg width={grouped.width} height={grouped.height} className="sg-graph-links" aria-hidden="true">
           {links.map((link) => (
@@ -71,7 +79,7 @@ export function GraphMap({ index, grouped, currentTuple, traceTuples, traceLinks
               key={tupleIndex}
               type="button"
               className={classes.join(' ')}
-              style={{ left: tuple.x, top: tuple.y, width: CHIP_WIDTH, height: CHIP_HEIGHT }}
+              style={{ left: tuple.x, top: tuple.y, width: grouped.chipWidth, height: grouped.chipHeight }}
               title={title}
               aria-label={title}
               aria-pressed={tupleIndex === currentTuple}
@@ -82,8 +90,8 @@ export function GraphMap({ index, grouped, currentTuple, traceTuples, traceLinks
               data-verdict={verdict === 'moving' ? undefined : verdict}
               onClick={() => onPickTuple(tupleIndex)}
             >
-              {chipLines(tuple.states).map((line, at) => (
-                <span key={at} className="sg-chip-line">{line}</span>
+              {tuple.states.map((state, at) => (
+                <span key={at} className="sg-chip-line">{chipText(state)}</span>
               ))}
               {tuple.loops > 0 ? <span className="sg-chip-count" title={`${tuple.loops} steps that change no member`}>⟳{tuple.loops}</span> : null}
             </button>

@@ -189,14 +189,24 @@ export interface TupleGraph {
   tupleOf: ReadonlyMap<string, number>;
   /** Edges that change a member, folded by pair of tuples: key `from>to`, value how many. */
   links: ReadonlyMap<string, number>;
+  /** The size of every chip: as wide as the longest state of the graph, up to a maximum, and a line per member. */
+  chipWidth: number;
+  chipHeight: number;
   width: number;
   height: number;
 }
 
-export const CHIP_WIDTH = 126;
-export const CHIP_HEIGHT = 42;
-const COLUMN_WIDTH = 150;
-const ROW_HEIGHT = 56;
+/** The longest text of a chip's line, in characters. */
+const CHIP_MAX_CHARS = 32;
+/** A little over the 0.6em of a monospace font at the 10px of `.sg-chip`. */
+const CHIP_CHAR_WIDTH = 6.2;
+/** The line height of `.sg-chip`. */
+const CHIP_LINE_HEIGHT = 13;
+/** The padding and the widest border of `.sg-chip`, both sides. */
+const CHIP_INSET_X = 16;
+const CHIP_INSET_Y = 12;
+const COLUMN_GAP = 24;
+const ROW_GAP = 14;
 const PADDING = 12;
 
 export function linkKey(from: number, to: number): string {
@@ -233,12 +243,24 @@ export function groupByTuple(index: GraphIndex): TupleGraph {
     if (from === to) tuples[from]!.loops++;
     else links.set(linkKey(from, to), (links.get(linkKey(from, to)) ?? 0) + 1);
   }
-  const { width, height } = layoutTuples(tuples, links, tupleOf.get(index.startId) ?? 0);
-  return { tuples, tupleOf, links, width, height };
+  const { chipWidth, chipHeight } = chipSize(tuples, memberNames.length);
+  const { width, height } = layoutTuples(tuples, links, tupleOf.get(index.startId) ?? 0, chipWidth, chipHeight);
+  return { tuples, tupleOf, links, chipWidth, chipHeight, width, height };
+}
+
+/** One size for every chip of a graph, so the layers line up and moving through the graph moves no chip. */
+function chipSize(tuples: readonly Tuple[], members: number): { chipWidth: number; chipHeight: number } {
+  // no narrower than the count of steps that change no member, on the corner of the chip
+  let chars = 8;
+  for (const tuple of tuples) for (const state of tuple.states) chars = Math.max(chars, chipText(state).length);
+  return {
+    chipWidth: Math.ceil(chars * CHIP_CHAR_WIDTH) + CHIP_INSET_X,
+    chipHeight: Math.max(1, members) * CHIP_LINE_HEIGHT + CHIP_INSET_Y,
+  };
 }
 
 /** Layers by the fewest member-changing steps from the start tuple, ordered in each layer by the mean place of its parents. */
-function layoutTuples(tuples: Tuple[], links: ReadonlyMap<string, number>, startTuple: number): { width: number; height: number } {
+function layoutTuples(tuples: Tuple[], links: ReadonlyMap<string, number>, startTuple: number, chipWidth: number, chipHeight: number): { width: number; height: number } {
   if (tuples.length === 0) return { width: PADDING * 2, height: PADDING * 2 };
   const forward = tuples.map(() => [] as number[]);
   const backward = tuples.map(() => [] as number[]);
@@ -275,20 +297,19 @@ function layoutTuples(tuples: Tuple[], links: ReadonlyMap<string, number>, start
     if (layerIndex > 0) layer.sort((a, b) => parentsMean(a) - parentsMean(b) || a - b);
     layer.forEach((tupleIndex, row) => {
       place[tupleIndex] = row + (rows - layer.length) / 2;
-      tuples[tupleIndex]!.x = PADDING + layerIndex * COLUMN_WIDTH;
-      tuples[tupleIndex]!.y = PADDING + place[tupleIndex]! * ROW_HEIGHT;
+      tuples[tupleIndex]!.x = PADDING + layerIndex * (chipWidth + COLUMN_GAP);
+      tuples[tupleIndex]!.y = PADDING + place[tupleIndex]! * (chipHeight + ROW_GAP);
     });
   });
-  return { width: PADDING * 2 + layers.length * COLUMN_WIDTH - (COLUMN_WIDTH - CHIP_WIDTH), height: PADDING * 2 + rows * ROW_HEIGHT };
+  return { width: PADDING * 2 + layers.length * (chipWidth + COLUMN_GAP) - COLUMN_GAP, height: PADDING * 2 + rows * (chipHeight + ROW_GAP) };
 }
 
-/** A short form of a state for a chip of F: `none` is a dash, `AUTHORIZATION_REQUESTED` is `AUTH.REQ`, a list joins its states. */
-export function abbreviate(state: string): string {
-  if (state === 'none') return '—';
-  if (state.startsWith('[')) return state.slice(1, -1).split(', ').map(abbreviate).join('+');
-  const parts = state.split('_');
-  if (parts.length > 1) return `${parts[0]!.slice(0, 4)}.${parts[1]!.slice(0, 3)}`;
-  return state.length > 9 ? state.slice(0, 8) : state;
+/** A state as a chip of F shows it: `none` is a dash, a list joins its states, and only a text over the maximum loses its middle. */
+export function chipText(state: string): string {
+  const text = state.startsWith('[') ? state.slice(1, -1).split(', ').map(showState).join('+') : showState(state);
+  if (text.length <= CHIP_MAX_CHARS) return text;
+  const tail = Math.floor((CHIP_MAX_CHARS - 1) / 2);
+  return `${text.slice(0, CHIP_MAX_CHARS - 1 - tail)}…${text.slice(-tail)}`;
 }
 
 export function showState(state: string): string {
