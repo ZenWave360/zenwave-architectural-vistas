@@ -184,6 +184,8 @@ OIDC trusted publishing cannot create a package that does not already exist on t
 
 The first version is the one in `package.json`, so a new package has no Changeset until it is on npm: a pending one would bump it before its first publish.
 
+A new Trusted Publisher expires if it has no successful publish within 2 days, and each one counts on its own. Right after you create them, add a patch Changeset, push `develop` (snapshot) and run the Release workflow from `main`.
+
 ### One-time setup
 
 These are repository and npm settings, not per-release steps:
