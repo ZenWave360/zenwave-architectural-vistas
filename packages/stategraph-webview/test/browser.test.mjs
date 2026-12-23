@@ -997,6 +997,22 @@ describe('the state graph panel in a browser', { skip }, () => {
       assert.match(lost.loss, /without the trace you were looking at/);
       assert.match((await send({ type: 'selectTrace', payload: { lost: 'trace', manual: true } })).loss, /your own steps are gone.*start state/);
       assert.deepEqual(await sent(page, 'selectionChanged'), []);
+      // two selections of the host, the second while the first is being drawn: none is taken for the user's
+      const unsaid = await page.evaluate(`(async () => {
+        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        let unsaid = 0;
+        for (let round = 0; round < 40; round++) {
+          window.postMessage({ type: 'selectTrace', payload: ${JSON.stringify({ finding: key, at })} }, '*');
+          const until = performance.now() + (round % 8);
+          await new Promise((resolve) => { const channel = new MessageChannel(); channel.port1.onmessage = () => (performance.now() >= until ? resolve() : channel.port2.postMessage(0)); channel.port2.postMessage(0); });
+          window.postMessage({ type: 'selectTrace', payload: { lost: 'trace' } }, '*');
+          await wait(40);
+          if (!document.querySelector('[data-testid=loss]')) unsaid++;
+        }
+        return unsaid;
+      })()`);
+      assert.equal(unsaid, 0, 'the page did not say that the trace is lost');
+      assert.deepEqual(await sent(page, 'selectionChanged'), []);
       await assertClean(page);
     } finally {
       await browser.closePage(page);

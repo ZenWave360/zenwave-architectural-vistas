@@ -175,9 +175,9 @@ export function StateGraphPage({ playIntervalMs = 900, initialBundle }: StateGra
   const [view, setView] = useState<View>(NO_VIEW);
   /** What the last render took from the user, until they choose something else. */
   const [loss, setLoss] = useState<string | null>(null);
-  /** The view drawn last, and the last one the host asked for, which it is not told about. */
+  /** The view drawn last, and those the host asked for, which it is not told about: it may ask for another before one is drawn. */
   const viewRef = useRef(view);
-  const hostView = useRef(view);
+  const hostViews = useRef(new WeakSet<View>([NO_VIEW]));
   viewRef.current = view;
   const [playing, setPlaying] = useState(false);
   const [showAllStates, setShowAllStates] = useState(false);
@@ -214,7 +214,7 @@ export function StateGraphPage({ playIntervalMs = 900, initialBundle }: StateGra
       loadForHost(shown);
     };
     const loadForHost = (next: View) => {
-      hostView.current = next;
+      hostViews.current.add(next);
       viewRef.current = next;
       load(next);
     };
@@ -235,8 +235,7 @@ export function StateGraphPage({ playIntervalMs = 900, initialBundle }: StateGra
 
   // The host hears what the user chose, never what it asked for itself.
   useEffect(() => {
-    if (view === hostView.current) return;
-    hostView.current = view;
+    if (hostViews.current.has(view)) return;
     setLoss(null);
     postToHost(selectionChangedMessage(reportOf(dataRef.current, view), dataRef.current.renderId));
   }, [view]);
