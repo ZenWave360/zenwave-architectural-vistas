@@ -9,6 +9,7 @@ export { default } from './EventFlowVisualizer';
 export { ServiceMapVisualizer } from './ServiceMapVisualizer';
 export type { ServiceMapVisualizerProps } from './ServiceMapVisualizer';
 export type { DiagramDisplaySettings, LanesMode } from './labelFormatting';
+export type { FlowHighlight } from './highlight';
 export { isLanesMode } from './labelFormatting';
 export { humanizeLabel, humanizeMultilineLabel } from './labelFormatting';
 
@@ -62,6 +63,8 @@ export { PolicyNode } from './components/PolicyNode';
 export type { PolicyNodeData } from './components/PolicyNode';
 export { EndNode } from './components/EndNode';
 export type { EndNodeData } from './components/EndNode';
+export { NoopNode } from './components/NoopNode';
+export type { NoopNodeData } from './components/NoopNode';
 export { OutcomeNode } from './components/OutcomeNode';
 export type { OutcomeNodeData } from './components/OutcomeNode';
 export { ReadModelNode } from './components/ReadModelNode';

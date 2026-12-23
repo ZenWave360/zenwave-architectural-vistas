@@ -4,13 +4,15 @@ import { getEdgeDasharray, getEdgeStroke } from '../edgeStyle';
 
 interface EventFlowEdgeData {
   edgeType?: FlowEdgeType;
+  toNoop?: boolean;
+  emphasis?: 'highlighted';
 }
 
 export function CausationEdge(props: EdgeProps<EventFlowEdgeData>) {
   const [edgePath, labelX, labelY] = getBezierPath(props);
   const edgeType = props.data?.edgeType;
   const stroke = getEdgeStroke(edgeType);
-  const dasharray = getEdgeDasharray(edgeType);
+  const dasharray = getEdgeDasharray(edgeType, props.data?.toNoop);
 
   return (
     <>
@@ -27,7 +29,7 @@ export function CausationEdge(props: EdgeProps<EventFlowEdgeData>) {
       {props.label && (
         <EdgeLabelRenderer>
           <div
-            className="eventflow-edge-label"
+            className={props.data?.emphasis ? `eventflow-edge-label eventflow-edge-label--${props.data.emphasis}` : 'eventflow-edge-label'}
             style={{
               transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
             }}

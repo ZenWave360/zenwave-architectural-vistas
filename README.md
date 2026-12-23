@@ -13,6 +13,7 @@ For the standalone visual ZFL editor harness, see [docs/dev-editor.md](./docs/de
 - `packages/eventflow` — the bounded EventFlow and Service Map visualization package.
 - `packages/eventcatalog-components` — installable Astro components for EventCatalog projects.
 - `packages/eventflow-webview` — `@zenwave360/vistas-eventflow-webview`, the built EventFlow webview page as a package, for IDE hosts such as VS Code.
+- `packages/stategraph-webview` — `@zenwave360/vistas-stategraph-webview`, the state graph panel of the flow explorer (graph by member tuple, timeline, simulation, findings and the EventFlow diagram in one page) as a package for IDE hosts. See its README for the messages.
 - `apps/eventflow-webview` — the standalone Vite/JCEF host for the EventFlow package. It builds the webview page.
 
 Packages are organized by visualization capability rather than by UI framework. A capability may expose framework-independent model, layout, SVG, React, or Astro entry points without forcing unrelated visualizations into the same runtime bundle.

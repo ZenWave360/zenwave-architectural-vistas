@@ -1,0 +1,492 @@
+{
+ "schema": "zfl.eventflow.view@1",
+ "nodes": [
+  {
+   "id": "event:Go",
+   "type": "START",
+   "label": "Go",
+   "system": null,
+   "service": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 5,
+    "column": 5
+   },
+   "endOutcomeLabels": null,
+   "startKind": "system",
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 32,
+    "y": 52.66666666666667
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "command:reserve",
+   "type": "COMMAND",
+   "label": "reserve",
+   "system": "Stock",
+   "service": "StockService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 8,
+    "column": 5
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 552,
+    "y": 52.66666666666667
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "event:Reserved",
+   "type": "EVENT",
+   "label": "Reserved",
+   "system": "Stock",
+   "service": "StockService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 3,
+    "column": 1
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 812,
+    "y": 52.66666666666667
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "command:pay",
+   "type": "COMMAND",
+   "label": "pay",
+   "system": "Pay",
+   "service": "PayService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 12,
+    "column": 5
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 1332,
+    "y": 32
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "event:Paid",
+   "type": "EVENT",
+   "label": "Paid",
+   "system": "Pay",
+   "service": "PayService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 3,
+    "column": 1
+   },
+   "endOutcomeLabels": [
+    "paid"
+   ],
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 1592,
+    "y": 32
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "command:expire",
+   "type": "COMMAND",
+   "label": "expire",
+   "system": "Stock",
+   "service": "StockService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 16,
+    "column": 5
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 1332,
+    "y": 276
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "event:Expired",
+   "type": "EVENT",
+   "label": "Expired",
+   "system": "Stock",
+   "service": "StockService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 3,
+    "column": 1
+   },
+   "endOutcomeLabels": [
+    "expired"
+   ],
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 1592,
+    "y": 276
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "command:getPayment",
+   "type": "COMMAND",
+   "label": "getPayment",
+   "system": "Pay",
+   "service": "PayService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 21,
+    "column": 5
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 32,
+    "y": 420
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "policy:Go:reserve",
+   "type": "POLICY",
+   "label": "when Go do reserve",
+   "system": null,
+   "service": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 8,
+    "column": 5
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 292,
+    "y": 52.66666666666667
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "policy:Reserved:pay",
+   "type": "POLICY",
+   "label": "when Reserved do pay",
+   "system": null,
+   "service": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 12,
+    "column": 5
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 1072,
+    "y": 32
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "policy:Reserved:expire:timer:10 minutes after Reserved",
+   "type": "POLICY",
+   "label": "when Reserved do expire",
+   "system": null,
+   "service": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 16,
+    "column": 5
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": "timer",
+   "timer": "10 minutes after Reserved",
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 1072,
+    "y": 276
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "from[event:Go]to[event:Go]:TRIGGER",
+   "source": "event:Go",
+   "target": "event:Go",
+   "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 5,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[command:reserve]to[event:Reserved]:CAUSATION",
+   "source": "command:reserve",
+   "target": "event:Reserved",
+   "type": "CAUSATION",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 8,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[command:pay]to[event:Paid]:CAUSATION",
+   "source": "command:pay",
+   "target": "event:Paid",
+   "type": "CAUSATION",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 12,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[command:expire]to[event:Expired]:CAUSATION",
+   "source": "command:expire",
+   "target": "event:Expired",
+   "type": "CAUSATION",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 16,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[event:Go]to[policy:Go:reserve]:TRIGGER",
+   "source": "event:Go",
+   "target": "policy:Go:reserve",
+   "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 8,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[policy:Go:reserve]to[command:reserve]:TRIGGER",
+   "source": "policy:Go:reserve",
+   "target": "command:reserve",
+   "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 8,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[event:Reserved]to[policy:Reserved:pay]:TRIGGER",
+   "source": "event:Reserved",
+   "target": "policy:Reserved:pay",
+   "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 12,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[policy:Reserved:pay]to[command:pay]:TRIGGER",
+   "source": "policy:Reserved:pay",
+   "target": "command:pay",
+   "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 12,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[event:Reserved]to[policy:Reserved:expire:timer:10 minutes after Reserved]:TRIGGER",
+   "source": "event:Reserved",
+   "target": "policy:Reserved:expire:timer:10 minutes after Reserved",
+   "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 16,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[policy:Reserved:expire:timer:10 minutes after Reserved]to[command:expire]:TRIGGER",
+   "source": "policy:Reserved:expire:timer:10 minutes after Reserved",
+   "target": "command:expire",
+   "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 16,
+    "column": 5
+   },
+   "condition": null
+  }
+ ],
+ "layout": {
+  "engine": "elk-layered",
+  "direction": "LR",
+  "rankSpacing": 80,
+  "nodeSpacing": 120
+ },
+ "bounds": {
+  "x": 0,
+  "y": 0,
+  "width": 1792,
+  "height": 564
+ },
+ "systemGroups": [
+  {
+   "systemName": "Stock",
+   "bounds": {
+    "x": 512,
+    "y": 12.666666666666671,
+    "width": 1300,
+    "height": 427.3333333333333
+   }
+  },
+  {
+   "systemName": "Pay",
+   "bounds": {
+    "x": -8,
+    "y": -8,
+    "width": 1820,
+    "height": 592
+   }
+  }
+ ],
+ "lanes": null
+}

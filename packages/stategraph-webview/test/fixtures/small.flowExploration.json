@@ -1,0 +1,368 @@
+{
+ "flow": "F",
+ "view": "V",
+ "members": [
+  "Reservation",
+  "Payment"
+ ],
+ "semantics": {},
+ "result": "violations",
+ "notes": [
+  "A command with several possible target states moves every instance of a [] member to the same one."
+ ],
+ "starts": [
+  {
+   "start": "Go",
+   "line": 5,
+   "result": "violations",
+   "checks": "run",
+   "summary": {
+    "states": 5,
+    "transitions": 5,
+    "atRest": 1,
+    "cut": false,
+    "good": 0,
+    "bad": 1
+   },
+   "findings": [
+    {
+     "check": "E2",
+     "message": "more than one end reached: paid and expired",
+     "story": {
+      "what": "the flow reaches paid and expired, two ends",
+      "how": "reserve → pay → timer expire",
+      "expected": "one end only: the ends are exclusive"
+     },
+     "range": {
+      "line": 25
+     },
+     "trace": [
+      {
+       "state": "s0",
+       "kind": "start",
+       "trigger": "Go",
+       "line": 5,
+       "emits": [
+        "Go"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Go"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[event:Go]:TRIGGER"
+       ]
+      },
+      {
+       "state": "s1",
+       "kind": "delivery",
+       "command": "reserve",
+       "trigger": "Go",
+       "line": 8,
+       "emits": [
+        "Reserved"
+       ],
+       "diff": {
+        "Reservation": "none→RESERVED"
+       },
+       "flowNodes": [
+        "event:Go",
+        "policy:Go:reserve",
+        "command:reserve",
+        "event:Reserved"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[policy:Go:reserve]:TRIGGER",
+        "from[policy:Go:reserve]to[command:reserve]:TRIGGER",
+        "from[command:reserve]to[event:Reserved]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s2",
+       "kind": "delivery",
+       "command": "pay",
+       "trigger": "Reserved",
+       "line": 12,
+       "emits": [
+        "Paid"
+       ],
+       "diff": {
+        "Payment": "none→STARTED"
+       },
+       "flowNodes": [
+        "event:Reserved",
+        "policy:Reserved:pay",
+        "command:pay",
+        "event:Paid"
+       ],
+       "flowEdges": [
+        "from[event:Reserved]to[policy:Reserved:pay]:TRIGGER",
+        "from[policy:Reserved:pay]to[command:pay]:TRIGGER",
+        "from[command:pay]to[event:Paid]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s4",
+       "kind": "timer",
+       "timer": "expire",
+       "trigger": "Reserved",
+       "line": 16,
+       "emits": [
+        "Expired"
+       ],
+       "diff": {
+        "Reservation": "RESERVED→RELEASED"
+       },
+       "flowNodes": [
+        "event:Reserved",
+        "policy:Reserved:expire:timer:10 minutes after Reserved",
+        "command:expire",
+        "event:Expired"
+       ],
+       "flowEdges": [
+        "from[event:Reserved]to[policy:Reserved:expire:timer:10 minutes after Reserved]:TRIGGER",
+        "from[policy:Reserved:expire:timer:10 minutes after Reserved]to[command:expire]:TRIGGER",
+        "from[command:expire]to[event:Expired]:CAUSATION"
+       ]
+      }
+     ]
+    },
+    {
+     "check": "E3",
+     "message": "paid reached with Reservation RELEASED; expected [RESERVED]",
+     "story": {
+      "what": "paid is reached while Reservation is RELEASED",
+      "how": "reserve → pay → timer expire",
+      "expected": "Reservation in [RESERVED], as the end of line 24 says"
+     },
+     "subject": "Reservation",
+     "range": {
+      "line": 24
+     },
+     "trace": [
+      {
+       "state": "s0",
+       "kind": "start",
+       "trigger": "Go",
+       "line": 5,
+       "emits": [
+        "Go"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Go"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[event:Go]:TRIGGER"
+       ]
+      },
+      {
+       "state": "s1",
+       "kind": "delivery",
+       "command": "reserve",
+       "trigger": "Go",
+       "line": 8,
+       "emits": [
+        "Reserved"
+       ],
+       "diff": {
+        "Reservation": "none→RESERVED"
+       },
+       "flowNodes": [
+        "event:Go",
+        "policy:Go:reserve",
+        "command:reserve",
+        "event:Reserved"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[policy:Go:reserve]:TRIGGER",
+        "from[policy:Go:reserve]to[command:reserve]:TRIGGER",
+        "from[command:reserve]to[event:Reserved]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s2",
+       "kind": "delivery",
+       "command": "pay",
+       "trigger": "Reserved",
+       "line": 12,
+       "emits": [
+        "Paid"
+       ],
+       "diff": {
+        "Payment": "none→STARTED"
+       },
+       "flowNodes": [
+        "event:Reserved",
+        "policy:Reserved:pay",
+        "command:pay",
+        "event:Paid"
+       ],
+       "flowEdges": [
+        "from[event:Reserved]to[policy:Reserved:pay]:TRIGGER",
+        "from[policy:Reserved:pay]to[command:pay]:TRIGGER",
+        "from[command:pay]to[event:Paid]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s4",
+       "kind": "timer",
+       "timer": "expire",
+       "trigger": "Reserved",
+       "line": 16,
+       "emits": [
+        "Expired"
+       ],
+       "diff": {
+        "Reservation": "RESERVED→RELEASED"
+       },
+       "flowNodes": [
+        "event:Reserved",
+        "policy:Reserved:expire:timer:10 minutes after Reserved",
+        "command:expire",
+        "event:Expired"
+       ],
+       "flowEdges": [
+        "from[event:Reserved]to[policy:Reserved:expire:timer:10 minutes after Reserved]:TRIGGER",
+        "from[policy:Reserved:expire:timer:10 minutes after Reserved]to[command:expire]:TRIGGER",
+        "from[command:expire]to[event:Expired]:CAUSATION"
+       ]
+      }
+     ]
+    }
+   ],
+   "atRest": [
+    {
+     "state": "s4",
+     "members": {
+      "Reservation": "RELEASED",
+      "Payment": "STARTED"
+     },
+     "ends": [
+      "Expired",
+      "Paid"
+     ],
+     "trace": [
+      {
+       "state": "s0",
+       "kind": "start",
+       "trigger": "Go",
+       "line": 5,
+       "emits": [
+        "Go"
+       ],
+       "diff": {},
+       "flowNodes": [
+        "event:Go"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[event:Go]:TRIGGER"
+       ]
+      },
+      {
+       "state": "s1",
+       "kind": "delivery",
+       "command": "reserve",
+       "trigger": "Go",
+       "line": 8,
+       "emits": [
+        "Reserved"
+       ],
+       "diff": {
+        "Reservation": "none→RESERVED"
+       },
+       "flowNodes": [
+        "event:Go",
+        "policy:Go:reserve",
+        "command:reserve",
+        "event:Reserved"
+       ],
+       "flowEdges": [
+        "from[event:Go]to[policy:Go:reserve]:TRIGGER",
+        "from[policy:Go:reserve]to[command:reserve]:TRIGGER",
+        "from[command:reserve]to[event:Reserved]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s2",
+       "kind": "delivery",
+       "command": "pay",
+       "trigger": "Reserved",
+       "line": 12,
+       "emits": [
+        "Paid"
+       ],
+       "diff": {
+        "Payment": "none→STARTED"
+       },
+       "flowNodes": [
+        "event:Reserved",
+        "policy:Reserved:pay",
+        "command:pay",
+        "event:Paid"
+       ],
+       "flowEdges": [
+        "from[event:Reserved]to[policy:Reserved:pay]:TRIGGER",
+        "from[policy:Reserved:pay]to[command:pay]:TRIGGER",
+        "from[command:pay]to[event:Paid]:CAUSATION"
+       ]
+      },
+      {
+       "state": "s4",
+       "kind": "timer",
+       "timer": "expire",
+       "trigger": "Reserved",
+       "line": 16,
+       "emits": [
+        "Expired"
+       ],
+       "diff": {
+        "Reservation": "RESERVED→RELEASED"
+       },
+       "flowNodes": [
+        "event:Reserved",
+        "policy:Reserved:expire:timer:10 minutes after Reserved",
+        "command:expire",
+        "event:Expired"
+       ],
+       "flowEdges": [
+        "from[event:Reserved]to[policy:Reserved:expire:timer:10 minutes after Reserved]:TRIGGER",
+        "from[policy:Reserved:expire:timer:10 minutes after Reserved]to[command:expire]:TRIGGER",
+        "from[command:expire]to[event:Expired]:CAUSATION"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "check": "E6",
+   "message": "Payment state DONE is never reached",
+   "story": {
+    "what": "Payment state DONE is never reached",
+    "how": "no trace of any start reaches it",
+    "expected": "a trace that reaches this state"
+   },
+   "subject": "state:Payment.DONE",
+   "system": "Pay",
+   "range": {
+    "line": 4
+   }
+  },
+  {
+   "check": "E6",
+   "message": "getPayment is never run",
+   "story": {
+    "what": "getPayment is never run",
+    "how": "no trace of any start reaches it",
+    "expected": "a trace that reaches it"
+   },
+   "subject": "do:getPayment",
+   "range": {
+    "line": 21
+   }
+  }
+ ]
+}

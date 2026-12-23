@@ -7,6 +7,8 @@ export declare const EVENTFLOW_WEBVIEW_INBOUND_MESSAGES: readonly [
   'setViewMode',
   'setDisplaySettings',
   'highlightNode',
+  'setHighlight',
+  'setVariantMarks',
   'renderGraph',
   'savePositionsFailed',
 ];
@@ -116,6 +118,31 @@ export interface HighlightNodeMessage {
   payload: { nodeId: string | null };
 }
 
+/**
+ * Host to page: emphasise the given nodes and edges of the flow diagram and dim the rest (FX-R13). The host works out
+ * which ids; the page only draws them. Layout, pan and zoom are kept. The view moves to the highlighted nodes when
+ * they are off screen, keeping its zoom when they fit. Ids that are not in the diagram are ignored, and a highlight
+ * with no id that is in the diagram dims nothing. null clears it. It applies to the flow view with or without lanes,
+ * and the page keeps it until the next setHighlight or until a renderBundle changes the diagram identity (another diagramId). A re-render with the same diagramId keeps it. A host that never sends it sees no change. label is not drawn
+ * on the diagram: the page in webview-toolbar/ shows it in its status bar.
+ */
+export interface SetHighlightMessage {
+  type: 'setHighlight';
+  payload: { highlight: { nodeIds: string[]; edgeIds: string[]; label?: string } | null };
+}
+
+/**
+ * Host to page: mark the failing variants of the dropdown (FV-R8). marks maps a variant id (the id of a variant in
+ * renderBundle.variants) to the messages of its findings. A leaf with an entry ends with ✗, a line with children shows
+ * how many of the variants under it fail, `authorized (14, 3 ✗)`, and the option's tooltip lists the findings. The host decides
+ * what fails; the page only counts. null or {} clears the marks. They stay until the next setVariantMarks and are cleared by a
+ * renderBundle that changes the diagram identity. A host that never sends it sees no change.
+ */
+export interface SetVariantMarksMessage {
+  type: 'setVariantMarks';
+  payload: { marks: Record<string, string[]> | null };
+}
+
 /** Legacy: a flow graph alone. Prefer renderBundle. */
 export interface RenderGraphMessage {
   type: 'renderGraph';
@@ -138,6 +165,8 @@ export type EventFlowWebviewInboundMessage =
   | SetViewModeMessage
   | SetDisplaySettingsMessage
   | HighlightNodeMessage
+  | SetHighlightMessage
+  | SetVariantMarksMessage
   | RenderGraphMessage;
 
 /** Page to host, sent once when the page has loaded. payload was added in protocol version 1. */

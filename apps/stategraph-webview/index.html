@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="zenwave-webview-protocol" content="@@ZENWAVE_WEBVIEW_PROTOCOL@@">
+    <meta name="zenwave-webview-protocol-version" content="@@ZENWAVE_WEBVIEW_PROTOCOL_VERSION@@">
+    <title>State Graph</title>
+    <!--
+      No inline script or style: the host bridge lives in the page package (bootstrap.ts) and the styles in page.css,
+      so a host can apply a content security policy that allows scripts and styles from the page's own location only.
+    -->
+</head>
+<body>
+    <div id="root">
+        <div class="stategraph-loading">Loading state graph...</div>
+    </div>
+    <script type="module" src="./src/main.tsx"></script>
+</body>
+</html>

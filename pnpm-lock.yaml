@@ -83,6 +83,37 @@ importers:
         specifier: ^7.3.0
         version: 7.3.6(@types/node@25.9.5)
 
+  apps/stategraph-webview:
+    dependencies:
+      '@zenwave360/vistas-eventflow':
+        specifier: workspace:*
+        version: link:../../packages/eventflow
+      '@zenwave360/vistas-stategraph-page':
+        specifier: workspace:*
+        version: link:../../packages/stategraph-page
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^18.2.55
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ^18.2.19
+        version: 18.3.7(@types/react@18.3.31)
+      '@vitejs/plugin-react':
+        specifier: ^5.1.2
+        version: 5.2.0(vite@7.3.6(@types/node@25.9.5))
+      typescript:
+        specifier: ^5.3.3
+        version: 5.9.3
+      vite:
+        specifier: ^7.3.0
+        version: 7.3.6(@types/node@25.9.5)
+
   apps/zfl-editor-harness:
     dependencies:
       '@zenwave360/lsp-js':
@@ -197,6 +228,40 @@ importers:
       '@zenwave360/vistas-eventflow-webview-app':
         specifier: workspace:*
         version: link:../../apps/eventflow-webview
+      typescript:
+        specifier: ^5.3.3
+        version: 5.9.3
+
+  packages/stategraph-page:
+    dependencies:
+      '@zenwave360/vistas-eventflow':
+        specifier: workspace:*
+        version: link:../eventflow
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^18.2.55
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ^18.2.19
+        version: 18.3.7(@types/react@18.3.31)
+      typescript:
+        specifier: ^5.3.3
+        version: 5.9.3
+      vite:
+        specifier: ^7.3.0
+        version: 7.3.6(@types/node@25.9.5)
+
+  packages/stategraph-webview:
+    devDependencies:
+      '@zenwave360/vistas-stategraph-webview-app':
+        specifier: workspace:*
+        version: link:../../apps/stategraph-webview
       typescript:
         specifier: ^5.3.3
         version: 5.9.3

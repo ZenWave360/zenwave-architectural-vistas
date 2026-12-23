@@ -1,0 +1,34 @@
+systems { Shop { service ShopService } }
+flow J {
+    rules { small "The order is small" }
+    start Go { orderId String }
+
+    when Go do open {
+        service Shop.ShopService
+        emits A, B
+        async call notify
+    }
+    do notify {
+        service Shop.ShopService
+        emits Notified
+    }
+    when A and B do close {
+        service Shop.ShopService
+        on rules(small) noop("too small")
+        emits Closed
+    }
+    when Notified, Retried do check {
+        service Shop.ShopService
+        @outcome(ok)
+        emits Checked
+        @outcome(failed)
+        emits Failed
+    }
+    when Failed do retry {
+        service Shop.ShopService
+        emits Retried
+    }
+    end {
+        closed: Closed
+    }
+}

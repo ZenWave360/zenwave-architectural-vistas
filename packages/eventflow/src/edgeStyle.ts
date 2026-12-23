@@ -10,8 +10,9 @@ export function getEdgeStroke(edgeType: string | undefined): string {
   return '#64748b';
 }
 
-// A CALL edge is solid (EF-R15); the other edge types keep their dashes.
-export function getEdgeDasharray(edgeType: string | undefined): string | undefined {
+// A CALL edge is solid (EF-R15); the other edge types keep their dashes. An edge into a noop exit is dashed (FX-R18).
+export function getEdgeDasharray(edgeType: string | undefined, toNoop = false): string | undefined {
+  if (toNoop) return '6 4';
   if (edgeType === 'OUTCOME_HANDLER') return '3 6';
   if (edgeType === 'TRIGGER') return '6 4';
   if (edgeType === 'CONDITIONAL') return '10 6';

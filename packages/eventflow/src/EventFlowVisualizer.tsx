@@ -27,10 +27,20 @@ import { StartNode } from './components/StartNode';
 import { EndNode } from './components/EndNode';
 import { ReadModelNode } from './components/ReadModelNode';
 import { LaneBands } from './components/LaneBands';
+import { NoopNode } from './components/NoopNode';
 import { getNodeTypeKey } from './nodeTypeKey';
 import { OutcomeNode } from './components/OutcomeNode';
 import { CausationEdge } from './components/CausationEdge';
 import { DiagramDisplaySettings, humanizeLabel } from './labelFormatting';
+import {
+  highlightKey,
+  markIds,
+  resolveHighlight,
+  unionBounds,
+  viewportToReveal,
+  type FlowHighlight,
+  type Rect,
+} from './highlight';
 import { readPolicyDrawing } from './policyDrawing';
 import {
   computeInitialViewport,
@@ -59,6 +69,12 @@ export interface EventFlowVisualizerProps {
   editable?: boolean;
   displaySettings?: EventFlowDisplaySettings;
   highlightedNodeIds?: string[];
+  /**
+   * Trace highlight (FX-R13). The given nodes and edges are emphasised and everything else is dimmed. Layout, pan and
+   * zoom are kept, except that the view moves to the highlighted nodes when they are off screen. Ids that are not in
+   * the diagram are ignored, and a highlight with none that are is not shown. Null or undefined clears it.
+   */
+  highlight?: FlowHighlight | null;
   onNodeClick?: (nodeId: string, sourceRef?: SourceRef) => void;
   onSelectionChange?: (selectedNodes: string[], selectedEdges: string[]) => void;
   onFlowViewModelChange?: (updatedFlowViewModel: FlowViewModel) => void;
@@ -194,7 +210,8 @@ function toEditableReactFlowNodes(
 
     const renderedDimensions = getRenderedDimensions(node);
 
-    const label = shouldHumanizeLabels ? humanizeLabel(node.label) : node.label;
+    // A noop label carries free text (`noop: <reason>`), so it is never humanized.
+    const label = shouldHumanizeLabels && node.type !== FlowNodeType.NOOP ? humanizeLabel(node.label) : node.label;
     const endOutcomeLabels = getNodeEndOutcome(node)
       ?.filter((outcomeLabel) => outcomeLabel != null && outcomeLabel.trim().length > 0)
       .map((outcomeLabel) => shouldHumanizeLabels ? humanizeLabel(outcomeLabel) : outcomeLabel);
@@ -263,7 +280,8 @@ function buildEdge(
   target: string,
   edgeType: FlowEdgeType,
   label?: string,
-  sourceRef?: SourceRef | null
+  sourceRef?: SourceRef | null,
+  toNoop = false
 ): Edge {
   return {
     id,
@@ -274,6 +292,7 @@ function buildEdge(
     data: {
       edgeType,
       sourceRef: sourceRef ?? undefined,
+      toNoop: toNoop || undefined,
     },
     markerEnd: {
       type: MarkerType.ArrowClosed,
@@ -504,7 +523,7 @@ function toOpeningViewportNodes(
  * React Flow's store reports 500 for a zero width or height, so a hidden pane must not count as framed.
  * The canvas remounts when `diagramId` changes. Adding, removing or reordering nodes does not.
  */
-function OpeningViewport({ nodes }: { nodes: readonly ViewportNode[] }) {
+function OpeningViewport({ nodes, onFramed }: { nodes: readonly ViewportNode[]; onFramed?: () => void }) {
   const { setViewport } = useReactFlow();
   const domNode = useStore((state) => state.domNode);
   const zoomReady = useStore((state) => state.d3Zoom != null && state.d3Selection != null);
@@ -553,10 +572,49 @@ function OpeningViewport({ nodes }: { nodes: readonly ViewportNode[] }) {
 
     setViewport(viewport);
     framed.current = true;
-  }, [nodes, paneSize.height, paneSize.width, setViewport, zoomReady]);
+    onFramed?.();
+  }, [nodes, onFramed, paneSize.height, paneSize.width, setViewport, zoomReady]);
 
   return null;
 }
+
+/** Moves the view to the highlighted nodes when they are not fully on screen. Runs when the highlighted ids change. */
+function HighlightViewport({ bounds, highlightId, ready }: { bounds: Rect | null; highlightId: string; ready: boolean }) {
+  const { getViewport, setViewport } = useReactFlow();
+  const domNode = useStore((state) => state.domNode);
+  const shown = useRef('');
+  const boundsRef = useRef(bounds);
+  boundsRef.current = bounds;
+
+  useEffect(() => {
+    if (!ready || !domNode || shown.current === highlightId) return;
+    shown.current = highlightId;
+    const target = boundsRef.current;
+    if (!target) return;
+    const next = viewportToReveal(
+      target,
+      getViewport(),
+      { width: domNode.clientWidth, height: domNode.clientHeight },
+      FLOW_MIN_ZOOM
+    );
+    if (next) setViewport(next);
+  }, [domNode, getViewport, highlightId, ready, setViewport]);
+
+  return null;
+}
+
+function joinClasses(...classes: Array<string | undefined>): string | undefined {
+  const joined = classes.filter(Boolean).join(' ');
+  return joined.length > 0 ? joined : undefined;
+}
+
+// Only the highlighted elements are copied. The rest are dimmed by the container's eventflow-trace-active class.
+const markNode = (node: EventFlowReactNode): EventFlowReactNode => ({ ...node, className: joinClasses(node.className, 'eventflow-trace-highlighted') });
+const markEdge = (edge: Edge): Edge => ({
+  ...edge,
+  className: joinClasses(edge.className, 'eventflow-trace-edge-highlighted'),
+  data: { ...edge.data, emphasis: 'highlighted' },
+});
 
 function mergeEditableNodesIntoFlowViewModel(
   flowViewModel: FlowViewModel,
@@ -613,10 +671,13 @@ function EventFlowCanvas({
   editable = true,
   displaySettings,
   highlightedNodeIds,
+  highlight,
   onNodeClick,
   onSelectionChange,
   onFlowViewModelChange,
 }: EventFlowVisualizerProps) {
+  const [opened, setOpened] = useState(false);
+  const onFramed = useCallback(() => setOpened(true), []);
   const nodeTypes = useMemo(() => ({
     startNode: StartNode,
     commandNode: CommandNode,
@@ -624,6 +685,7 @@ function EventFlowCanvas({
     policyNode: PolicyNode,
     endNode: EndNode,
     readModelNode: ReadModelNode,
+    noopNode: NoopNode,
     outcomeNode: OutcomeNode,
   }), []);
 
@@ -689,10 +751,11 @@ function EventFlowCanvas({
     return [...confined, ...syntheticOutcomeRouting.nodes];
   }, [laneOfNode, movedLanes, nodes, syntheticOutcomeRouting.nodes]);
 
-  const edges = useMemo<Edge[]>(() => {
+  const edgeList = useMemo<Edge[]>(() => {
     const visibleNodeIds = new Set(renderNodes.map((node) => node.id));
     const danglingEdgeIds: string[] = [];
 
+    const flowNodeTypeById = new Map(flowViewModel.nodes.map((node) => [node.id, node.type]));
     const visibleEdges = flowViewModel.edges.flatMap((edge) => {
       if (syntheticOutcomeRouting.groupedEdgeIds.has(edge.id)) {
         return [];
@@ -711,7 +774,8 @@ function EventFlowCanvas({
         edge.target,
         edge.type,
         outcomeLabel || edge.label || undefined,
-        edge.sourceRef
+        edge.sourceRef,
+        flowNodeTypeById.get(edge.target) === FlowNodeType.NOOP
       )];
     });
 
@@ -724,6 +788,36 @@ function EventFlowCanvas({
 
     return [...visibleEdges, ...syntheticOutcomeRouting.edges];
   }, [flowViewModel.edges, renderNodes, syntheticOutcomeRouting.edges, syntheticOutcomeRouting.groupedEdgeIds]);
+
+  const resolvedHighlight = useMemo(
+    () => resolveHighlight(highlight, renderNodes.map((node) => node.id), edgeList),
+    [highlight, renderNodes, edgeList]
+  );
+  const shownNodes = useMemo(
+    () => (resolvedHighlight ? markIds(renderNodes, resolvedHighlight.nodes, markNode) : renderNodes),
+    [renderNodes, resolvedHighlight]
+  );
+  const edges = useMemo(
+    () => (resolvedHighlight ? markIds(edgeList, resolvedHighlight.edges, markEdge) : edgeList),
+    [edgeList, resolvedHighlight]
+  );
+  // The nodes to bring into view: the highlighted ones, and the ends of highlighted edges.
+  const highlightBounds = useMemo(() => {
+    if (!resolvedHighlight) return null;
+    const wanted = new Set(resolvedHighlight.nodes);
+    for (const edge of edgeList) {
+      if (resolvedHighlight.edges.has(edge.id)) {
+        wanted.add(edge.source);
+        wanted.add(edge.target);
+      }
+    }
+    const rects = renderNodes.flatMap((node): Rect[] => {
+      const dimensions = getNodeDimensions(node, null);
+      return wanted.has(node.id) && dimensions ? [{ ...node.position, ...dimensions }] : [];
+    });
+    return unionBounds(rects);
+  }, [edgeList, renderNodes, resolvedHighlight]);
+  const highlightId = resolvedHighlight ? highlightKey(highlight) : '';
 
   const emitUpdatedFlowViewModel = useCallback((nextNodes: Node<EventFlowNodeData>[]) => {
     if (!onFlowViewModelChange) {
@@ -808,9 +902,9 @@ function EventFlowCanvas({
   }, [onSelectionChange]);
 
   return (
-    <div className={`eventflow-visualizer theme-${theme}`} style={{ width: '100%', height: '100%' }}>
+    <div className={`eventflow-visualizer theme-${theme}${resolvedHighlight ? ' eventflow-trace-active' : ''}`} style={{ width: '100%', height: '100%' }}>
       <ReactFlow
-        nodes={renderNodes}
+        nodes={shownNodes}
         edges={edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
@@ -826,7 +920,8 @@ function EventFlowCanvas({
         elementsSelectable
       >
         {hasLanes && <LaneBands lanes={movedLanes} onMoveLane={editable ? handleMoveLane : undefined} onMoveLaneEnd={handleMoveLaneEnd} />}
-        <OpeningViewport nodes={openingNodes} />
+        <OpeningViewport nodes={openingNodes} onFramed={onFramed} />
+        <HighlightViewport bounds={highlightBounds} highlightId={highlightId} ready={opened} />
         <Background gap={24} color={theme === 'dark' ? '#334155' : '#e2e8f0'} />
         <Controls />
       </ReactFlow>

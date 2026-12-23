@@ -83,3 +83,24 @@ test('a group with several roots draws no connector for the roots', () => {
   const groups = variantOptionGroups([{ outcome: 'x', nodes: [leaf('a', ['A', 'x'], 't'), leaf('b', ['B', 'y'], 't')] }]);
   assert.deepEqual(groups[0].options.map((option) => option.label), [nbsp('A → x'), nbsp('B → y')]);
 });
+
+import { readVariantMarks } from '../src/variantTree.ts';
+
+test('marks end a failing leaf with a cross, count the failing variants of a line and list their findings in its tooltip (FV-R8)', () => {
+  const marks = { 'sequence:completed:1': ['Payment ends CAPTURED'], 'sequence:failed:3': ['bad'] };
+  const groups = variantOptionGroups(tree, marks);
+  assert.deepEqual(groups[0].options.map((option) => option.label.replace(/ /g, ' ')), [
+    'Start → reserved (3, 1 ✗)', '├─ authorized (2, 1 ✗)', '│  ├─ shipped', '│  └─ pickup ✗', '└─ retried',
+  ]);
+  assert.equal(groups[1].options[0].label.replace(/ /g, ' '), 'Start → declined ✗');
+  const line = groups[0].options[0];
+  assert.ok(line.title.includes('✗ Payment ends CAPTURED'), line.title);
+  assert.ok(!groups[0].options[2].title.includes('✗'), 'a passing leaf has the plain title');
+  assert.deepEqual(variantOptionGroups(tree, {}), variantOptionGroups(tree), 'no marks, no change');
+});
+
+test('readVariantMarks keeps only string findings and clears on anything that is not an object', () => {
+  assert.deepEqual(readVariantMarks({ a: ['x', 3, 'y'], b: [], c: 'no' }), { a: ['x', 'y'] });
+  assert.equal(readVariantMarks(null), null);
+  assert.equal(readVariantMarks([1]), null);
+});

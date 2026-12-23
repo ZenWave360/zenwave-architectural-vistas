@@ -1,0 +1,845 @@
+{
+ "schema": "zfl.eventflow.view@1",
+ "nodes": [
+  {
+   "id": "event:Go",
+   "type": "START",
+   "label": "Go",
+   "system": null,
+   "service": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 4,
+    "column": 5
+   },
+   "endOutcomeLabels": null,
+   "startKind": "system",
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 72,
+    "y": 276
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "command:open",
+   "type": "COMMAND",
+   "label": "open",
+   "system": "Shop",
+   "service": "ShopService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 6,
+    "column": 5
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 632,
+    "y": 276
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "event:A",
+   "type": "EVENT",
+   "label": "A",
+   "system": "Shop",
+   "service": "ShopService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 2,
+    "column": 1
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 932,
+    "y": 276
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "event:B",
+   "type": "EVENT",
+   "label": "B",
+   "system": "Shop",
+   "service": "ShopService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 2,
+    "column": 1
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 932,
+    "y": 520
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "command:notify",
+   "type": "COMMAND",
+   "label": "notify",
+   "system": "Shop",
+   "service": "ShopService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 11,
+    "column": 5
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 932,
+    "y": 32
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "event:Notified",
+   "type": "EVENT",
+   "label": "Notified",
+   "system": "Shop",
+   "service": "ShopService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 2,
+    "column": 1
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 1232,
+    "y": 32
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "command:close",
+   "type": "COMMAND",
+   "label": "close",
+   "system": "Shop",
+   "service": "ShopService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 15,
+    "column": 5
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 1532,
+    "y": 317.33333333333337
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "noop:close:1",
+   "type": "NOOP",
+   "label": "noop: too small",
+   "system": "Shop",
+   "service": "ShopService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 15,
+    "column": 5
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": "too small",
+   "lane": null,
+   "position": {
+    "x": 32,
+    "y": 836
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "event:Closed",
+   "type": "EVENT",
+   "label": "Closed",
+   "system": "Shop",
+   "service": "ShopService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 2,
+    "column": 1
+   },
+   "endOutcomeLabels": [
+    "closed"
+   ],
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 1832,
+    "y": 317.33333333333337
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "command:check",
+   "type": "COMMAND",
+   "label": "check",
+   "system": "Shop",
+   "service": "ShopService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 20,
+    "column": 5
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 32,
+    "y": 1153
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "event:Checked",
+   "type": "EVENT",
+   "label": "Checked",
+   "system": "Shop",
+   "service": "ShopService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 2,
+    "column": 1
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 332,
+    "y": 909
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "event:Failed",
+   "type": "EVENT",
+   "label": "Failed",
+   "system": "Shop",
+   "service": "ShopService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 2,
+    "column": 1
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 332,
+    "y": 1153
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "command:retry",
+   "type": "COMMAND",
+   "label": "retry",
+   "system": "Shop",
+   "service": "ShopService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 27,
+    "column": 5
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 932,
+    "y": 764
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "event:Retried",
+   "type": "EVENT",
+   "label": "Retried",
+   "system": "Shop",
+   "service": "ShopService",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 2,
+    "column": 1
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 1232,
+    "y": 764
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "policy:Go:open",
+   "type": "POLICY",
+   "label": "when Go do open",
+   "system": null,
+   "service": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 6,
+    "column": 5
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 332,
+    "y": 276
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "policy:A,B:close",
+   "type": "POLICY",
+   "label": "when A,B do close",
+   "system": null,
+   "service": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 15,
+    "column": 5
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 1232,
+    "y": 296.6666666666667
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "policy:Notified,Retried:check",
+   "type": "POLICY",
+   "label": "when Notified,Retried do check",
+   "system": null,
+   "service": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 20,
+    "column": 5
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 1532,
+    "y": 63
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  },
+  {
+   "id": "policy:Failed:retry",
+   "type": "POLICY",
+   "label": "when Failed do retry",
+   "system": null,
+   "service": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 27,
+    "column": 5
+   },
+   "endOutcomeLabels": null,
+   "startKind": null,
+   "actor": null,
+   "title": null,
+   "policyKind": null,
+   "timer": null,
+   "reason": null,
+   "lane": null,
+   "position": {
+    "x": 632,
+    "y": 764
+   },
+   "dimensions": {
+    "width": 180,
+    "height": 124
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "from[event:Go]to[event:Go]:TRIGGER",
+   "source": "event:Go",
+   "target": "event:Go",
+   "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 4,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[command:open]to[command:notify]:CALL:label[async]",
+   "source": "command:open",
+   "target": "command:notify",
+   "type": "CALL",
+   "label": "async",
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 6,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[command:open]to[event:A]:CAUSATION",
+   "source": "command:open",
+   "target": "event:A",
+   "type": "CAUSATION",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 6,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[command:open]to[event:B]:CAUSATION",
+   "source": "command:open",
+   "target": "event:B",
+   "type": "CAUSATION",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 6,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[command:notify]to[event:Notified]:CAUSATION",
+   "source": "command:notify",
+   "target": "event:Notified",
+   "type": "CAUSATION",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 11,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[command:close]to[noop:close:1]:CONDITIONAL:label[rules(small)]",
+   "source": "command:close",
+   "target": "noop:close:1",
+   "type": "CONDITIONAL",
+   "label": "rules(small)",
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 15,
+    "column": 5
+   },
+   "condition": "rules(small)"
+  },
+  {
+   "id": "from[command:close]to[event:Closed]:CAUSATION",
+   "source": "command:close",
+   "target": "event:Closed",
+   "type": "CAUSATION",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 15,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[command:check]to[event:Checked]:CAUSATION:outcome[ok]",
+   "source": "command:check",
+   "target": "event:Checked",
+   "type": "CAUSATION",
+   "label": null,
+   "outcome": "ok",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 20,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[command:check]to[event:Failed]:CAUSATION:outcome[failed]",
+   "source": "command:check",
+   "target": "event:Failed",
+   "type": "CAUSATION",
+   "label": null,
+   "outcome": "failed",
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 20,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[command:retry]to[event:Retried]:CAUSATION",
+   "source": "command:retry",
+   "target": "event:Retried",
+   "type": "CAUSATION",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 27,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[event:Go]to[policy:Go:open]:TRIGGER",
+   "source": "event:Go",
+   "target": "policy:Go:open",
+   "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 6,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[policy:Go:open]to[command:open]:TRIGGER",
+   "source": "policy:Go:open",
+   "target": "command:open",
+   "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 6,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[event:A]to[policy:A,B:close]:TRIGGER",
+   "source": "event:A",
+   "target": "policy:A,B:close",
+   "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 15,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[event:B]to[policy:A,B:close]:TRIGGER",
+   "source": "event:B",
+   "target": "policy:A,B:close",
+   "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 15,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[policy:A,B:close]to[command:close]:TRIGGER",
+   "source": "policy:A,B:close",
+   "target": "command:close",
+   "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 15,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[event:Notified]to[policy:Notified,Retried:check]:TRIGGER",
+   "source": "event:Notified",
+   "target": "policy:Notified,Retried:check",
+   "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 20,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[event:Retried]to[policy:Notified,Retried:check]:TRIGGER",
+   "source": "event:Retried",
+   "target": "policy:Notified,Retried:check",
+   "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 20,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[policy:Notified,Retried:check]to[command:check]:TRIGGER",
+   "source": "policy:Notified,Retried:check",
+   "target": "command:check",
+   "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 20,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[command:check]to[event:Checked]:CAUSATION",
+   "source": "command:check",
+   "target": "event:Checked",
+   "type": "CAUSATION",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 20,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[command:check]to[event:Failed]:CAUSATION",
+   "source": "command:check",
+   "target": "event:Failed",
+   "type": "CAUSATION",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 20,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[event:Failed]to[policy:Failed:retry]:TRIGGER",
+   "source": "event:Failed",
+   "target": "policy:Failed:retry",
+   "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 27,
+    "column": 5
+   },
+   "condition": null
+  },
+  {
+   "id": "from[policy:Failed:retry]to[command:retry]:TRIGGER",
+   "source": "policy:Failed:retry",
+   "target": "command:retry",
+   "type": "TRIGGER",
+   "label": null,
+   "outcome": null,
+   "sourceRef": {
+    "file": "<zfl>",
+    "line": 27,
+    "column": 5
+   },
+   "condition": null
+  }
+ ],
+ "layout": {
+  "engine": "elk-layered",
+  "direction": "LR",
+  "rankSpacing": 120,
+  "nodeSpacing": 120
+ },
+ "bounds": {
+  "x": 0,
+  "y": 0,
+  "width": 2032,
+  "height": 1297
+ },
+ "systemGroups": [
+  {
+   "systemName": "Shop",
+   "bounds": {
+    "x": -8,
+    "y": -8,
+    "width": 2060,
+    "height": 1325
+   }
+  }
+ ],
+ "lanes": null
+}

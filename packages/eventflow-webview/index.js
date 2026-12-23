@@ -16,6 +16,8 @@ export const EVENTFLOW_WEBVIEW_INBOUND_MESSAGES = Object.freeze([
   'setViewMode',
   'setDisplaySettings',
   'highlightNode',
+  'setHighlight',
+  'setVariantMarks',
   'renderGraph',
   'savePositionsFailed',
 ]);

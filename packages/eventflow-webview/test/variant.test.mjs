@@ -5,7 +5,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { EVENTFLOW_WEBVIEW_PROTOCOL, EVENTFLOW_WEBVIEW_PROTOCOL_VERSION } from '../index.js';
+import { EVENTFLOW_WEBVIEW_INBOUND_MESSAGES, EVENTFLOW_WEBVIEW_PROTOCOL, EVENTFLOW_WEBVIEW_PROTOCOL_VERSION } from '../index.js';
 import { findBrowser, launchBrowser } from './support/browser.mjs';
 import { startServer } from './support/server.mjs';
 
@@ -236,6 +236,43 @@ describe('EventFlow variant dropdown', { skip }, () => {
       await page.evaluate(post(bundle({ flowGraph: flowGraph(variantNodes), variants: treeVariants, variantTree, variant: 'branch:completed:0' })));
       await page.waitFor(hasNode('command:CancelOrder'));
       assert.equal(await page.evaluate(selectedVariant), 'branch:completed:0');
+    } finally {
+      await browser.closePage(page);
+    }
+  });
+
+  test('toolbar page: setVariantMarks ends a failing leaf with a cross and counts the failing variants of a line (FV-R8)', async () => {
+    const leaf = (id, steps, title) => ({ id, steps, title, count: 1, children: [] });
+    const variantTree = [
+      {
+        outcome: 'completed',
+        nodes: [{
+          id: 'branch:completed:0',
+          steps: ['Start', 'reserved'],
+          title: 'from Start → reserved to completed',
+          count: 2,
+          children: [leaf('sequence:completed:0', ['shipped'], 'a'), leaf('sequence:completed:1', ['pickup'], 'b')],
+        }],
+      },
+      { outcome: 'failed', nodes: [leaf('sequence:failed:2', ['Start', 'declined'], 'c')] },
+    ];
+    const variants = [{ id: 'sequence:completed:0', title: 'a' }, { id: 'sequence:completed:1', title: 'b' }, { id: 'sequence:failed:2', title: 'c' }];
+    const options = `[...document.querySelectorAll('.variant-selector option')].slice(1).map((option) => ({ label: option.textContent, title: option.title }))`;
+    const page = await openPage(toolbarServer);
+    try {
+      assert.ok(EVENTFLOW_WEBVIEW_INBOUND_MESSAGES.includes('setVariantMarks'));
+      await page.evaluate(post(bundle({ variants, variantTree })));
+      await page.waitFor(`document.querySelectorAll('.variant-selector optgroup').length === 2`);
+      await page.evaluate(post({ type: 'setVariantMarks', payload: { marks: { 'sequence:completed:1': ['Payment ends CAPTURED, expected VOIDED'], 'sequence:failed:2': ['Order runs in the wrong state'] } } }));
+      await page.waitFor(`[...document.querySelectorAll('.variant-selector option')].some((option) => option.textContent.includes('✗'))`);
+      const shown = await page.evaluate(options);
+      assert.deepEqual(shown.map((option) => option.label.replace(/ /g, ' ')), ['Start → reserved (2, 1 ✗)', '├─ shipped', '└─ pickup ✗', 'Start → declined ✗']);
+      assert.ok(shown[0].title.includes('Payment ends CAPTURED, expected VOIDED'), shown[0].title);
+      assert.ok(shown[2].title.includes('Payment ends CAPTURED, expected VOIDED'), shown[2].title);
+      assert.ok(!shown[1].title.includes('✗'), 'a passing leaf lists no finding');
+      // marks are the host's: another message replaces them and null clears them
+      await page.evaluate(post({ type: 'setVariantMarks', payload: { marks: null } }));
+      await page.waitFor(`![...document.querySelectorAll('.variant-selector option')].some((option) => option.textContent.includes('✗'))`);
     } finally {
       await browser.closePage(page);
     }
