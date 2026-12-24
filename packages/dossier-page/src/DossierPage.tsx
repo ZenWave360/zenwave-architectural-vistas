@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import {
-  addFilesMessage, checkMessage, exportMessage, fullMessage, listenToHost, openLinkMessage, openSourceMessage, orderMessage, postToHost, presetMessage, removeFileMessage,
+  addFilesMessage, checkMessage, compareMessage, exportMessage, fullMessage, listenToHost, openLinkMessage, openSourceMessage, orderMessage, postToHost, presetMessage, removeFileMessage, stopComparingMessage,
 } from './bootstrap.ts';
 import { Diagrams, type DiagramTheme } from './diagrams.ts';
 import { exportHtml } from './exportHtml.ts';
@@ -189,6 +189,7 @@ export function DossierPage() {
   const [view, setView] = useState<'outline' | 'document'>('outline');
   const show = useCallback((id: string) => { setView('document'); select(id); root.current?.focus({ preventScroll: true }); }, [select]);
 
+  const compare = useRef<HTMLButtonElement>(null);
   const whole = useRef<HTMLDivElement>(null);
   useKeptFocus(whole, () => whole.current?.querySelector<HTMLElement>('.dossier-tree [tabindex="0"]'));
 
@@ -209,6 +210,16 @@ export function DossierPage() {
             {!PRESETS.some(({ value }) => value === preset) && <option value={preset}>{preset}</option>}
           </select>
         </label>
+        {(page.canCompare || page.since !== undefined) && (
+          <span className="dossier-compare">
+            {page.canCompare
+              ? <button ref={compare} type="button" className="dossier-button" title={page.since === undefined ? 'See what changed since another version' : `${page.since}. Compare with another version`} onClick={() => postToHost(compareMessage())}>{page.since === undefined ? 'Compare with…' : `Changes since ${page.since}`}</button>
+              : <span title={page.since}>Changes since {page.since}</span>}
+            {page.canCompare && page.since !== undefined && (
+              <button type="button" className="dossier-button" onClick={() => { compare.current?.focus(); postToHost(stopComparingMessage()); }}>Stop comparing</button>
+            )}
+          </span>
+        )}
         <span className="dossier-working" role="status">{working ? 'Updating…' : ''}</span>
         <span className="dossier-exports">
           {progress && (

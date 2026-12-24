@@ -72,11 +72,13 @@ function readSelection(value: Record<string, unknown>): DossierSelection {
 /** The state in a payload, or undefined when it is not one: without a revision it cannot be told from an older one. */
 export function readState(payload: unknown): StatePayload | undefined {
   if (!isRecord(payload) || typeof payload.revision !== 'number' || !Number.isFinite(payload.revision)) return undefined;
-  const { outline, document, selection, sources } = payload;
+  const { outline, document, selection, sources, since } = payload;
   return {
     revision: payload.revision,
     busy: payload.busy === true,
     ...(typeof payload.title === 'string' ? { title: payload.title } : {}),
+    ...(since === null ? { since } : isRecord(since) && typeof since.label === 'string' ? { since: { label: since.label } } : {}),
+    ...(typeof payload.canCompare === 'boolean' ? { canCompare: payload.canCompare } : {}),
     ...(isRecord(selection) ? { selection: readSelection(selection) } : {}),
     ...(isRecord(outline) ? { outline: { parts: list(outline.parts, readNode), problems: list(outline.problems, readProblem) } } : {}),
     ...(isRecord(document) && typeof document.content === 'string' ? { document: { content: document.content, problems: list(document.problems, readProblem) } } : {}),

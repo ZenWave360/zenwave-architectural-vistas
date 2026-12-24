@@ -1,5 +1,5 @@
 import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { ancestors, count, fold, markOf, placeOf, rowsOf, type Mark, type Row } from './tree.ts';
+import { ancestors, count, fold, isOnly, markOf, placeOf, rowsOf, type Mark, type Only, type Row } from './tree.ts';
 import { useKeptFocus } from './focus.ts';
 import type { DossierNode } from './types.ts';
 
@@ -60,13 +60,14 @@ const MARKS: Record<Mark, 'true' | 'false' | 'mixed'> = { on: 'true', off: 'fals
 export function Outline({ parts, selected, useCase, reveal, onSelect, onClearUseCase, onCheck, onFull, onMove }: OutlineProps) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const [filter, setFilter] = useState('');
-  const [onlyNew, setOnlyNew] = useState(false);
+  const [chosen, setOnly] = useState<Only>();
   const [focused, setFocused] = useState<string>();
   const [drag, setDrag] = useState<Drag>();
   const tree = useRef<HTMLDivElement>(null);
   const typed = useRef({ text: '', at: 0 });
-  const newCount = useMemo(() => count(parts, (node) => node.new), [parts]);
-  const filtering = filter.trim() !== '' || (onlyNew && newCount > 0);
+  const counts = useMemo(() => ({ new: count(parts, (node) => isOnly(node, 'new')), changes: count(parts, (node) => isOnly(node, 'changes')) }), [parts]);
+  const only = chosen && counts[chosen] > 0 ? chosen : undefined;
+  const filtering = filter.trim() !== '' || only !== undefined;
 
   // The parts start open, also one that comes later.
   const seenParts = useRef(new Set<string>());
@@ -78,13 +79,13 @@ export function Outline({ parts, selected, useCase, reveal, onSelect, onClearUse
   }, [parts]);
 
   const rows = useMemo(
-    () => rowsOf(parts, { expanded, filter, onlyNew: onlyNew && newCount > 0, useCase: useCase?.id }),
-    [parts, expanded, filter, onlyNew, newCount, useCase?.id],
+    () => rowsOf(parts, { expanded, filter, only, useCase: useCase?.id }),
+    [parts, expanded, filter, only, useCase?.id],
   );
   const matches = filtering ? rows.filter((row) => row.matches).length : 0;
 
   // Another filter may bring thousands of rows: the first ones are there at once, and the rest follow without holding the next letter.
-  const asked = `${onlyNew}${filter}`;
+  const asked = `${only}${filter}`;
   const shown = useDeferredValue(asked) === asked ? rows : rows.slice(0, AT_ONCE);
 
   // One row takes the focus of the tab key. When it goes away the row that took its place does.
@@ -107,7 +108,7 @@ export function Outline({ parts, selected, useCase, reveal, onSelect, onClearUse
     if (!reveal) return;
     const above = ancestors(parts, reveal.id).map((node) => node.id);
     setFilter('');
-    setOnlyNew(false);
+    setOnly(undefined);
     setExpanded((open) => new Set([...open, ...above]));
     setFocused(reveal.id);
     requestAnimationFrame(() => {
@@ -259,8 +260,11 @@ export function Outline({ parts, selected, useCase, reveal, onSelect, onClearUse
             if (event.key === 'ArrowDown' && activeId) { event.preventDefault(); focusRow(activeId); }
           }}
         />
-        {newCount > 0 && (
-          <button type="button" className="dossier-button" aria-pressed={onlyNew} onClick={() => setOnlyNew((value) => !value)}>{newCount} new</button>
+        {counts.new > 0 && (
+          <button type="button" className="dossier-button" aria-pressed={only === 'new'} title="Only what is new in the outline" onClick={() => setOnly(only === 'new' ? undefined : 'new')}>{counts.new} new</button>
+        )}
+        {counts.changes > 0 && (
+          <button type="button" className="dossier-button" aria-pressed={only === 'changes'} title="Only what changed since the version it is compared with" onClick={() => setOnly(only === 'changes' ? undefined : 'changes')}>{counts.changes === 1 ? '1 change' : `${counts.changes} changes`}</button>
         )}
         {filtering && <span className="dossier-muted" role="status">{matches === 1 ? '1 match' : `${matches} matches`}</span>}
       </div>
@@ -324,7 +328,7 @@ function describe({ node, hidden, used }: Pick<OutlineRowProps, 'node' | 'hidden
     node.title,
     kindOf(node.kind).name,
     node.kind === 'MISSING' ? 'not found in the models' : undefined,
-    node.new ? 'new' : undefined,
+    node.new ? 'new in the outline' : undefined,
     node.change && CHANGES[node.change].title.toLowerCase(),
     node.full ? 'full blueprint' : undefined,
     used ? 'used by the selected use case' : undefined,
@@ -375,7 +379,7 @@ const OutlineRow = memo(function OutlineRow({ node, level, position, size, paren
       {kind.badge && <span className="dossier-badge" title={kind.name} aria-hidden="true">{kind.badge}</span>}
       <span className="dossier-title" title={node.kind === 'MISSING' ? `${node.id}: not found in the models` : node.title}><Title text={node.title} query={query} /></span>
       {node.kind === 'MISSING' && <span className="dossier-tag dossier-tag--missing">missing</span>}
-      {node.new && <span className="dossier-tag dossier-tag--new">new</span>}
+      {node.new && <span className="dossier-tag dossier-tag--new" title="New in the outline: nobody has acted on it">new</span>}
       {node.change && <span className={`dossier-tag dossier-tag--since-${node.change.toLowerCase()}`} title={CHANGES[node.change].title}>{CHANGES[node.change].tag}</span>}
       {node.kind === 'PART' && !branch && <span className="dossier-muted">empty</span>}
       <span className="dossier-row-end">

@@ -5,7 +5,7 @@ page has no runtime dependencies. It is built from `packages/dossier-page` (the 
 
 - **Outline**, on the left: one tree with checks in the order of the document. A dash is an element that is in the document without all it has inside. What is
   inside an unchecked element is dimmed: it is not shown, and keeps its check. New elements are marked `new`, and the ones the models no longer have
-  `missing`. With a comparison, `change` of a node marks it as `added` or `changed`. An element of a kind the page does not know has a neutral badge. Choosing a use case marks what it uses. A row is dragged by its handle, among its siblings only. The filter finds elements by name.
+  `missing`. With a comparison the elements that changed since are marked `added` or `changed`, and a button leaves only them. An element of a kind the page does not know has a neutral badge. Choosing a use case marks what it uses. A row is dragged by its handle, among its siblings only. The filter finds elements by name.
 - **Preview**, on the right: the Markdown of the dossier with its diagrams, which are drawn as they come near the screen. Choosing an element goes to it. A new
   version changes only the sections that differ, so the reader stays at the same line.
 - Under 600 px wide, one of the two at a time, with two buttons to choose.
@@ -65,7 +65,7 @@ The page sends on the first channel that exists: `window.__zenwaveHost.postMessa
 
 | Message | Payload |
 | --- | --- |
-| `state` | `{ revision, title, selection, outline, document, sources, busy? }` |
+| `state` | `{ revision, title, selection, outline, document, sources, since?, canCompare?, busy? }` |
 | `error` | `{ message }` |
 
 `selection`, `outline`, `document` and `sources` are the result of `zenwave/dossier` (spec:flows/dossier#dos-r24), passed through unchanged. A field that is left out keeps
@@ -76,6 +76,8 @@ what the page has, so `{ revision, busy: true }` only says that the host is work
   one when there is nothing left to do.
 - `error` shows the message and undoes what the user did since the last state. The message stays while the states that follow have the same `revision` as the last one, so
   sending that state again does not hide it. A greater `revision`, or the next thing the user does, takes it away.
+- `canCompare: true` says that the host can compare with another version: only then the page has the button. `since: { label }` is the version it is compared with, and
+  `since: null` that it is not any more. What changed is in `change` of each node, `NEW` or `CHANGED`, as dsl-docs writes it.
 - Until a state has an `outline` the page says that it is reading the dossier, also after `{ revision, busy: true }`.
 - The exports wait while there is something without an answer, because the document is not yet the one of the checks on the screen.
 
@@ -92,6 +94,8 @@ what the page has, so `{ revision, busy: true }` only says that the host is work
 | `removeFile` | `{ path }` | Takes it out of `selection.files` |
 | `openSource` | `{ path }` | Opens the file of `sources` with that `path` |
 | `openLink` | `{ href }` | Opens an `http`, `https` or `mailto` link of the document, asking as it does for any other link |
+| `compare` | none | Asks the user with which version, and sends a state with `since`. If the user leaves it, nothing |
+| `stopComparing` | none | Sends a state with `since: null` |
 | `export` | `{ format, content }` | Saves `content`: the Markdown as it was received, or one HTML file |
 
 `order` is sent when everything the user did before has its answer, and it is made from that answer with the moves of the user, by `id`. Several moves meanwhile are one

@@ -23,6 +23,9 @@ export interface PageState {
   outlineProblems: DossierProblem[];
   document: { content: string; problems: DossierProblem[]; /** The outline the document was written from: it finds an element in it. */ parts: DossierNode[] } | undefined;
   sources: DossierSource[];
+  /** What it is compared with, as written. */
+  since: string | undefined;
+  canCompare: boolean;
   busy: boolean;
   pending: Pending[];
   error: string | undefined;
@@ -39,6 +42,8 @@ export const INITIAL: PageState = {
   outlineProblems: [],
   document: undefined,
   sources: [],
+  since: undefined,
+  canCompare: false,
   busy: false,
   pending: [],
   error: undefined,
@@ -63,6 +68,8 @@ export function receive(page: PageState, state: StatePayload): PageState {
     outlineProblems: state.outline?.problems ?? page.outlineProblems,
     document: state.document ? { ...state.document, parts } : page.document,
     sources: state.sources ?? page.sources,
+    since: state.since === undefined ? page.since : state.since?.label,
+    canCompare: state.canCompare ?? page.canCompare,
     busy: state.busy,
     pending: state.busy ? page.pending : page.pending.filter((action) => action.type === 'move' && !action.sent),
     error: state.busy || state.revision <= page.errorRevision ? page.error : undefined,

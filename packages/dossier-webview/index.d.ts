@@ -3,7 +3,7 @@ export declare const DOSSIER_WEBVIEW_PROTOCOL_VERSION: 1;
 export declare const DOSSIER_WEBVIEW_DIRECTORY: 'webview';
 export declare const DOSSIER_WEBVIEW_ENTRY: 'webview/index.html';
 export declare const DOSSIER_WEBVIEW_INBOUND_MESSAGES: readonly ['state', 'error'];
-export declare const DOSSIER_WEBVIEW_OUTBOUND_MESSAGES: readonly ['ready', 'check', 'full', 'preset', 'order', 'addFiles', 'removeFile', 'openSource', 'openLink', 'export'];
+export declare const DOSSIER_WEBVIEW_OUTBOUND_MESSAGES: readonly ['ready', 'check', 'full', 'preset', 'order', 'addFiles', 'removeFile', 'openSource', 'openLink', 'compare', 'stopComparing', 'export'];
 
 export type DossierPreset = 'stakeholders' | 'architects';
 
@@ -84,6 +84,10 @@ export interface StateMessage {
     outline?: { parts: DossierNode[]; problems: DossierProblem[] };
     document?: { content: string; problems: DossierProblem[] };
     sources?: DossierSource[];
+    /** The version the outline and the document are compared with. Null: with none any more. */
+    since?: { label: string } | null;
+    /** The host can compare with another version: the page offers it. False until a state says it. */
+    canCompare?: boolean;
     /**
      * The host is still working on something the user did, which this state may not have: the page keeps showing it. Without `busy` the
      * state is the answer to everything the user did, and it wins.
@@ -136,8 +140,14 @@ export interface OpenSourceMessage { type: 'openSource'; payload: { path: string
 /** The user clicked a link of the document that leaves it: `http`, `https` or `mailto`. The document is not trusted: ask as for any other link. */
 export interface OpenLinkMessage { type: 'openLink'; payload: { href: string } }
 
+/** The user wants to see what changed since another version: the host asks which, and answers with a state that has `since`. */
+export interface CompareMessage { type: 'compare' }
+
+/** The user does not want the comparison any more: the host answers with a state with `since: null`. */
+export interface StopComparingMessage { type: 'stopComparing' }
+
 /** The user exports the document: the Markdown as it was received, or one HTML file. The host saves it. */
 export interface ExportMessage { type: 'export'; payload: { format: 'markdown' | 'html'; content: string } }
 
 export type DossierWebviewOutboundMessage = ReadyMessage | CheckMessage | FullMessage | PresetMessage | OrderMessage | AddFilesMessage
-  | RemoveFileMessage | OpenSourceMessage | OpenLinkMessage | ExportMessage;
+  | RemoveFileMessage | OpenSourceMessage | OpenLinkMessage | CompareMessage | StopComparingMessage | ExportMessage;

@@ -179,10 +179,15 @@ export interface Row {
   matches: boolean;
 }
 
+export type Only = 'new' | 'changes';
+
+export const isOnly = (node: DossierNode, only: Only): boolean => (only === 'new' ? node.new : node.change !== undefined);
+
 export interface RowOptions {
   expanded: ReadonlySet<string>;
   filter?: string;
-  onlyNew?: boolean;
+  /** Only what nobody has acted on, or only what is not as in the version it is compared with. */
+  only?: Only;
   useCase?: string;
 }
 
@@ -192,15 +197,15 @@ export function fold(text: string): string {
 }
 
 /** The rows on the screen, in order. With a filter, the matches with what is above them, all open. */
-export function rowsOf(parts: readonly DossierNode[], { expanded, filter = '', onlyNew = false, useCase }: RowOptions): Row[] {
+export function rowsOf(parts: readonly DossierNode[], { expanded, filter = '', only, useCase }: RowOptions): Row[] {
   const query = fold(filter.trim());
-  const filtering = query !== '' || onlyNew;
+  const filtering = query !== '' || only !== undefined;
   const uses = (node: DossierNode): boolean => useCase !== undefined && node.usedBy.includes(useCase);
   const usesInside = (node: DossierNode): boolean => node.children.some((child) => uses(child) || usesInside(child));
   const rows: Row[] = [];
   /** Adds the rows of a node; false when the filter leaves nothing of it. */
   function add(node: DossierNode, level: number, position: number, size: number, parentId: string | undefined, hidden: boolean): boolean {
-    const matches = !filtering || ((!onlyNew || node.new) && fold(node.title).includes(query));
+    const matches = !filtering || ((!only || isOnly(node, only)) && fold(node.title).includes(query));
     const at = rows.length;
     const row: Row = {
       node, level, position, size, parentId, hidden, matches,

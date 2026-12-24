@@ -131,7 +131,7 @@ test('the filter shows the matches with what is above them, without case and acc
   assert.deepEqual(rowsOf(parts, { expanded: new Set(), filter: 'group' }).map((row) => [row.node.id, row.expanded]), [['p', true], ['a', false]]);
   assert.deepEqual(rowsOf(parts, { expanded: new Set(), filter: 'zzz' }), []);
   const changed = fixture('arcadia-changed').outline.parts;
-  const fresh = rowsOf(changed, { expanded: new Set(), onlyNew: true });
+  const fresh = rowsOf(changed, { expanded: new Set(), only: 'new' });
   assert.deepEqual(new Set(fresh.filter((row) => row.matches).map((row) => row.node.id)), new Set(all(changed).filter((one) => one.new).map((one) => one.id)));
 });
 
@@ -144,4 +144,16 @@ test('a use case marks what it uses, and what is closed around it (dos-r16)', ()
   assert.equal(row(`${orders}#commands.OrdersCheckoutService.getOrder`).used, false);
   assert.equal(row(`${orders}#events`).usedInside, true, 'closed, with events of it');
   assert.equal(row(`${orders}#commands`).usedInside, false, 'open: the commands themselves say it');
+});
+
+test('only what changed since a version, with what is above it', () => {
+  const { outline, document } = fixture('shop-since');
+  const changes = Object.fromEntries(all(outline.parts).filter((one) => one.change).map((one) => [one.id, one.change]));
+  assert.equal(changes['shop.zdl#entities.Note'], 'NEW');
+  assert.equal(changes['shop.zdl#aggregates.Order'], 'CHANGED');
+  assert.equal(changes['shop.zfl#BuyAgainFlow'], 'NEW');
+  const rows = rowsOf(outline.parts, { expanded: new Set(), only: 'changes' });
+  assert.deepEqual(new Set(rows.filter((row) => row.matches).map((row) => row.node.id)), new Set(Object.keys(changes)));
+  assert.match(document.content, /## Changes since `v1\.0`/);
+  assert.doesNotMatch(JSON.stringify(toItems(outline.parts, null)), /"change"/);
 });

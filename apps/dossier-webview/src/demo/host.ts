@@ -99,9 +99,10 @@ export class DemoHost {
   private readonly real = new Map<string, Required<StatePayload>>();
   private readonly everything: Required<StatePayload>;
   private changed = false;
+  private comparing = false;
   delay = 150;
 
-  constructor(private readonly send: (message: Message) => void, fixtures: Fixture[], everything: Fixture, private readonly log: (text: string, content?: string, format?: string) => void) {
+  constructor(private readonly send: (message: Message) => void, fixtures: Fixture[], everything: Fixture, private readonly since: Fixture | undefined, private readonly log: (text: string, content?: string, format?: string) => void) {
     for (const fixture of fixtures.map(read)) this.real.set(fixture.selection.preset, fixture);
     this.everything = read(everything);
     const first = this.real.values().next().value!;
@@ -115,6 +116,8 @@ export class DemoHost {
   }
 
   private state(busy: boolean): Message {
+    // Real output too, so the checks and the order are the ones it was made with.
+    if (this.comparing) return { type: 'state', payload: { ...this.since, revision: this.revision, busy, since: { label: 'v1.0' }, canCompare: true } };
     const base = this.shownState;
     const head = base.document.content.slice(0, base.document.content.indexOf('## Contents'));
     return {
@@ -122,6 +125,8 @@ export class DemoHost {
       payload: {
         ...base,
         revision: this.revision,
+        since: null,
+        canCompare: this.since !== undefined,
         busy,
         selection: { ...base.selection, preset: this.preset, files: this.files, items: toItems(this.parts, null) },
         outline: { parts: this.parts, problems: base.outline.problems },
@@ -141,6 +146,11 @@ export class DemoHost {
     const id = String(payload.id ?? '');
     this.log(`${type} ${JSON.stringify(payload).slice(0, 120)}`, type === 'export' ? String(payload.content) : undefined, String(payload.format ?? ''));
     if (type === 'ready') this.send(this.state(false));
+    if (type === 'compare' || type === 'stopComparing') {
+      this.comparing = type === 'compare';
+      return this.answer();
+    }
+    if (this.comparing && type !== 'ready') return this.answer();
     if (type === 'check') {
       this.parts = applyCheck(this.parts, id, payload.checked === true);
       if (find(this.parts, id)?.kind === 'USE_CASE') this.parts = followUseCase(this.parts, id, payload.checked === true);

@@ -60,5 +60,9 @@ export interface StatePayload {
   outline?: { parts: DossierNode[]; problems: DossierProblem[] };
   document?: { content: string; problems: DossierProblem[] };
   sources?: DossierSource[];
+  /** What the dossier is compared with; null is with nothing any more. */
+  since?: { label: string } | null;
+  /** The host can compare it (spec:flows/dossier#dos-r14). */
+  canCompare?: boolean;
   busy: boolean;
 }

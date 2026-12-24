@@ -412,6 +412,41 @@ describe('the dossier page in a browser', { skip }, () => {
     await assertClean(page);
   });
 
+  test('what changed since a version is marked, filtered and stopped, when the host can compare (dos-r14)', async () => {
+    const page = await openPage(shop);
+    const buttons = () => page.evaluate(`[...document.querySelectorAll('.dossier-compare button')].map((one) => one.textContent)`);
+    assert.deepEqual(await buttons(), [], 'the host does not say that it can');
+    await send(page, { revision: 2, canCompare: true });
+    assert.deepEqual(await buttons(), ['Compare with…']);
+    await click(page, `document.querySelector('.dossier-compare button')`);
+    assert.deepEqual(await last(page, 'compare'), { type: 'compare' });
+
+    await send(page, { revision: 3, ...fixture('shop-since'), since: { label: 'v1.0' } });
+    assert.deepEqual(await buttons(), ['Changes since v1.0', 'Stop comparing']);
+    await open(page, 'shop.zdl', 'shop.zdl#entities', 'shop.zdl#aggregates');
+    const label = (id) => page.evaluate(`${row(id)}.getAttribute('aria-label')`);
+    assert.equal(await label('shop.zdl#entities.Note'), 'Note, Entity, new since the version it is compared with');
+    assert.equal(await label('shop.zdl#aggregates.Order'), 'Order, Aggregate, changed since the version it is compared with');
+    assert.equal(await page.evaluate(`${row('shop.zdl#entities.Note')}.querySelector('.dossier-tag').textContent`), 'added');
+    await click(page, `${row('shop.zdl#entities.Note')}.querySelector('.dossier-title')`);
+    assert.equal((await reading(page)).heading, 'Entity Note');
+    await shot(page, 'since');
+
+    await click(page, `[...document.querySelectorAll('.dossier-filter button')].find((one) => /changes$/.test(one.textContent))`);
+    const left = await page.evaluate(`[...document.querySelectorAll('[role=treeitem]')].map((one) => one.dataset.id)`);
+    assert.ok(left.includes('shop.zdl#entities.Note') && !left.includes('shop.zdl#entities.Address'), String(left));
+
+    await page.evaluate(`document.querySelectorAll('.dossier-compare button')[1].focus()`);
+    await press(page, 'Enter');
+    assert.deepEqual(await last(page, 'stopComparing'), { type: 'stopComparing' });
+    await send(page, { revision: 4, ...shop, since: null });
+    assert.deepEqual(await buttons(), ['Compare with…']);
+    assert.equal(await page.evaluate(FOCUS), 'Compare with…');
+    assert.equal(await page.evaluate(`document.querySelectorAll('.dossier-tag').length`), 0);
+    assert.ok(await page.evaluate(`!!${row('shop.zdl#entities.Address')}`), 'nothing is filtered any more');
+    await assertClean(page);
+  });
+
   test('the focus of the keyboard is never lost, nor taken', async () => {
     const page = await openPage(architects);
     await click(page, `${row(PLACE_ORDER)}.querySelector('.dossier-title')`);

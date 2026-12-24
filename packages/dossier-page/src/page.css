@@ -76,6 +76,8 @@ body > [id^='ddossier-diagram-'] { position: absolute; top: 100%; left: 0; width
 .dossier-header { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 12px; border-bottom: 1px solid var(--ds-border); background: var(--ds-panel); }
 .dossier-header h1 { margin: 0; font-size: 15px; font-weight: 600; }
 .dossier-option { display: inline-flex; align-items: center; gap: 6px; }
+.dossier-compare { display: inline-flex; min-width: 0; align-items: center; gap: 6px; }
+.dossier-compare > :first-child { min-width: 0; max-width: 18em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dossier-working { min-width: 5.5em; color: var(--ds-muted); }
 .dossier-exports { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-left: auto; }
 .dossier-exports progress { width: 120px; accent-color: var(--ds-accent); }

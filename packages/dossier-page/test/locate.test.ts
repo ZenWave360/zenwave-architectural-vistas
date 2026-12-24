@@ -8,7 +8,7 @@ import { all, fixture, node } from './fixtures.ts';
 
 const last = (title: string) => title.split(/\.| - /).at(-1)!;
 
-for (const name of ['arcadia-architects', 'arcadia-stakeholders', 'arcadia-everything', 'arcadia-changed', 'shop']) {
+for (const name of ['arcadia-architects', 'arcadia-stakeholders', 'arcadia-everything', 'arcadia-changed', 'shop', 'shop-since']) {
   test(`every element of ${name} that has something in the document is found there`, () => {
     const { outline, document } = fixture(name);
     const { headings } = parseDossier(document.content);
@@ -21,7 +21,7 @@ for (const name of ['arcadia-architects', 'arcadia-stakeholders', 'arcadia-every
       // The APIs are a heading only when there is an operation.
       if (!place && one.id.endsWith('#apis')) continue;
       // Its flows have one path and no rules.
-      if (!place && name === 'shop' && /#(?:alternativePaths|alternativeDiagrams|rules)$/.test(one.id)) continue;
+      if (!place && name.startsWith('shop') && /#(?:alternativePaths|alternativeDiagrams|rules)$/.test(one.id)) continue;
       assert.ok(place, `${one.kind} ${one.id}`);
       const heading = text.get(place.anchor)!;
       if (['COMMAND', 'EVENT', 'AGGREGATE', 'ENTITY', 'BLUEPRINT', 'USE_CASE'].includes(one.kind)) assert.equal(last(heading.replace(/^(?:Aggregate|Entity) /, '')), last(one.title), one.id);

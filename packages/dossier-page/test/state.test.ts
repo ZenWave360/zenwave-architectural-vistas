@@ -144,3 +144,13 @@ test('what is not a state is nothing', () => {
   assert.equal(readError({ message: 'No' }), 'No');
   assert.equal(readError(undefined), 'The dossier could not be read.');
 });
+
+test('the comparison stays until the host says another, or none', () => {
+  const next = (page: PageState, payload: object) => receive(page, readState({ revision: page.revision + 1, ...payload })!);
+  const page = next(receive(INITIAL, state(1, true)), { since: { label: 'v1.0' }, canCompare: true });
+  assert.deepEqual([page.since, page.canCompare], ['v1.0', true]);
+  assert.deepEqual([next(page, {}).since, next(page, {}).canCompare], ['v1.0', true]);
+  assert.equal(next(page, { since: { label: 'v2' } }).since, 'v2');
+  assert.equal(next(page, { since: null }).since, undefined);
+  assert.equal(next(page, { since: 'v3' }).since, 'v1.0', 'not one');
+});
