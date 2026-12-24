@@ -52,6 +52,7 @@ export class Preview {
   show(document: DossierDocument): void {
     const { root } = this.options;
     const kept = this.reading();
+    const focused = this.focused();
     const byHtml = new Map<string, Shown[]>();
     for (const section of this.shown) byHtml.set(section.html, [...(byHtml.get(section.html) ?? []), section]);
     const next = document.sections.map(({ html, key }): Shown => {
@@ -75,6 +76,26 @@ export class Preview {
     const before = this.shown;
     this.shown = next;
     if (kept) this.restore(kept, before);
+    if (focused) this.focusAgain(focused);
+  }
+
+  /** What has the focus of the keyboard: its section, and its place among the ones like it there. */
+  private focused(): { element: HTMLElement; key: string; tag: string; text: string; index: number } | undefined {
+    const element = document.activeElement;
+    if (!(element instanceof HTMLElement) || element === this.options.root) return undefined;
+    const section = this.shown.find((one) => one.element.contains(element));
+    if (!section) return undefined;
+    const tag = element.localName;
+    return { element, key: section.key, tag, text: nameOf(element), index: [...section.element.querySelectorAll(tag)].indexOf(element) };
+  }
+
+  /** A section that changed is another element: the focus goes to the same thing in it, or stays in the document. */
+  private focusAgain({ element, key, tag, text, index }: NonNullable<ReturnType<Preview['focused']>>): void {
+    if (element.isConnected) return;
+    const alike = [...(this.shown.find((section) => section.key === key)?.element.querySelectorAll<HTMLElement>(tag) ?? [])];
+    const again = alike.find((one) => nameOf(one) === text) ?? alike[index] ?? this.options.root;
+    if (/^h\d$/.test(tag) && again !== this.options.root) again.tabIndex = -1;
+    again.focus({ preventScroll: true });
   }
 
   setTheme(theme: DiagramTheme): void {
@@ -89,9 +110,14 @@ export class Preview {
   }
 
   /** Scrolls to an element of the document and marks it for a moment. False when it is not there. */
-  scrollTo({ anchor, item }: Place, { focus = false } = {}): boolean {
-    const heading = this.heading(anchor);
+  scrollTo({ heading: at, item }: Place): boolean {
+    const heading = this.options.root.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6')[at];
     if (!heading) return false;
+    this.arrive(heading, item);
+    return true;
+  }
+
+  private arrive(heading: HTMLElement, item?: Place['item']): void {
     let target: Element = heading;
     if (item) {
       const lines = heading.parentElement!.querySelectorAll(item.kind === 'row' ? ':scope > .dossier-table > table > tbody > tr' : ':scope > ul > li');
@@ -103,15 +129,6 @@ export class Preview {
     for (const marked of root.querySelectorAll('.dossier-arrived')) marked.classList.remove('dossier-arrived');
     target.classList.add('dossier-arrived');
     target.addEventListener('animationend', () => target.classList.remove('dossier-arrived'), { once: true });
-    if (focus) {
-      heading.tabIndex = -1;
-      heading.focus({ preventScroll: true });
-    }
-    return true;
-  }
-
-  private heading(anchor: string): HTMLElement | undefined {
-    return [...this.options.root.querySelectorAll<HTMLElement>('[data-anchor]')].find((heading) => heading.dataset.anchor === anchor);
   }
 
   private readonly onClick = (event: MouseEvent): void => {
@@ -126,7 +143,11 @@ export class Preview {
     } catch {
       // Not an encoded anchor: as it is.
     }
-    this.scrollTo({ anchor }, { focus: true });
+    const heading = [...this.options.root.querySelectorAll<HTMLElement>('[data-anchor]')].find((one) => one.dataset.anchor === anchor);
+    if (!heading) return;
+    this.arrive(heading);
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
   };
 
   private build(html: string, key: string): HTMLElement {
@@ -145,8 +166,7 @@ export class Preview {
     }
     const names = new Map<string, number>();
     for (const block of element.querySelectorAll('details')) {
-      // Without the number of fields: one more does not make it another block.
-      const name = (block.querySelector('summary')?.textContent ?? '').replace(/\s*\(\d+\)$/, '');
+      const name = nameOf(block.querySelector('summary'));
       const times = names.get(name) ?? 0;
       names.set(name, times + 1);
       const fold = `${key}\n${name}\n${times}`;
@@ -213,6 +233,9 @@ export class Preview {
     }
   }
 }
+
+/** Its text without the number of fields: one more does not make it another block. */
+const nameOf = (element: Element | null): string => (element?.textContent ?? '').replace(/\s*\(\d+\)$/, '');
 
 export function diagramName(box: Element): string {
   const heading = box.closest('section')?.querySelector('h1, h2, h3, h4, h5, h6')?.textContent;

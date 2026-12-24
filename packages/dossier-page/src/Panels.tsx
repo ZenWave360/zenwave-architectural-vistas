@@ -1,10 +1,10 @@
-import { KINDS } from './Outline.tsx';
-import { find, markOf, placeOf } from './tree.ts';
+import { kindOf } from './Outline.tsx';
+import { ancestors, find, markOf, placeOf } from './tree.ts';
 import type { DossierNode, DossierProblem, DossierSelection, DossierSource } from './types.ts';
 
-/** The path of the file an element comes from: its id starts with it. */
+/** The path of the file an element comes from: its id starts with it, after `term:` for a word that is an element. */
 export function sourceOf(id: string, sources: readonly DossierSource[]): string | undefined {
-  const path = id.split('#')[0]!;
+  const path = id.replace(/^term:/, '').split('#')[0]!;
   return sources.some((source) => source.path === path) ? path : undefined;
 }
 
@@ -18,21 +18,30 @@ interface SelectedProps {
   onFull(id: string, full: boolean): void;
   onMove(id: string, index: number): void;
   onOpenSource(path: string): void;
+  /** Shows it in the document, where the outline covers it. */
+  onShow(id: string): void;
 }
 
 /** What can be done with the selected element, for the ones who do not use the mouse or do not know the keys. */
-export function Selected({ node, parts, sources, located, onCheck, onFull, onMove, onOpenSource }: SelectedProps) {
+export function Selected({ node, parts, sources, located, onCheck, onFull, onMove, onOpenSource, onShow }: SelectedProps) {
   const place = placeOf(parts, node.id);
   const path = sourceOf(node.id, sources);
   const users = node.usedBy.map((id) => find(parts, id)?.title).filter(Boolean);
   const mark = markOf(node);
+  const first = !place || place.index === 0;
+  const last = !place || place.index === place.size - 1;
+  const covered = ancestors(parts, node.id).some((above) => !above.checked);
   return (
     <section className="dossier-selected" aria-label="Selected element">
-      <p className="dossier-selected-name"><strong>{node.title}</strong> <span className="dossier-muted">{KINDS[node.kind]?.name}</span></p>
+      <p className="dossier-selected-name"><strong>{node.title}</strong> <span className="dossier-muted">{kindOf(node.kind).name}</span></p>
       <p className="dossier-muted">
         {node.kind === 'MISSING' ? 'Not found in the models. It keeps its place, and comes back when it is there again.'
-          : located ? (mark === 'mixed' ? 'In the document, in part.' : 'In the document.')
-            : node.checked ? 'Not in the document now: something above it is not checked, or there is nothing to write.' : 'Not in the document.'}
+          : !node.checked ? 'Not in the document.'
+            : covered ? 'Not in the document now: something above it is not checked.'
+              : located ? (mark === 'mixed' ? 'In the document, in part.' : 'In the document.')
+                : 'Checked, without a place of its own in the document.'}
+        {node.change === 'NEW' && ' New since the version it is compared with.'}
+        {node.change === 'CHANGED' && ' Changed since the version it is compared with.'}
         {users.length > 0 && ` Used by ${users.map((title) => `“${title}”`).join(', ')}.`}
       </p>
       <div className="dossier-selected-actions">
@@ -40,8 +49,9 @@ export function Selected({ node, parts, sources, located, onCheck, onFull, onMov
         {node.kind === 'BLUEPRINT' && (
           <label className="dossier-option"><input type="checkbox" checked={node.full} onChange={(event) => onFull(node.id, event.target.checked)} /> Full blueprint</label>
         )}
-        <button type="button" className="dossier-button" disabled={!place || place.index === 0} onClick={() => onMove(node.id, place!.index - 1)}>Move up</button>
-        <button type="button" className="dossier-button" disabled={!place || place.index === place.size - 1} onClick={() => onMove(node.id, place!.index + 1)}>Move down</button>
+        <button type="button" className="dossier-button" aria-disabled={first} onClick={() => { if (!first) onMove(node.id, place.index - 1); }}>Move up</button>
+        <button type="button" className="dossier-button" aria-disabled={last} onClick={() => { if (!last) onMove(node.id, place.index + 1); }}>Move down</button>
+        {located && <button type="button" className="dossier-button dossier-narrow" onClick={() => onShow(node.id)}>Show in the document</button>}
         {path && <button type="button" className="dossier-button" onClick={() => onOpenSource(path)}>Open file</button>}
       </div>
     </section>
@@ -67,7 +77,7 @@ export function Problems({ problems, parts, sources, onSelect, onOpenSource }: P
       <ul className="dossier-problems">
         {problems.map((problem, index) => {
           const node = problem.item === undefined ? undefined : find(parts, problem.item);
-          const path = problem.source ?? (problem.item === undefined ? undefined : problem.item.split('#')[0]);
+          const path = problem.source ?? (problem.item === undefined ? undefined : sourceOf(problem.item, sources) ?? problem.item);
           const openable = path !== undefined && sources.some((source) => source.path === path);
           const where = node?.title ?? problem.item ?? path;
           const text = <>{where && <strong>{node ? where : fileName(where)}</strong>}{where && ': '}{problem.message}</>;

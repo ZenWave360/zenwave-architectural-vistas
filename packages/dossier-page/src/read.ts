@@ -18,8 +18,10 @@ function list<T>(value: unknown, read: (entry: Record<string, unknown>) => T | u
 
 function readNode(value: Record<string, unknown>): DossierNode | undefined {
   if (typeof value.id !== 'string') return undefined;
+  const { change, ...rest } = value;
   return {
-    ...value,
+    ...rest,
+    ...(change === 'NEW' || change === 'CHANGED' ? { change } : {}),
     id: value.id,
     kind: typeof value.kind === 'string' ? value.kind : 'BLOCK',
     title: typeof value.title === 'string' ? value.title : value.id,

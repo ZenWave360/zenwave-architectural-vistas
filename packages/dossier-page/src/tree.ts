@@ -53,6 +53,11 @@ function checkAll(node: DossierNode): DossierNode {
   return { ...node, checked: node.kind === 'MISSING' ? node.checked : true, children: node.children.map(checkAll) };
 }
 
+/** Whoever acts on an element has seen it, with what is inside. */
+function seen(node: DossierNode): DossierNode {
+  return node.new || node.children.length > 0 ? { ...node, new: false, children: node.children.map(seen) } : node;
+}
+
 function anyLeafChecked(node: DossierNode): boolean {
   return node.children.length === 0 ? node.checked && node.kind !== 'MISSING' && !node.id.endsWith('#apis') : node.children.some(anyLeafChecked);
 }
@@ -62,17 +67,16 @@ export function applyCheck(parts: readonly DossierNode[], id: string, checked: b
   return parts.map((node) => {
     if (node.id === id) {
       const fill = checked && node.children.length > 0 && !node.children.some(anyLeafChecked);
-      // As dsl-docs marks it: an order sent before the answer must not lose that the user chose this one. A use case has no such mark.
-      return { ...(fill ? checkAll(node) : node), checked, new: false, ...(node.kind === 'USE_CASE' ? {} : { byHand: true }) };
+      return { ...seen(fill ? checkAll(node) : node), checked };
     }
     if (!find(node.children, id)) return node;
-    return { ...node, checked: node.checked || checked, children: applyCheck(node.children, id, checked) };
+    return { ...node, checked: node.checked || checked, new: node.new && !checked, children: applyCheck(node.children, id, checked) };
   });
 }
 
 export function applyFull(parts: readonly DossierNode[], id: string, full: boolean): DossierNode[] {
   return parts.map((node) => {
-    if (node.id === id) return { ...(full ? checkAll(node) : node), full };
+    if (node.id === id) return { ...seen(full ? checkAll(node) : node), full };
     if (!find(node.children, id)) return node;
     return { ...node, checked: node.checked || full, children: applyFull(node.children, id, full) };
   });
@@ -100,7 +104,35 @@ export function applyMove(parts: readonly DossierNode[], id: string, index: numb
   return changed ? next : (parts as DossierNode[]);
 }
 
-const KNOWN_NODE_FIELDS = new Set(['id', 'kind', 'title', 'checked', 'new', 'full', 'usedBy', 'children']);
+/** An element that was put beside others, by the ids of its siblings: after `after`, or before `before`. */
+export interface Beside {
+  id: string;
+  /** Undefined when it was put first. */
+  after: string | undefined;
+  /** Undefined when it was put last. */
+  before: string | undefined;
+}
+
+/** Where `id` is, as an element put there. */
+export function besideOf(parts: readonly DossierNode[], id: string): Beside | undefined {
+  const siblings = siblingsOf(parts, id);
+  if (!siblings) return undefined;
+  const at = siblings.findIndex((node) => node.id === id);
+  return { id, after: siblings[at - 1]?.id, before: siblings[at + 1]?.id };
+}
+
+/** Puts an element beside the same ones in a tree that may be another by now. The same array when it is there, or when none of them is. */
+export function moveBeside(parts: readonly DossierNode[], { id, after, before }: Beside): DossierNode[] {
+  const others = (siblingsOf(parts, id) ?? []).filter((node) => node.id !== id).map((node) => node.id);
+  const previous = after === undefined ? -1 : others.indexOf(after);
+  const next = before === undefined ? -1 : others.indexOf(before);
+  if (previous >= 0) return applyMove(parts, id, previous + 1);
+  if (next >= 0) return applyMove(parts, id, next);
+  return after === undefined && before !== undefined ? applyMove(parts, id, 0) : (parts as DossierNode[]);
+}
+
+// `change` is of the outline only. The others go with the element.
+const KNOWN_NODE_FIELDS = new Set(['id', 'kind', 'title', 'checked', 'new', 'full', 'usedBy', 'children', 'change']);
 
 /**
  * The `items` of a selection with this tree's order and checks. An item keeps the fields the page does not know, of the saved item and
@@ -191,6 +223,22 @@ export function rowsOf(parts: readonly DossierNode[], { expanded, filter = '', o
   }
   parts.forEach((part, index) => add(part, 1, index + 1, parts.length, undefined, false));
   return rows;
+}
+
+/** `next` with the nodes of `before` that are equal, so that what is made from them is not made again. */
+export function reuse(before: readonly DossierNode[], next: readonly DossierNode[]): DossierNode[] {
+  if (before.length === 0) return next as DossierNode[];
+  const known = new Map(before.map((node) => [node.id, node]));
+  const result = next.map((node) => {
+    const old = known.get(node.id);
+    if (!old) return node;
+    const children = reuse(old.children, node.children);
+    const same = children === old.children || (children.length === 0 && old.children.length === 0);
+    const { children: _old, ...was } = old;
+    const { children: _new, ...is } = node;
+    return same && JSON.stringify(was) === JSON.stringify(is) ? old : { ...node, children: same ? old.children : children };
+  });
+  return result.length === before.length && result.every((node, index) => node === before[index]) ? (before as DossierNode[]) : result;
 }
 
 export function count(nodes: readonly DossierNode[], test: (node: DossierNode) => boolean): number {

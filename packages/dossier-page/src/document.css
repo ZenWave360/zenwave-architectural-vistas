@@ -27,6 +27,7 @@
 .dossier-document pre { padding: 8px 12px; overflow: auto; border-radius: 3px; background: var(--ds-code); }
 .dossier-document pre code { padding: 0; background: none; }
 
+.dossier-document td code { box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .dossier-document .dossier-table { margin: 0 0 1em; overflow-x: auto; }
 .dossier-document table { width: 100%; border-collapse: collapse; overflow-wrap: break-word; }
 .dossier-document :is(th, td) { padding: 4px 10px; border: 1px solid var(--ds-border); text-align: left; vertical-align: top; }

@@ -1,9 +1,10 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { ancestors, count, fold, markOf, placeOf, rowsOf, type Mark, type Row } from './tree.ts';
+import { useKeptFocus } from './focus.ts';
 import type { DossierNode } from './types.ts';
 
 /** What each kind is called, and the letters of its badge. The parts, the groups and the blocks of a flow have none: they are not elements. */
-export const KINDS: Record<string, { name: string; badge?: string }> = {
+const KINDS = new Map<string, { name: string; badge?: string }>(Object.entries({
   PART: { name: 'Part' },
   GROUP: { name: 'Group' },
   BLOCK: { name: 'Section' },
@@ -12,11 +13,20 @@ export const KINDS: Record<string, { name: string; badge?: string }> = {
   BLUEPRINT: { name: 'Blueprint', badge: 'BP' },
   COMMAND: { name: 'Command', badge: 'C' },
   AGGREGATE: { name: 'Aggregate', badge: 'A' },
+  ENTITY: { name: 'Entity', badge: 'EN' },
   EVENT: { name: 'Event', badge: 'E' },
   RULE: { name: 'Rule', badge: 'R' },
   ADR: { name: 'Architecture decision', badge: 'D' },
   TERM: { name: 'Glossary term', badge: 'T' },
   MISSING: { name: 'Missing element', badge: '?' },
+}));
+
+/** One of a newer version is an element like another: the page says nothing of it that it does not know. */
+export const kindOf = (kind: string) => KINDS.get(kind) ?? { name: 'Element', badge: '•' };
+
+const CHANGES = {
+  NEW: { tag: 'added', title: 'New since the version it is compared with' },
+  CHANGED: { tag: 'changed', title: 'Changed since the version it is compared with' },
 };
 
 export interface OutlineProps {
@@ -41,6 +51,9 @@ interface Drag {
   at: string;
   side: 'before' | 'after';
 }
+
+/** More rows than any screen has. */
+const AT_ONCE = 150;
 
 const MARKS: Record<Mark, 'true' | 'false' | 'mixed'> = { on: 'true', off: 'false', mixed: 'mixed' };
 
@@ -70,18 +83,18 @@ export function Outline({ parts, selected, useCase, reveal, onSelect, onClearUse
   );
   const matches = filtering ? rows.filter((row) => row.matches).length : 0;
 
+  // Another filter may bring thousands of rows: the first ones are there at once, and the rest follow without holding the next letter.
+  const asked = `${onlyNew}${filter}`;
+  const shown = useDeferredValue(asked) === asked ? rows : rows.slice(0, AT_ONCE);
+
   // One row takes the focus of the tab key. When it goes away the row that took its place does.
   const focusedAt = useRef(0);
   const found = rows.findIndex((row) => row.node.id === focused);
   const active = found >= 0 ? found : Math.min(focusedAt.current, rows.length - 1);
   focusedAt.current = Math.max(0, active);
   const activeId = rows[active]?.node.id;
-  const hadFocus = useRef(false);
   const rowElement = useCallback((id: string) => tree.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`), []);
-  useLayoutEffect(() => {
-    if (!hadFocus.current || !activeId || tree.current?.contains(document.activeElement)) return;
-    if (document.activeElement === document.body) rowElement(activeId)?.focus({ preventScroll: true });
-  });
+  useKeptFocus(tree, () => (activeId === undefined ? undefined : rowElement(activeId)));
 
   const focusRow = useCallback((id: string) => {
     setFocused(id);
@@ -154,40 +167,45 @@ export function Outline({ parts, selected, useCase, reveal, onSelect, onClearUse
     event.preventDefault();
   };
 
-  // ---- dragging: a row by its handle, among its siblings only
+  // ---- dragging: a row by its handle, among its siblings only. A new state may come meanwhile, so everything is asked for by id each time
 
-  const dragging = useRef<(() => void) | undefined>(undefined);
-  useEffect(() => () => dragging.current?.(), []);
+  const dragging = useRef<{ aim(): void; stop(): void }>();
+  useEffect(() => () => dragging.current?.stop(), []);
+  useLayoutEffect(() => dragging.current?.aim(), [rows]);
   const startDrag = useCallback((event: ReactPointerEvent, id: string) => {
     if (event.button !== 0) return;
     event.preventDefault();
+    dragging.current?.stop();
     const box = tree.current!;
-    const siblings = [...box.querySelectorAll<HTMLElement>('[role=treeitem]')].filter((element, _index, all) => element.dataset.parent === all.find((row) => row.dataset.id === id)?.dataset.parent);
-    const from = siblings.findIndex((element) => element.dataset.id === id);
-    let target: Drag | undefined;
     let y = event.clientY;
-    const aim = () => {
+    let moved = false;
+    /** Where it would go now. Undefined when it is not there any more. */
+    const target = (): { from: number; drag: Drag } | undefined => {
       const all = [...box.querySelectorAll<HTMLElement>('[role=treeitem]')];
+      const row = all.find((element) => element.dataset.id === id);
+      if (!row) return undefined;
+      const siblings = all.filter((element) => element.dataset.parent === row.dataset.parent);
       // A sibling is as tall as everything open inside it.
-      const blocks = siblings.map((element, index) => {
-        const next = siblings[index + 1];
-        const start = all.indexOf(element);
-        let end = start;
-        while (end + 1 < all.length && all[end + 1] !== next && Number(all[end + 1]!.getAttribute('aria-level')) > Number(element.getAttribute('aria-level'))) end += 1;
+      const blocks = siblings.map((element) => {
+        let end = all.indexOf(element);
+        while (end + 1 < all.length && Number(all[end + 1]!.ariaLevel) > Number(element.ariaLevel)) end += 1;
         return { top: element.getBoundingClientRect().top, bottom: all[end]!.getBoundingClientRect().bottom, last: all[end]!.dataset.id! };
       });
+      const from = siblings.indexOf(row);
       const over = blocks.filter((block) => y > (block.top + block.bottom) / 2).length;
       const index = over > from ? over - 1 : over;
-      target = over === 0
-        ? { id, index, at: siblings[0]!.dataset.id!, side: 'before' }
-        : { id, index, at: blocks[over - 1]!.last, side: 'after' };
-      setDrag(target);
+      return { from, drag: over === 0 ? { id, index, at: siblings[0]!.dataset.id!, side: 'before' } : { id, index, at: blocks[over - 1]!.last, side: 'after' } };
     };
-    const onPointerMove = (moved: PointerEvent) => { y = moved.clientY; aim(); };
+    const aim = () => {
+      const now = target();
+      if (!now) stop();
+      else if (moved) setDrag((last) => (last && last.index === now.drag.index && last.at === now.drag.at && last.side === now.drag.side ? last : now.drag));
+    };
+    const onPointerMove = (event: PointerEvent) => { y = event.clientY; moved = true; aim(); };
     const timer = setInterval(() => {
       const { top, bottom } = box.getBoundingClientRect();
       const by = y < top + 24 ? -12 : y > bottom - 24 ? 12 : 0;
-      if (by === 0) return;
+      if (by === 0 || !moved) return;
       box.scrollTop += by;
       aim();
     }, 40);
@@ -201,9 +219,9 @@ export function Outline({ parts, selected, useCase, reveal, onSelect, onClearUse
       setDrag(undefined);
     };
     const onPointerUp = () => {
-      const drop = target;
+      const drop = moved ? target() : undefined;
       stop();
-      if (drop && drop.index !== from) onMove(id, drop.index);
+      if (drop && drop.drag.index !== drop.from) onMove(id, drop.drag.index);
     };
     const onEscape = (key: globalThis.KeyboardEvent) => {
       if (key.key !== 'Escape') return;
@@ -215,7 +233,7 @@ export function Outline({ parts, selected, useCase, reveal, onSelect, onClearUse
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', stop);
     window.addEventListener('keydown', onEscape, true);
-    dragging.current = stop;
+    dragging.current = { aim, stop };
   }, [onMove]);
 
   const actions = useMemo(() => ({
@@ -255,10 +273,8 @@ export function Outline({ parts, selected, useCase, reveal, onSelect, onClearUse
         role="tree"
         aria-label="Outline of the document"
         onKeyDown={onKeyDown}
-        onFocus={() => { hadFocus.current = true; }}
-        onBlur={(event) => { if (event.relatedTarget) hadFocus.current = false; }}
       >
-        {rows.map((row) => (
+        {shown.map((row) => (
           <OutlineRow
             key={`${row.parentId ?? ''}\n${row.node.id}`}
             node={row.node}
@@ -306,9 +322,10 @@ interface OutlineRowProps extends Omit<Row, 'matches'> {
 function describe({ node, hidden, used }: Pick<OutlineRowProps, 'node' | 'hidden' | 'used'>): string {
   return [
     node.title,
-    KINDS[node.kind]?.name,
+    kindOf(node.kind).name,
     node.kind === 'MISSING' ? 'not found in the models' : undefined,
     node.new ? 'new' : undefined,
+    node.change && CHANGES[node.change].title.toLowerCase(),
     node.full ? 'full blueprint' : undefined,
     used ? 'used by the selected use case' : undefined,
     hidden && node.checked ? 'not shown, because something above it is not checked' : undefined,
@@ -318,7 +335,7 @@ function describe({ node, hidden, used }: Pick<OutlineRowProps, 'node' | 'hidden
 
 const OutlineRow = memo(function OutlineRow({ node, level, position, size, parentId, expanded, hidden, used, usedInside, query, active, selected, movable, dragged, drop, actions }: OutlineRowProps) {
   const mark = markOf(node);
-  const kind = KINDS[node.kind];
+  const kind = kindOf(node.kind);
   const branch = node.children.length > 0;
   return (
     <div
@@ -355,10 +372,11 @@ const OutlineRow = memo(function OutlineRow({ node, level, position, size, paren
         aria-hidden="true"
         onClick={(event) => { event.stopPropagation(); actions.check(node.id, !node.checked); }}
       />
-      {kind?.badge && <span className="dossier-badge" title={kind.name} aria-hidden="true">{kind.badge}</span>}
+      {kind.badge && <span className="dossier-badge" title={kind.name} aria-hidden="true">{kind.badge}</span>}
       <span className="dossier-title" title={node.kind === 'MISSING' ? `${node.id}: not found in the models` : node.title}><Title text={node.title} query={query} /></span>
       {node.kind === 'MISSING' && <span className="dossier-tag dossier-tag--missing">missing</span>}
       {node.new && <span className="dossier-tag dossier-tag--new">new</span>}
+      {node.change && <span className={`dossier-tag dossier-tag--since-${node.change.toLowerCase()}`} title={CHANGES[node.change].title}>{CHANGES[node.change].tag}</span>}
       {node.kind === 'PART' && !branch && <span className="dossier-muted">empty</span>}
       <span className="dossier-row-end">
         {node.kind === 'BLUEPRINT' && (

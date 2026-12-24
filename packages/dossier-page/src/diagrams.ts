@@ -1,6 +1,7 @@
 /*
  * Draws Mermaid diagrams one at a time, so the page answers between two. Mermaid is a file of its own, loaded by the first diagram.
  */
+import { MAX_EDGES, MAX_TEXT, refused, withoutTags } from './diagramSource.ts';
 import { sanitizeSvg } from './sanitize.ts';
 
 export type DiagramTheme = 'light' | 'dark';
@@ -16,14 +17,6 @@ const CACHED = 400;
 
 // What a diagram cannot change of itself: `themeCSS` and the HTML labels could ask for something out of the page. dsl-views sets `themeVariables`.
 const LOCKED = ['secure', 'securityLevel', 'startOnLoad', 'maxTextSize', 'maxEdges', 'suppressErrorRendering', 'dompurifyConfig', 'htmlLabels', 'themeCSS', 'fontFamily', 'altFontFamily'];
-
-/**
- * A tag in a diagram is the text it is, except the line break. Mermaid would sanitise it, but it measures it first, and a picture is asked
- * for then. `<<event>>` is not a tag.
- */
-export function withoutTags(source: string): string {
-  return source.replace(/(?<!<)<(?!br\s*\/?>)(?=\/?[a-z][^<>]*>?)/gi, '#lt;');
-}
 
 let loading: Promise<Mermaid> | undefined;
 
@@ -112,11 +105,15 @@ export class Diagrams {
   }
 
   private async render(mermaid: Mermaid, source: string, theme: DiagramTheme): Promise<SVGSVGElement | Error> {
+    const reason = refused(source);
+    if (reason) return new Error(reason);
     if (this.configured !== theme) {
       mermaid.initialize({
         startOnLoad: false,
         securityLevel: 'strict',
         secure: LOCKED,
+        maxTextSize: MAX_TEXT,
+        maxEdges: MAX_EDGES,
         dompurifyConfig: { FORBID_TAGS: ['img', 'image', 'style', 'link', 'a', 'video', 'audio', 'iframe', 'object', 'svg'], FORBID_ATTR: ['src', 'srcset', 'style', 'href'] },
         suppressErrorRendering: true,
         theme: theme === 'dark' ? 'dark' : 'default',
@@ -133,6 +130,8 @@ export class Diagrams {
     const id = `dossier-diagram-${this.count}`;
     try {
       const svg = sanitizeSvg((await mermaid.render(id, withoutTags(source))).svg);
+      // Some errors are a picture of one, not an exception.
+      if (svg.getAttribute('aria-roledescription') === 'error') return new Error('Mermaid could not draw it');
       // Mermaid writes the natural width as the greatest one. A wide diagram scrolls before its text is too small to read.
       svg.style.minWidth = `${Math.round((parseFloat(svg.style.maxWidth) || 0) * LEGIBLE)}px`;
       return svg;

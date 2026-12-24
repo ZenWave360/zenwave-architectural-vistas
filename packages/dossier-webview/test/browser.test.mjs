@@ -19,6 +19,7 @@ const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.js
 const architects = fixture('arcadia-architects');
 const stakeholders = fixture('arcadia-stakeholders');
 const changed = fixture('arcadia-changed');
+const shop = fixture('shop');
 
 const ORDERS = 'arcadia-editions-modulith-api/orders-checkout-domain-model.zdl';
 const PLACE_ORDER = 'arcadia-editions-architecture/use-cases/place-an-order.md';
@@ -89,7 +90,7 @@ describe('the dossier page in a browser', { skip }, () => {
   async function press(page, key, { alt = false } = {}) {
     const [code, windowsVirtualKeyCode] = KEYS[key] ?? [`Key${key.toUpperCase()}`, key.toUpperCase().charCodeAt(0)];
     const event = { key, code, windowsVirtualKeyCode, modifiers: alt ? 1 : 0 };
-    await page.send('Input.dispatchKeyEvent', { type: 'keyDown', ...event, ...(key.length === 1 && !alt ? { text: key } : {}) });
+    await page.send('Input.dispatchKeyEvent', { type: 'keyDown', ...event, ...(key.length === 1 && !alt ? { text: key } : key === 'Enter' ? { text: '\r' } : {}) });
     await page.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
     await page.evaluate(FRAME);
   }
@@ -208,6 +209,7 @@ describe('the dossier page in a browser', { skip }, () => {
     assert.equal(await focusedId(page), PLACE_ORDER);
     await press(page, ' ');
     assert.deepEqual((await last(page, 'check')).payload, { id: PLACE_ORDER, checked: false });
+    await send(page, { revision: 2, ...withChecks(architects, { [PLACE_ORDER]: false }) });
     await press(page, 'Enter');
     assert.equal(await page.evaluate(`${row(PLACE_ORDER)}.getAttribute('aria-selected')`), 'true');
     await press(page, 'ArrowDown', { alt: true });
@@ -326,6 +328,175 @@ describe('the dossier page in a browser', { skip }, () => {
     await assertClean(page);
   });
 
+  const FOCUS = `(document.activeElement === document.body ? 'BODY' : document.activeElement.dataset.id ?? document.activeElement.textContent)`;
+  const bySelected = (text) => `[...document.querySelectorAll('.dossier-selected button')].find((one) => one.textContent === ${JSON.stringify(text)})`;
+  const choosePreset = (page, value) => page.evaluate(`(() => { const select = document.querySelector('.dossier-header select'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, '${value}'); select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  const checksOf = (items, found = {}) => { for (const item of items) { found[item.id] = item.checked; checksOf(item.items ?? [], found); } return found; };
+
+  test('an order waits for the answer to what was done before, and says the checks of that answer (dos-r25)', async () => {
+    const page = await openPage(architects);
+    await choosePreset(page, 'stakeholders');
+    await page.evaluate(`${row('useCases')}.focus()`);
+    await press(page, 'ArrowDown', { alt: true });
+    assert.equal((await order(page, ''))[1], 'useCases', 'shown at once');
+    await send(page, { revision: 1, busy: true });
+    assert.deepEqual(await sent(page, 'order'), []);
+    await send(page, { revision: 2, ...stakeholders });
+    const [message, ...more] = await sent(page, 'order');
+    assert.deepEqual(more, []);
+    assert.equal(message.payload.ordered, true);
+    assert.deepEqual(message.payload.items.slice(0, 3).map((item) => item.id), ['glossary', 'flows', 'useCases'], 'after the flows, where it was put, in the order of the other preset');
+    assert.deepEqual(checksOf(message.payload.items), checksOf(stakeholders.selection.items));
+
+    await send(page, { revision: 3, ...architects });
+    await page.evaluate(`${row(PLACE_ORDER)}.focus()`);
+    await press(page, ' ');
+    await press(page, 'ArrowDown', { alt: true });
+    assert.equal((await sent(page, 'order')).length, 1);
+    const without = withChecks(architects, { [PLACE_ORDER]: false, [ORDERS]: false });
+    await send(page, { revision: 4, ...without });
+    const { items, ordered } = (await last(page, 'order')).payload;
+    assert.equal(ordered, undefined);
+    assert.deepEqual([checksOf(items)[PLACE_ORDER], checksOf(items)[ORDERS]], [false, false]);
+    assert.equal(items.find((item) => item.id === 'useCases').items[1].id, PLACE_ORDER);
+    await assertClean(page);
+  });
+
+  const withBlueprints = (change) => ({ ...architects, outline: { ...architects.outline, parts: architects.outline.parts.map((part) => (part.id === 'blueprints' ? { ...part, children: change(part.children) } : part)) } });
+
+  test('a state that comes while a row is dragged changes where it is, not what is dropped', async () => {
+    const page = await openPage(architects);
+    const before = await order(page, 'blueprints');
+    const from = await center(page, `${row(before[1])}.querySelector('.dossier-grip')`);
+    await mouse(page, 'mousePressed', from);
+    await mouse(page, 'mouseMoved', { x: from.x, y: from.y + 3 });
+    const fresh = [1, 2].map((number) => ({ id: `new${number}.zdl`, kind: 'BLUEPRINT', title: `New ${number}`, checked: false, new: true }));
+    await send(page, { revision: 2, ...withBlueprints((children) => [...fresh, ...children]) });
+    const target = await center(page, row(before[3]));
+    await mouse(page, 'mouseMoved', { x: from.x, y: target.bottom - 3 });
+    await page.evaluate(FRAME);
+    assert.equal(await page.evaluate(`document.querySelector('[data-drop]').dataset.id`), before[3]);
+    await mouse(page, 'mouseReleased', { x: from.x, y: target.bottom - 3 });
+    await page.evaluate(FRAME);
+    assert.deepEqual(await order(page, 'blueprints'), ['new1.zdl', 'new2.zdl', before[0], before[2], before[3], before[1], before[4], before[5]]);
+    await send(page, { revision: 3, ...architects });
+
+    // The one that is dragged goes away.
+    const again = await center(page, `${row(before[1])}.querySelector('.dossier-grip')`);
+    const orders = (await sent(page, 'order')).length;
+    await mouse(page, 'mousePressed', again);
+    await mouse(page, 'mouseMoved', { x: again.x, y: again.y + 30 });
+    await send(page, { revision: 4, ...withBlueprints((children) => children.filter((one) => one.id !== before[1])) });
+    assert.equal(await page.evaluate(`document.querySelector('[data-drop], [data-dragged]')`), null);
+    await mouse(page, 'mouseMoved', { x: again.x, y: again.y + 80 });
+    await mouse(page, 'mouseReleased', { x: again.x, y: again.y + 80 });
+    assert.equal((await sent(page, 'order')).length, orders);
+    await assertClean(page);
+  });
+
+  test('an entity is an element, and one of a newer version says nothing false', async () => {
+    const later = { id: 'shop.zdl#queries', kind: 'GROUP', title: 'Queries', checked: true, children: [{ id: 'shop.zdl#queries.S.byName', kind: 'QUERY', title: 'S.byName', checked: true }] };
+    const parts = shop.outline.parts.map((part) => (part.id === 'blueprints' ? { ...part, children: part.children.map((one) => ({ ...one, children: [...one.children, later] })) } : part));
+    const page = await openPage({ ...shop, outline: { ...shop.outline, parts } });
+    await open(page, 'shop.zdl', 'shop.zdl#entities', 'shop.zdl#queries');
+    const badge = (id) => page.evaluate(`${row(id)}.querySelector('.dossier-badge')?.textContent`);
+    assert.equal(await badge('shop.zdl#entities.Address'), 'EN');
+    assert.equal(await page.evaluate(`${row('shop.zdl#entities.Address')}.getAttribute('aria-label')`), 'Address, Entity');
+    await click(page, `${row('shop.zdl#entities.Note')}.querySelector('.dossier-title')`);
+    assert.equal((await reading(page)).heading, 'Entity Note');
+    assert.match(await page.evaluate(`document.querySelector('.dossier-selected').textContent`), /Note Entity.*In the document\./);
+    assert.equal(await badge('shop.zdl#queries.S.byName'), '•');
+    assert.equal(await page.evaluate(`${row('shop.zdl#queries.S.byName')}.getAttribute('aria-label')`), 'S.byName, Element');
+    await click(page, `${row('shop.zdl#queries.S.byName')}.querySelector('.dossier-title')`);
+    assert.match(await page.evaluate(`document.querySelector('.dossier-selected').textContent`), /Checked, without a place of its own in the document\./);
+    await assertClean(page);
+  });
+
+  test('the focus of the keyboard is never lost, nor taken', async () => {
+    const page = await openPage(architects);
+    await click(page, `${row(PLACE_ORDER)}.querySelector('.dossier-title')`);
+    await page.evaluate(`${bySelected('Move down')}.focus()`);
+    await press(page, 'Enter');
+    assert.equal(await page.evaluate(FOCUS), 'Move down', 'at the end');
+    assert.equal(await page.evaluate(`${bySelected('Move down')}.getAttribute('aria-disabled')`), 'true');
+    await send(page, { revision: 2, ...architects });
+
+    await page.evaluate(`document.querySelectorAll('.dossier-exports button')[1].focus()`);
+    await press(page, 'Enter');
+    assert.equal(await page.evaluate(FOCUS), 'Cancel');
+    await press(page, 'Enter');
+    await page.waitFor(`document.querySelector('.dossier-said').textContent === 'Export cancelled.'`);
+    assert.equal(await page.evaluate(FOCUS), 'Export HTML');
+
+    const summary = `[...document.querySelectorAll('.dossier-preview summary')][2]`;
+    await page.evaluate(`${summary}.focus()`);
+    const name = await page.evaluate(`${summary}.textContent`);
+    await send(page, { ...architects, revision: 3, document: { ...architects.document, content: architects.document.content.replace(`<summary>${name}</summary>`, `<summary>${name.replace(/\d+/, '99')}</summary>`) } });
+    assert.equal(await page.evaluate(FOCUS), name.replace(/\d+/, '99'));
+
+    // The row, or the element of the buttons, goes away.
+    await page.evaluate(`${row(ORDERS)}.focus()`);
+    await send(page, { revision: 4, ...withBlueprints((children) => children.filter((one) => one.id !== ORDERS)) });
+    assert.match(await page.evaluate(FOCUS), /catalog-inventory/);
+    await send(page, { revision: 5, ...architects });
+    await click(page, `${row(ORDERS)}.querySelector('.dossier-title')`);
+    await page.evaluate(`${bySelected('Leave out')}.focus()`);
+    await send(page, { revision: 6, ...withBlueprints((children) => children.filter((one) => one.id !== ORDERS)) });
+    assert.notEqual(await page.evaluate(FOCUS), 'BODY');
+
+    await click(page, `document.querySelector('.dossier-header h1')`);
+    assert.equal(await page.evaluate(FOCUS), 'BODY');
+    await send(page, { revision: 7, ...architects });
+    assert.equal(await page.evaluate(FOCUS), 'BODY', 'the user left the outline');
+    await assertClean(page);
+  });
+
+  test('nothing is exported while the document is not the one of the checks, and an error stays to be read', async () => {
+    const page = await openPage();
+    await send(page, { revision: 0, busy: true });
+    assert.match(await page.evaluate('document.body.textContent'), /Reading the dossier/);
+    await send(page, { revision: 1, ...stakeholders });
+    await page.waitFor(`document.querySelectorAll('[role=treeitem]').length > 0`);
+    await click(page, `${row('glossary')}.querySelector('.dossier-check')`);
+    for (const index of [0, 1]) {
+      assert.equal(await page.evaluate(`document.querySelectorAll('.dossier-exports button')[${index}].getAttribute('aria-disabled')`), 'true');
+      await click(page, `document.querySelectorAll('.dossier-exports button')[${index}]`);
+    }
+    await pause(100);
+    assert.deepEqual(await sent(page, 'export'), []);
+    await send(page, { message: 'The models cannot be read' }, 'error');
+    await send(page, { revision: 1, ...stakeholders });
+    assert.match(await page.evaluate(`document.querySelector('[role=alert]').textContent`), /cannot be read/);
+    await send(page, { revision: 2, ...stakeholders });
+    assert.equal(await page.evaluate(`document.querySelector('[role=alert]')`), null);
+    await click(page, `document.querySelector('.dossier-exports button')`);
+    assert.equal((await sent(page, 'export')).length, 1);
+    await assertClean(page);
+  });
+
+  test('a narrow page shows the outline or the document, with everything in reach', async () => {
+    for (const [width, height] of [[320, 640], [480, 480]]) {
+      const page = await openPage(changed, { width, height });
+      const visible = (selector) => page.evaluate(`document.querySelector('${selector}').checkVisibility({ visibilityProperty: true })`);
+      assert.deepEqual([await visible('.dossier-tree'), await visible('.dossier-preview')], [true, false]);
+      assert.ok(await page.evaluate(`document.querySelector('.dossier-tree').clientHeight`) >= 6 * 24, 'some rows');
+      await click(page, `[...document.querySelectorAll('.dossier-panel summary')].at(-1)`);
+      await click(page, `[...document.querySelectorAll('button')].find((one) => one.textContent === 'Add files…')`);
+      assert.equal((await sent(page, 'addFiles')).length, 1);
+      await click(page, `${row(PLACE_ORDER)}.querySelector('.dossier-title')`);
+      await click(page, bySelected('Show in the document'));
+      assert.deepEqual([await visible('.dossier-tree'), await visible('.dossier-preview')], [false, true]);
+      assert.equal((await reading(page)).heading, 'Place an order');
+      assert.equal(await page.evaluate(`document.documentElement.scrollWidth <= innerWidth && document.querySelector('.dossier-page').scrollWidth <= innerWidth`), true);
+      await shot(page, `narrow-document-${width}`);
+      await click(page, `document.querySelector('.dossier-views button')`);
+      assert.equal(await visible('.dossier-tree'), true);
+      await shot(page, `narrow-outline-${width}`);
+      await assertClean(page);
+      await browser.closePage(page);
+    }
+  });
+
   // ---- the preview
 
   test('choosing an element goes to it, and only the diagrams around are drawn', async () => {
@@ -410,13 +581,48 @@ describe('the dossier page in a browser', { skip }, () => {
       handlers: all.flatMap((one) => one.getAttributeNames()).filter((name) => name.startsWith('on')),
       links: [...${PREVIEW}.querySelectorAll('a')].map((one) => one.getAttribute('href')),
       css: [...${PREVIEW}.querySelectorAll('style')].map((one) => one.textContent).join('').includes('evil.test'),
-      inside: ${PREVIEW}.innerHTML.includes('url(http'),
+      inside: all.some((one) => one.getAttributeNames().some((name) => one.getAttribute(name).includes('url(http'))),
     }; })()`);
     assert.deepEqual(found, { tags: [], handlers: [], links: ['http://evil.test/auto', '#proto', '#forms'], css: false, inside: false });
-    const failed = await page.evaluate(`document.querySelector('.dossier-diagram[data-state=failed]').textContent`);
+    const failed = await page.evaluate(`[...document.querySelectorAll('.dossier-diagram[data-state=failed]')].at(-1).textContent`);
     assert.match(failed, /could not be drawn[\s\S]*not a diagram <b>at all<\/b>/);
     assert.equal(await page.evaluate(`document.querySelectorAll('.dossier-preview details').length`), 1);
     await assertClean(page);
+  });
+
+  test('a diagram that would ask for a picture is not drawn, neither here nor in the export', async () => {
+    const sources = [
+      'flowchart TD\n  a@{ img: "http://evil.test/shape.png", label: "x", pos: "t", h: 60, constraint: "on" }\n  a --> b',
+      'flowchart TD\n  a --> b\n  style a fill:url("http://evil.test/q\'x.png")',
+      'flowchart TD\n  a --> b\n  style a mask-image:url(http://evil.test/mask.png)\n  classDef k cursor:url(http://evil.test/c.png)\n  class b k',
+      'sequenceDiagram\n  participant A\n  properties A: {"class":"x","icon":"http://evil.test/ic.png"}\n  A->>A: hi',
+      'sequenceDiagram\n  rect url(http://evil.test/rect.png)\n  A->>A: hi\n  end',
+      'classDiagram\n  class A\n  style A fill:url(http://evil.test/cs.png)',
+      'flowchart TD\n  a["see http://example.org/x"] --> b',
+    ];
+    const content = `# T\n\n${sources.map((source, index) => `## ${index}\n\n\`\`\`mermaid\n${source}\n\`\`\`\n`).join('\n')}`;
+    const page = await openPage({ ...architects, document: { content, problems: [] } });
+    await page.waitFor(`document.querySelectorAll('.dossier-diagram:is([data-state=drawn], [data-state=failed])').length === ${sources.length}`);
+    assert.deepEqual([await drawn(page), await page.evaluate(`document.querySelectorAll('.dossier-diagram[data-state=failed]').length`)], [1, 6]);
+    await click(page, `document.querySelectorAll('.dossier-exports button')[1]`);
+    await page.waitFor(`window.__sent.some((message) => message.type === 'export')`);
+    assert.match((await last(page, 'export')).payload.content, /6 of 7 diagrams could not be drawn/);
+    await assertClean(page, { warnings: [/is exported as text/] });
+  });
+
+  test('a long diagram is drawn, and one that is too long says so and is counted', async () => {
+    const chain = (length, words) => `flowchart TD\n${Array.from({ length }, (_, index) => `  n${index}["${'command name '.repeat(words)}"] --> n${index + 1}`).join('\n')}`;
+    const fan = `flowchart TD\n${Array.from({ length: 2500 }, (_, index) => `  n${index % 50} --> m${index % 40}`).join('\n')}`;
+    const long = chain(450, 9);
+    assert.ok(long.length > 50_000);
+    const page = await openPage({ ...architects, document: { content: `# T\n\n\`\`\`mermaid\n${long}\n\`\`\`\n\n\`\`\`mermaid\n${chain(450, 90)}\n\`\`\`\n\n\`\`\`mermaid\n${fan}\n\`\`\`\n`, problems: [] } });
+    await click(page, `document.querySelectorAll('.dossier-exports button')[1]`);
+    await page.waitFor(`window.__sent.some((message) => message.type === 'export')`, { timeout: 60000 });
+    const { content } = (await last(page, 'export')).payload;
+    assert.match(content, /2 of 3 diagrams could not be drawn/);
+    assert.equal(content.match(/<svg/g).length, 1);
+    assert.doesNotMatch(content, /Maximum text size/);
+    await assertClean(page, { warnings: [/is exported as text/] });
   });
 
   test('the sanitiser alone, without the Markdown before it, lets nothing through', async () => {
@@ -428,10 +634,10 @@ describe('the dossier page in a browser', { skip }, () => {
     const clean = (html) => page.evaluate(`(() => { const box = document.createElement('div'); box.append(Sanitize.sanitizeDocument(${JSON.stringify(html)})); return box.innerHTML; })()`);
     assert.equal(await clean('<h2 data-anchor="a-b" onclick="x()" id="x" style="color:red">T</h2><script>x()</script><p><a href="javascript:x()">j</a> <a href="#a">i</a> <a href="//evil.test">s</a></p><form><input></form><iframe></iframe><ol start="3"><li>x</li></ol><details open><summary>S</summary></details>'),
       '<h2 data-anchor="a-b">T</h2><p>j <a href="#a">i</a> s</p><ol start="3"><li>x</li></ol><details open=""><summary>S</summary></details>');
-    const svg = await page.evaluate(`(() => { const svg = Sanitize.sanitizeSvg(${JSON.stringify(`<svg id="m" onload="x()" aria-labelledby="t u"><title id="t">T</title><style>@import url("http://evil.test/a.css"); #m .a { fill: url(#g) }</style><style>#m .b { fill: url( "http://evil.test/b" ); stroke: #abcdef } .c { marker: url("#g") }</style><defs><linearGradient id="g"></linearGradient></defs><script>x()</script><a href="http://evil.test"><text style="fill:url(//evil.test/c)">in</text></a><image href="http://evil.test/d.png"></image><foreignObject><img src="x"></foreignObject><use href="http://evil.test/e#x"></use><path fill="url(#g)" marker-end="url(#g)" d="M0 0"></path></svg>`)}); Sanitize.uniqueIds(svg, 'D1-'); return svg.outerHTML; })()`);
+    const svg = await page.evaluate(`(() => { const svg = Sanitize.sanitizeSvg(${JSON.stringify(`<svg id="m" onload="x()" aria-labelledby="t u"><title id="t">T</title><style>@import url("http://evil.test/a.css"); #m .a { fill: url(#g) }</style><style>#m .b { fill: url( "http://evil.test/b" ); stroke: #abcdef } .q { fill: url("http://evil.test/q'x).png"); mask: url('//evil.test/"') } .c { marker: url("#g") }</style><defs><linearGradient id="g"></linearGradient></defs><script>x()</script><a href="http://evil.test"><text style="fill:url(//evil.test/c)">in</text></a><image href="http://evil.test/d.png"></image><foreignObject><img src="x"></foreignObject><use href="http://evil.test/e#x"></use><path fill="url(#g)" marker-end="url(#g)" d="M0 0"></path></svg>`)}); Sanitize.uniqueIds(svg, 'D1-'); return svg.outerHTML; })()`);
     assert.doesNotMatch(svg, /evil|script|onload|foreign|<use|<a|import/i);
     assert.match(svg, /^<svg id="D1-m" aria-labelledby="D1-t u">/);
-    assert.match(svg, /#D1-m \.b \{ fill: none; stroke: #abcdef \} \.c \{ marker: url\(#D1-g\) \}/);
+    assert.match(svg, /#D1-m \.b \{ fill: none; stroke: #abcdef \} \.q \{ fill: none; mask: none \} \.c \{ marker: url\(#D1-g\) \}/);
     assert.match(svg, /<path fill="url\(#D1-g\)" marker-end="url\(#D1-g\)" d="M0 0">/);
     await page.closed;
   });
@@ -491,6 +697,19 @@ describe('the dossier page in a browser', { skip }, () => {
     assert.ok((await file.evaluate(height)).every((value) => value === 0) || await file.evaluate(`!document.querySelector('details table').checkVisibility({ contentVisibilityAuto: true })`), 'folded on the screen');
     await file.send('Emulation.setEmulatedMedia', { media: 'print' });
     assert.ok(await file.evaluate(`[...document.querySelectorAll('details table')].every((one) => one.checkVisibility() && one.getBoundingClientRect().height > 0)`), 'open on paper');
+    // As wide as the paper: the names break at their words, and nothing is cut.
+    await file.send('Emulation.setDeviceMetricsOverride', { width: 688, height: 1000, deviceScaleFactor: 1, mobile: false });
+    const print = await file.evaluate(`(() => {
+      const range = document.createRange();
+      const cut = [];
+      for (const code of document.querySelectorAll('td code')) for (const text of code.childNodes) {
+        if (text.nodeType !== 3 || text.data.length < 2) continue;
+        range.selectNodeContents(text);
+        if (/^[\\p{L}\\d]+$/u.test(text.data) && new Set([...range.getClientRects()].map((one) => Math.round(one.top))).size > 1) cut.push(text.data);
+      }
+      return { cut, over: [...document.querySelectorAll('table')].filter((one) => one.getBoundingClientRect().right > innerWidth + 1).length };
+    })()`);
+    assert.deepEqual(print, { cut: [], over: 0 });
     const { data } = await file.send('Page.printToPDF', { printBackground: true });
     if (process.env.ZENWAVE_SCREENSHOT_DIR) {
       writeFileSync(path.join(process.env.ZENWAVE_SCREENSHOT_DIR, 'exported.html'), content);
@@ -502,7 +721,7 @@ describe('the dossier page in a browser', { skip }, () => {
     const page = await openPage(architects);
     await click(page, `document.querySelectorAll('.dossier-exports button')[1]`);
     await page.waitFor(`document.querySelector('.dossier-exports progress')?.value > 0`);
-    await click(page, `document.querySelector('.dossier-exports button')`);
+    await click(page, `document.querySelectorAll('.dossier-exports button')[1]`);
     await page.waitFor(`document.querySelector('.dossier-said').textContent === 'Export cancelled.'`);
     await pause(300);
     assert.deepEqual(await sent(page, 'export'), []);
@@ -548,6 +767,33 @@ describe('the dossier page in a browser', { skip }, () => {
     t.diagnostic(`check to paint ${toggle} ms; answer to paint ${small} ms (one section of 2454 lines changed), ${whole} ms (another document of 123 lines), ${everything} ms (${fixture('arcadia-everything').document.content.split('\n').length} new lines)`);
     assert.ok(toggle < 500, `${toggle} ms`);
     assert.ok(small < 1000, `${small} ms`);
+    await assertClean(page);
+  });
+
+  test('an outline of 2,000 open rows answers', async (t) => {
+    const group = (at, name, kind) => ({ id: `m${at}.zdl#${name}`, kind: 'GROUP', title: name, checked: true, children: Array.from({ length: 50 }, (_, index) => ({ id: `m${at}.zdl#${name}.S.${name}${index}`, kind, title: `S${at}.${name}${index}`, checked: true, usedBy: [PLACE_ORDER] })) });
+    const many = withBlueprints(() => Array.from({ length: 20 }, (_, at) => ({ id: `m${at}.zdl`, kind: 'BLUEPRINT', title: `Context ${at}`, checked: true, children: [group(at, 'commands', 'COMMAND'), group(at, 'events', 'EVENT')] })));
+    const page = await openPage(many);
+    await pause(200);
+    await settled(page);
+    await page.evaluate(`${row('m0.zdl')}.focus()`);
+    await press(page, '*');
+    await page.evaluate(`document.querySelectorAll('[data-parent^="m"][data-kind=GROUP] .dossier-twist').forEach((one) => one.click())`);
+    await page.evaluate(FRAME);
+    const rows = await page.evaluate(`document.querySelectorAll('[role=treeitem]').length`);
+    assert.ok(rows > 2000, String(rows));
+    const time = (action) => page.evaluate(`(async () => { const start = performance.now(); ${action}; await new Promise((done) => setTimeout(done)); await ${FRAME}; return Math.round(performance.now() - start); })()`);
+    const typed = (text) => time(`const input = document.querySelector('.dossier-filter input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, '${text}'); input.dispatchEvent(new Event('input', { bubbles: true }))`);
+    const toggle = await time(`${row('m3.zdl#events.S.events5')}.querySelector('.dossier-check').click()`);
+    const answer = await time(`window.postMessage(${JSON.stringify({ type: 'state', payload: { revision: 2, ...many } })}, '*')`);
+    const move = await time(`${row('m3.zdl#events.S.events5')}.click()`);
+    const filter = await typed('s');
+    await page.waitFor(`document.querySelectorAll('[role=treeitem]').length > 2000`);
+    const cleared = await typed('');
+    await page.waitFor(`document.querySelectorAll('[role=treeitem]').length === ${rows}`);
+    t.diagnostic(`${rows} rows: check ${toggle} ms, answer ${answer} ms, choose ${move} ms, a letter in the filter ${filter} ms, none ${cleared} ms`);
+    assert.ok(toggle < 500, `${toggle} ms`);
+    assert.ok(filter < 500, `${filter} ms`);
     await assertClean(page);
   });
 });

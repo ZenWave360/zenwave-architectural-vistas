@@ -1,6 +1,7 @@
 // The page with a host in the same document. `pnpm demo:dossier` makes one HTML file of it, to open without a server.
 import { DemoHost } from './host.ts';
 import architects from '../../../../packages/dossier-webview/test/fixtures/arcadia-architects.json';
+import shop from '../../../../packages/dossier-webview/test/fixtures/shop.json';
 import changed from '../../../../packages/dossier-webview/test/fixtures/arcadia-changed.json';
 import everything from '../../../../packages/dossier-webview/test/fixtures/arcadia-everything.json';
 import stakeholders from '../../../../packages/dossier-webview/test/fixtures/arcadia-stakeholders.json';
@@ -28,8 +29,8 @@ function save(content: string, format: string) {
 
 const host = new DemoHost(
   (message) => window.postMessage(message, '*'),
-  models.value === 'changed' ? [changed] : [architects, stakeholders],
-  everything,
+  models.value === 'shop' ? [shop] : models.value === 'changed' ? [changed] : [architects, stakeholders],
+  models.value === 'shop' ? shop : everything,
   (text, content, format) => {
     document.getElementById('demo-log')!.textContent = text;
     if (content !== undefined) save(content, format!);

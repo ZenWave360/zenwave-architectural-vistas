@@ -3,22 +3,24 @@
  * field that has its default value, so the page fills those (see read.ts). A field the page does not know stays on its node or item.
  */
 
-export type DossierNodeKind = 'PART' | 'USE_CASE' | 'FLOW' | 'BLUEPRINT' | 'GROUP' | 'BLOCK' | 'COMMAND' | 'AGGREGATE' | 'EVENT' | 'RULE' | 'ADR' | 'TERM' | 'MISSING';
+export type DossierNodeKind = 'PART' | 'USE_CASE' | 'FLOW' | 'BLUEPRINT' | 'GROUP' | 'BLOCK' | 'COMMAND' | 'AGGREGATE' | 'EVENT' | 'RULE' | 'ADR' | 'TERM' | 'ENTITY' | 'MISSING';
 
 export interface DossierNode {
   id: string;
-  /** A kind the page does not know is shown without a badge. */
+  /** One the page does not know is shown with a neutral badge. */
   kind: DossierNodeKind | (string & {});
   title: string;
   checked: boolean;
   new: boolean;
   full: boolean;
   usedBy: string[];
+  /** What the comparison with a base says of it (spec:flows/dossier#dos-r14). Not the same as `new`: that is of the selection. */
+  change?: 'NEW' | 'CHANGED';
   children: DossierNode[];
   [extra: string]: unknown;
 }
 
-/** A saved element: a node with only its id, its check and what is inside it. */
+/** A saved element: a node with only its id, its check, its marks and what is inside it. */
 export interface DossierItem {
   id: string;
   checked: boolean;

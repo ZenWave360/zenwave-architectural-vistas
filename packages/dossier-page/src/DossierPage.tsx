@@ -4,13 +4,14 @@ import {
 } from './bootstrap.ts';
 import { Diagrams, type DiagramTheme } from './diagrams.ts';
 import { exportHtml } from './exportHtml.ts';
+import { useKeptFocus } from './focus.ts';
 import { locate } from './locate.ts';
 import { parseDossier } from './markdown.ts';
 import { Outline } from './Outline.tsx';
 import { Files, Problems, Selected } from './Panels.tsx';
 import { Preview } from './preview.ts';
-import { act, allProblems, currentParts, currentPreset, fail, INITIAL, receive, type PageState, type Pending } from './state.ts';
-import { applyMove, find, placeOf, toItems } from './tree.ts';
+import { act, allProblems, currentParts, currentPreset, dueOrder, fail, INITIAL, isWaiting, ordered, receive, type PageState, type Pending } from './state.ts';
+import { applyMove, besideOf, find, placeOf } from './tree.ts';
 import type { StatePayload } from './types.ts';
 
 function detectTheme(): DiagramTheme {
@@ -37,13 +38,14 @@ function useTheme(): DiagramTheme {
   return theme;
 }
 
-type Event = { type: 'state'; state: StatePayload } | { type: 'error'; message: string } | { type: 'act'; action: Pending } | { type: 'dismiss' };
+type Event = { type: 'state'; state: StatePayload } | { type: 'error'; message: string } | { type: 'act'; action: Pending } | { type: 'ordered' } | { type: 'dismiss' };
 
 function reduce(page: PageState, event: Event): PageState {
   switch (event.type) {
     case 'state': return receive(page, event.state);
     case 'error': return fail(page, event.message);
     case 'act': return act(page, event.action);
+    case 'ordered': return ordered(page);
     case 'dismiss': return { ...page, error: undefined };
   }
 }
@@ -81,7 +83,7 @@ export function DossierPage() {
   const preview = useRef<Preview>();
   const diagrams = useRef<Diagrams>();
   diagrams.current ??= new Diagrams();
-  const waiting = page.revision < 0;
+  const waiting = isWaiting(page);
   useLayoutEffect(() => {
     if (waiting) return undefined;
     const made = new Preview({ root: root.current!, diagrams: diagrams.current!, theme: detectTheme(), onLink: (href) => postToHost(openLinkMessage(href)) });
@@ -93,8 +95,8 @@ export function DossierPage() {
 
   // ---- what the user does
 
-  const latest = useRef({ page, parts, places });
-  latest.current = { page, parts, places };
+  const latest = useRef({ parts, places });
+  latest.current = { parts, places };
 
   const select = useCallback((id: string) => {
     setSelected(id);
@@ -113,14 +115,19 @@ export function DossierPage() {
     postToHost(fullMessage(id, value));
   }, []);
   const move = useCallback((id: string, index: number) => {
-    const { parts: before, page: now } = latest.current;
+    const { parts: before } = latest.current;
     const after = applyMove(before, id, index);
     if (after === before) return;
-    dispatch({ type: 'act', action: { type: 'move', id, index } });
-    postToHost(orderMessage(toItems(after, now.selection.items)));
+    dispatch({ type: 'act', action: { type: 'move', ...besideOf(after, id)! } });
     const place = placeOf(after, id)!;
     setSaid(`${find(after, id)!.title}: ${place.index + 1} of ${place.size}`);
   }, []);
+  useEffect(() => {
+    const due = dueOrder(page);
+    if (!due) return;
+    dispatch({ type: 'ordered' });
+    if (due.order) postToHost(orderMessage(due.order));
+  }, [page]);
   const choosePreset = (value: string) => {
     dispatch({ type: 'act', action: { type: 'preset', preset: value } });
     postToHost(presetMessage(value));
@@ -130,8 +137,11 @@ export function DossierPage() {
 
   // ---- the exports
 
+  const working = page.busy || page.pending.length > 0;
+  // The document is not the one of the checks on the screen until the host answers.
+  const exportable = content !== undefined && !working;
   const exportAsHtml = async () => {
-    if (content === undefined || progress) return;
+    if (!exportable || progress) return;
     const cancelled = new AbortController();
     const cancel = () => cancelled.abort();
     setProgress({ done: 0, total: 0, cancel });
@@ -174,16 +184,23 @@ export function DossierPage() {
     resize(share + (event.key === 'ArrowLeft' ? -4 : 4));
   };
 
+  // ---- narrow: one of the two at a time, and both laid out, so that going to an element works behind
+
+  const [view, setView] = useState<'outline' | 'document'>('outline');
+  const show = useCallback((id: string) => { setView('document'); select(id); root.current?.focus({ preventScroll: true }); }, [select]);
+
+  const whole = useRef<HTMLDivElement>(null);
+  useKeptFocus(whole, () => whole.current?.querySelector<HTMLElement>('.dossier-tree [tabindex="0"]'));
+
   const error = page.error !== undefined && (
     <div className="dossier-error" role="alert">
       <span>{page.error}</span>
       <button type="button" className="dossier-button" onClick={() => dispatch({ type: 'dismiss' })}>Dismiss</button>
     </div>
   );
-  const working = page.busy || page.pending.length > 0;
   if (waiting) return <div className={`dossier-page dossier-page--${theme}`}>{error || <p className="dossier-loading" role="status">Reading the dossier…</p>}</div>;
   return (
-    <div className={`dossier-page dossier-page--${theme}`} data-revision={page.revision} data-busy={working}>
+    <div ref={whole} className={`dossier-page dossier-page--${theme}`} data-revision={page.revision} data-busy={working}>
       <header className="dossier-header">
         <h1>{page.title || 'Dossier'}</h1>
         <label className="dossier-option">For{' '}
@@ -194,26 +211,32 @@ export function DossierPage() {
         </label>
         <span className="dossier-working" role="status">{working ? 'Updating…' : ''}</span>
         <span className="dossier-exports">
-          {progress ? (
+          {progress && (
             <>
               <progress max={progress.total || 1} value={progress.done} aria-label="Drawing the diagrams" />
               <span className="dossier-muted">Drawing diagrams, {progress.done} of {progress.total}</span>
-              <button type="button" className="dossier-button" onClick={progress.cancel}>Cancel</button>
-            </>
-          ) : (
-            <>
-              <button type="button" className="dossier-button" disabled={content === undefined} onClick={() => postToHost(exportMessage('markdown', content!))}>Export Markdown</button>
-              <button type="button" className="dossier-button" disabled={content === undefined} onClick={() => void exportAsHtml()}>Export HTML</button>
             </>
           )}
+          <button type="button" className="dossier-button" aria-disabled={!exportable} onClick={() => { if (exportable) postToHost(exportMessage('markdown', content)); }}>Export Markdown</button>
+          {/* One button, which keeps the focus. The second click of a double one does not cancel what the first began. */}
+          <button
+            type="button" className="dossier-button" aria-disabled={!progress && !exportable}
+            onClick={(event) => { if (!progress) void exportAsHtml(); else if (event.detail < 2) progress.cancel(); }}
+          >
+            {progress ? 'Cancel' : 'Export HTML'}
+          </button>
         </span>
       </header>
       {error}
       <p className="dossier-said" role="status">{said}</p>
-      <div ref={body} className="dossier-body" style={{ gridTemplateColumns: `${share}% 5px minmax(0, 1fr)` }}>
+      <div className="dossier-views dossier-narrow" role="group" aria-label="What is shown">
+        <button type="button" className="dossier-button" aria-pressed={view === 'outline'} onClick={() => setView('outline')}>Outline{problems.length > 0 && `, ${problems.length === 1 ? '1 problem' : `${problems.length} problems`}`}</button>
+        <button type="button" className="dossier-button" aria-pressed={view === 'document'} onClick={() => setView('document')}>Document</button>
+      </div>
+      <div ref={body} className="dossier-body" data-view={view} style={{ gridTemplateColumns: `${share}% 5px minmax(0, 1fr)` }}>
         <div className="dossier-side">
           <Outline parts={parts} selected={selected} useCase={useCase} reveal={reveal} onSelect={select} onClearUseCase={() => setUseCaseId(undefined)} onCheck={check} onFull={full} onMove={move} />
-          {node && <Selected node={node} parts={parts} sources={page.sources} located={places?.has(node.id) ?? false} onCheck={check} onFull={full} onMove={move} onOpenSource={openSource} />}
+          {node && <Selected node={node} parts={parts} sources={page.sources} located={places?.has(node.id) ?? false} onCheck={check} onFull={full} onMove={move} onOpenSource={openSource} onShow={show} />}
           <Problems problems={problems} parts={parts} sources={page.sources} onSelect={goTo} onOpenSource={openSource} />
           <Files selection={page.selection} sources={page.sources} onAdd={() => postToHost(addFilesMessage())} onRemove={(path) => postToHost(removeFileMessage(path))} onOpenSource={openSource} />
         </div>

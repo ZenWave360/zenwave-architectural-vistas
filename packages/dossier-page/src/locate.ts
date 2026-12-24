@@ -8,60 +8,66 @@ import { shown } from './tree.ts';
 import type { DossierNode } from './types.ts';
 
 export interface Place {
+  /** Which heading of the document it is, from 0. Its anchor may be empty: a title without letters has none. */
+  heading: number;
   anchor: string;
   /** The nth line of the list, or the nth row of the table, right under that heading. */
   item?: { kind: 'line' | 'row'; index: number };
 }
 
 interface Section extends DocHeading {
+  at: number;
   children: Section[];
 }
 
 function nest(headings: readonly DocHeading[]): Section[] {
-  const root: Section = { level: 0, source: '', text: '', anchor: '', children: [] };
+  const root: Section = { level: 0, source: '', text: '', anchor: '', at: -1, children: [] };
   const open = [root];
-  for (const heading of headings) {
+  headings.forEach((heading, at) => {
     while (open[open.length - 1]!.level >= heading.level) open.pop();
-    const section = { ...heading, children: [] };
+    const section = { ...heading, at, children: [] };
     open[open.length - 1]!.children.push(section);
     open.push(section);
-  }
+  });
   return root.children;
 }
 
 function name(text: string): string {
-  return text.replace(/^aggregate\s+/i, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  return text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 }
 
-/** `OrdersService.placeOrder` is under `placeOrder`, `Shop - Orders` under `Orders`. */
+/** `PlaceOrderFlow` is under `Place order flow`, `OrdersService.placeOrder` under `placeOrder`, `Shop - Orders` under `Orders`. */
 function sameName(title: string, heading: string): boolean {
-  const [a, b] = [name(title), name(heading)];
-  return a !== '' && b !== '' && (a.endsWith(b) || b.endsWith(a));
+  const text = name(heading);
+  return text !== '' && [title, title.slice(title.lastIndexOf('.') + 1), title.slice(title.lastIndexOf(' - ') + 1)].some((one) => name(one) === text);
 }
 
-function align(nodes: readonly DossierNode[], sections: readonly Section[]): (Section | undefined)[] {
+function align(nodes: readonly DossierNode[], sections: readonly Section[], textOf = (section: Section) => section.text): (Section | undefined)[] {
   if (nodes.length === sections.length) return [...sections];
   let next = 0;
   return nodes.map((node) => {
-    const at = sections.findIndex((section, index) => index >= next && sameName(node.title, section.text));
+    const at = sections.findIndex((section, index) => index >= next && sameName(node.title, textOf(section)));
     if (at < 0) return undefined;
     next = at + 1;
     return sections[at];
   });
 }
 
-const BLOCK_TITLES: Record<string, string[]> = {
-  steps: ['Happy path, step by step', 'Happy path'],
-  happyPath: ['Happy path'],
-  flowchart: ['Flowchart'],
-  alternativePaths: ['Alternative paths'],
-  ends: ['Ends'],
-  systems: ['Systems'],
-  rules: ['Rules'],
-  alternativeDiagrams: ['Alternative paths'],
-};
+/** Whether a section of a flow is the one of a block, by the last part of its id. `both`: the happy path is there in its two forms. */
+const BLOCKS = new Map<string, (section: Section, both: boolean) => boolean>([
+  ['steps', ({ text }, both) => text === (both ? 'Happy path, step by step' : 'Happy path')],
+  ['happyPath', ({ text }) => text === 'Happy path'],
+  ['flowchart', ({ text }) => text === 'Flowchart'],
+  // A table, and the diagrams under a heading for each end.
+  ['alternativePaths', ({ text, children }) => text === 'Alternative paths' && children.length === 0],
+  ['alternativeDiagrams', ({ text, children }) => text === 'Alternative paths' && children.length > 0],
+  ['ends', ({ text }) => text === 'Ends'],
+  ['systems', ({ text }) => text === 'Systems'],
+  ['rules', ({ text }) => text === 'Rules'],
+]);
 
-const GROUP_TITLES: Record<string, string> = { apis: 'APIs', commands: 'Commands', events: 'Events', rules: 'Rules' };
+/** The groups without a heading of their own: each element has one, with this before its name. */
+const PREFIXES = new Map([['aggregates', 'Aggregate '], ['entities', 'Entity ']]);
 
 const lastName = (id: string): string => id.slice(id.lastIndexOf('#') + 1);
 
@@ -69,13 +75,14 @@ const lastName = (id: string): string => id.slice(id.lastIndexOf('#') + 1);
 export function locate(parts: readonly DossierNode[], headings: readonly DocHeading[]): Map<string, Place> {
   const places = new Map<string, Place>();
   const put = (node: DossierNode, section: Section | undefined, item?: Place['item']) => {
-    if (section?.anchor && !places.has(node.id)) places.set(node.id, item ? { anchor: section.anchor, item } : { anchor: section.anchor });
+    if (section && !places.has(node.id)) places.set(node.id, { heading: section.at, anchor: section.anchor, ...(item ? { item } : {}) });
   };
   const roots = nest(headings);
   const second = roots.flatMap((section) => (section.level === 1 ? section.children : [section])).filter((section) => section.level === 2);
   if (second[0]?.text === 'Contents') second.shift();
   // Every part is one heading, except the flows, which have one each.
   const top = shown(parts).flatMap((part) => (part.id === 'flows' ? part.children.map((node) => ({ node, part })) : [{ node: part, part }]));
+  if (second.length === top.length + 1 && /^Changes(?: since .+)?$/.test(second[0]!.text)) second.shift();
   const sections = align(top.map(({ node }) => node), second);
   top.forEach(({ node, part }, index) => {
     const section = sections[index];
@@ -89,33 +96,29 @@ export function locate(parts: readonly DossierNode[], headings: readonly DocHead
         put(node.children[i]!, context);
         if (context) groups(node.children[i]!, context);
       });
-    } else if (part.id === 'useCases') {
-      align(node.children, section.children).forEach((useCase, i) => put(node.children[i]!, useCase));
+    } else if (part.id === 'glossary' || part.id === 'adrs') {
+      node.children.forEach((child, i) => put(child, section, { kind: part.id === 'glossary' ? 'row' : 'line', index: i }));
     } else {
-      node.children.forEach((child, i) => put(child, section, { kind: child.kind === 'TERM' ? 'row' : 'line', index: i }));
+      align(node.children, section.children).forEach((child, i) => put(node.children[i]!, child));
     }
   });
 
   function flowBlocks(flow: DossierNode, section: Section) {
-    let next = 0;
-    for (const block of flow.children) {
-      const titles = BLOCK_TITLES[lastName(block.id)] ?? [block.title];
-      const at = section.children.findIndex((child, index) => index >= next && titles.includes(child.text));
-      if (at < 0) continue;
-      next = at + 1;
-      put(block, section.children[at]);
-    }
+    const kinds = flow.children.map((block) => lastName(block.id));
+    const both = kinds.includes('steps') && kinds.includes('happyPath');
+    flow.children.forEach((block, i) => put(block, section.children.find((child) => BLOCKS.get(kinds[i]!)?.(child, both))));
   }
 
   function groups(blueprint: DossierNode, section: Section) {
     for (const group of blueprint.children) {
-      if (lastName(group.id) === 'aggregates') {
-        const entries = section.children.filter((child) => child.text.startsWith('Aggregate '));
+      const prefix = PREFIXES.get(lastName(group.id));
+      if (prefix) {
+        const entries = section.children.filter((child) => child.text.startsWith(prefix));
         put(group, entries[0]);
-        align(group.children, entries).forEach((entry, i) => put(group.children[i]!, entry));
+        align(group.children, entries, (entry) => entry.text.slice(prefix.length)).forEach((entry, i) => put(group.children[i]!, entry));
         continue;
       }
-      const own = section.children.find((child) => child.text === GROUP_TITLES[lastName(group.id)]);
+      const own = section.children.find((child) => child.text === group.title);
       put(group, own);
       if (!own) continue;
       if (lastName(group.id) === 'rules') group.children.forEach((rule, i) => put(rule, own, { kind: 'line', index: i }));

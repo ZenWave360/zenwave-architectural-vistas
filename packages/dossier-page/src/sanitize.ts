@@ -20,6 +20,26 @@ const DOCUMENT = {
   RETURN_DOM_FRAGMENT: true as const,
 };
 
+/** The places of a long name where a line may end: its words, and every 20 characters of what has none. */
+const JOINTS = /(?<=[\p{Ll}\d])(?=\p{Lu})|(?<=[._/,(<-])(?=[\p{L}\d])/u;
+
+export function piecesOf(text: string): string[] {
+  return text.split(/(\s+)/).flatMap((word) => (word.length <= 16 ? [word] : word.split(JOINTS).flatMap((piece) => piece.match(/[\s\S]{1,20}/gu) ?? [])));
+}
+
+/** Names of a table break at their words, when the column is full, and not anywhere. */
+function breakable(cell: Element): void {
+  const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+  const texts: Text[] = [];
+  while (walker.nextNode()) texts.push(walker.currentNode as Text);
+  for (const text of texts) {
+    const pieces = piecesOf(text.data).filter(Boolean);
+    if (pieces.length < 2) continue;
+    const joints = pieces.flatMap((piece, index) => (index === 0 || /\s$/.test(pieces[index - 1]!) || /^\s/.test(piece) ? [piece] : [document.createElement('wbr'), piece]));
+    text.replaceWith(...joints);
+  }
+}
+
 export function sanitizeDocument(html: string): DocumentFragment {
   const fragment = DOMPurify.sanitize(html, DOCUMENT);
   for (const link of fragment.querySelectorAll('a:not([href])')) link.replaceWith(...link.childNodes);
@@ -29,16 +49,21 @@ export function sanitizeDocument(html: string): DocumentFragment {
     frame.className = 'dossier-table';
     table.replaceWith(frame);
     frame.append(table);
+    for (const cell of table.querySelectorAll('td')) breakable(cell);
   }
   return fragment;
 }
 
-const LOCAL = /^#/;
+const LOCAL = /^#[\w.:-]+$/;
 
 /** CSS that can only point inside the document. An escape could spell anything, so a style with one is dropped. */
 function safeCss(css: string): string {
   if (/\\|@import|expression\s*\(|image-set|src\s*\(/i.test(css.replace(/\/\*[\s\S]*?\*\//g, ''))) return '';
-  return css.replace(/url\(\s*(["']?)([^)"']*)\1\s*\)/gi, (whole, _quote, target: string) => (LOCAL.test(target.trim()) ? whole : 'none'));
+  // A quoted address may hold the other quote, and a bracket.
+  return css.replace(/url\s*\((?:\s*(?:"([^"]*)"|'([^']*)')\s*\)|([^)]*)\)?)/gi, (_whole, double?: string, single?: string, plain?: string) => {
+    const target = (double ?? single ?? plain ?? '').trim();
+    return LOCAL.test(target) ? `url(${target})` : 'none';
+  });
 }
 
 /** Mermaid sanitises what it draws. This does not trust it: no script, no link, no picture, no address outside the drawing. */

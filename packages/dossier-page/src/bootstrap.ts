@@ -34,8 +34,8 @@ export const readyMessage = {
 export const checkMessage = (id: string, checked: boolean) => ({ type: 'check', payload: { id, checked } }) as const;
 export const fullMessage = (id: string, full: boolean) => ({ type: 'full', payload: { id, full } }) as const;
 export const presetMessage = (preset: string) => ({ type: 'preset', payload: { preset } }) as const;
-/** The whole tree in its new order, to be the `items` of the selection. */
-export const orderMessage = (items: DossierItem[]) => ({ type: 'order', payload: { items } }) as const;
+/** The whole tree in its new order. `ordered`: also the one of the parts is by hand. */
+export const orderMessage = (order: { items: DossierItem[]; ordered?: true }) => ({ type: 'order', payload: order }) as const;
 export const addFilesMessage = () => ({ type: 'addFiles' }) as const;
 export const removeFileMessage = (path: string) => ({ type: 'removeFile', payload: { path } }) as const;
 export const openSourceMessage = (path: string) => ({ type: 'openSource', payload: { path } }) as const;

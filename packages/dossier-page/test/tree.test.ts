@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyCheck, applyFull, applyMove, find, markOf, rowsOf, shown, toItems } from '../src/tree.ts';
+import { applyCheck, applyFull, applyMove, find, markOf, moveBeside, rowsOf, shown, toItems } from '../src/tree.ts';
+import type { DossierNode } from '../src/types.ts';
 import { all, fixture, node, raw } from './fixtures.ts';
 
 const ids = (nodes: readonly { id: string }[]) => nodes.map((one) => one.id);
@@ -54,8 +55,20 @@ test('an element moves among its siblings only, and the ends are the ends', () =
   assert.deepEqual(ids(parts[0]!.children), ['a', 'b', 'c'], 'the tree given is not touched');
 });
 
+test('an element goes beside the ones it was put beside, wherever they are now', () => {
+  const move = (after?: string, before?: string) => ids(moveBeside(small(), { id: 'a', after, before })[0]!.children).join('');
+  assert.equal(move('b', 'c'), 'bac');
+  assert.equal(move('c', undefined), 'bca');
+  assert.equal(move('gone', 'c'), 'bac', 'the one after is enough');
+  assert.equal(move(undefined, 'gone'), 'abc', 'the first place');
+  assert.equal(move('gone', 'gone too'), 'abc', 'nothing to go beside: it stays');
+  const parts = small();
+  assert.equal(moveBeside(parts, { id: 'a', after: undefined, before: 'b' }), parts);
+  assert.equal(moveBeside(parts, { id: 'nobody', after: 'b', before: undefined }), parts);
+});
+
 test('the items of an outline are the ones dsl-docs saves for it', () => {
-  for (const name of ['arcadia-architects', 'arcadia-stakeholders', 'arcadia-everything']) {
+  for (const name of ['arcadia-architects', 'arcadia-stakeholders', 'arcadia-everything', 'shop']) {
     const state = fixture(name);
     assert.deepEqual(toItems(state.outline.parts, null), raw(name).selection.items, name);
     assert.deepEqual(toItems(state.outline.parts, state.selection.items), raw(name).selection.items, name);
@@ -83,7 +96,15 @@ test('the marks of dsl-docs go with their element, and a new one says that it is
   const parts = [node('p', { kind: 'PART', children: [node('a', { new: true, stale: true }), node('b'), node('c')] })];
   assert.deepEqual(toItems(parts, [{ id: 'p', checked: true, items: [{ id: 'b', checked: true }] }])[0]!.items, [{ id: 'a', checked: true, stale: true, new: true }, { id: 'b', checked: true }, { id: 'c', checked: true }]);
   const checked = applyCheck(parts, 'a', false);
-  assert.deepEqual(toItems(checked, null)[0]!.items![0], { id: 'a', checked: false, stale: true, byHand: true });
+  assert.deepEqual(toItems(checked, null)[0]!.items![0], { id: 'a', checked: false, stale: true });
+  assert.deepEqual(toItems([node('p', { change: 'CHANGED' })], null), [{ id: 'p', checked: true }], 'what changed since a version is not of the selection');
+});
+
+test('checking says that what is above and inside was seen', () => {
+  const parts = [node('p', { kind: 'PART', new: true, children: [node('a', { new: true, checked: false, children: [node('a1', { new: true, checked: false })] }), node('b', { new: true })] })];
+  const news = (nodes: DossierNode[]) => all(nodes).filter((one) => one.new).map((one) => one.id).join(' ');
+  assert.equal(news(applyCheck(parts, 'a', true)), 'b');
+  assert.equal(news(applyCheck(parts, 'a', false)), 'p b');
 });
 
 test('a missing element keeps its place in the items', () => {

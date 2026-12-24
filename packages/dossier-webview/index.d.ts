@@ -7,7 +7,7 @@ export declare const DOSSIER_WEBVIEW_OUTBOUND_MESSAGES: readonly ['ready', 'chec
 
 export type DossierPreset = 'stakeholders' | 'architects';
 
-/** An element of a selection. The page keeps the fields it does not know, such as the marks of dsl-docs (`byHand`, `stale`). */
+/** An element of a selection. The page keeps the fields it does not know, such as the ones a newer dsl-docs adds. */
 export interface DossierItem {
   id: string;
   checked: boolean;
@@ -15,6 +15,10 @@ export interface DossierItem {
   full?: boolean;
   /** Nobody has acted on it yet. */
   new?: boolean;
+  /** Someone set its check. */
+  byHand?: boolean;
+  /** The use cases or the preset changed while its source was absent. */
+  stale?: boolean;
   items?: DossierItem[];
   [extra: string]: unknown;
 }
@@ -24,19 +28,26 @@ export interface DossierSelection {
   preset: DossierPreset;
   files?: string[];
   items?: DossierItem[] | null;
+  /** The parts are in an order made by hand, which another preset keeps. */
+  ordered?: boolean;
   [extra: string]: unknown;
 }
 
-export type DossierNodeKind = 'PART' | 'USE_CASE' | 'FLOW' | 'BLUEPRINT' | 'GROUP' | 'BLOCK' | 'COMMAND' | 'AGGREGATE' | 'EVENT' | 'RULE' | 'ADR' | 'TERM' | 'MISSING';
+export type DossierNodeKind = 'PART' | 'USE_CASE' | 'FLOW' | 'BLUEPRINT' | 'GROUP' | 'BLOCK' | 'COMMAND' | 'AGGREGATE' | 'EVENT' | 'RULE' | 'ADR' | 'TERM' | 'ENTITY' | 'MISSING';
 
 /** An element of the outline. dsl-docs leaves out a field with its default value: false, or an empty list. */
 export interface DossierNode {
   id: string;
-  kind: DossierNodeKind;
+  /** One the page does not know is shown as an element, with a neutral badge. */
+  kind: DossierNodeKind | (string & {});
   title: string;
   checked: boolean;
   new?: boolean;
   full?: boolean;
+  byHand?: boolean;
+  stale?: boolean;
+  /** What the comparison with a base says of it. `new` above is of the selection. */
+  change?: 'NEW' | 'CHANGED';
   usedBy?: string[];
   children?: DossierNode[];
   [extra: string]: unknown;
@@ -81,7 +92,10 @@ export interface StateMessage {
   };
 }
 
-/** Host to page: something could not be done. The page shows it and undoes what the user did since the last state. */
+/**
+ * Host to page: something could not be done. The page shows it and undoes what the user did since the last state. It stays until a state with
+ * a greater `revision` than the last one, or until the user does something else.
+ */
 export interface ErrorMessage {
   type: 'error';
   payload: { message: string };
@@ -104,8 +118,11 @@ export interface FullMessage { type: 'full'; payload: { id: string; full: boolea
 /** The user chose another preset: `action.preset`. */
 export interface PresetMessage { type: 'preset'; payload: { preset: DossierPreset } }
 
-/** The user moved an element: the whole tree in its new order, to be the `items` of the selection. */
-export interface OrderMessage { type: 'order'; payload: { items: DossierItem[] } }
+/**
+ * The user moved an element: the whole tree in its new order. It never changes a check: take only the order from it. The page sends it when it
+ * has the answer to everything before it. `ordered` is there when the parts were moved: set it in the selection.
+ */
+export interface OrderMessage { type: 'order'; payload: { items: DossierItem[]; ordered?: true } }
 
 /** The user wants to add files: the host asks which, and adds them to `selection.files`. */
 export interface AddFilesMessage { type: 'addFiles' }

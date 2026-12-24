@@ -5,9 +5,10 @@ page has no runtime dependencies. It is built from `packages/dossier-page` (the 
 
 - **Outline**, on the left: one tree with checks in the order of the document. A dash is an element that is in the document without all it has inside. What is
   inside an unchecked element is dimmed: it is not shown, and keeps its check. New elements are marked `new`, and the ones the models no longer have
-  `missing`. Choosing a use case marks what it uses. A row is dragged by its handle, among its siblings only. The filter finds elements by name.
+  `missing`. With a comparison, `change` of a node marks it as `added` or `changed`. An element of a kind the page does not know has a neutral badge. Choosing a use case marks what it uses. A row is dragged by its handle, among its siblings only. The filter finds elements by name.
 - **Preview**, on the right: the Markdown of the dossier with its diagrams, which are drawn as they come near the screen. Choosing an element goes to it. A new
   version changes only the sections that differ, so the reader stays at the same line.
+- Under 600 px wide, one of the two at a time, with two buttons to choose.
 - **Under the outline**: what can be done with the chosen element, the problems, and the files.
 
 | Key in the outline | Does |
@@ -73,7 +74,10 @@ what the page has, so `{ revision, busy: true }` only says that the host is work
 - `revision` grows with every new state. The page drops a state with a smaller one than it has.
 - What the user checks is shown at once. While `busy`, it stays on top of the state. A state without `busy` is the answer to everything the user did, and it wins: send
   one when there is nothing left to do.
-- `error` shows the message and undoes what the user did since the last state.
+- `error` shows the message and undoes what the user did since the last state. The message stays while the states that follow have the same `revision` as the last one, so
+  sending that state again does not hide it. A greater `revision`, or the next thing the user does, takes it away.
+- Until a state has an `outline` the page says that it is reading the dossier, also after `{ revision, busy: true }`.
+- The exports wait while there is something without an answer, because the document is not yet the one of the checks on the screen.
 
 ### Page to host
 
@@ -83,20 +87,22 @@ what the page has, so `{ revision, busy: true }` only says that the host is work
 | `check` | `{ id, checked }` | Asks `zenwave/dossier` with `action: { check: { id, checked } }` |
 | `full` | `{ id, full }` | The same, with `action.full` |
 | `preset` | `{ preset }` | The same, with `action.preset` |
-| `order` | `{ items }` | Asks with the selection it has and these `items`, the whole tree in its new order |
+| `order` | `{ items, ordered? }` | Puts the `items` of the selection it has in this order, by `id`, and asks. **It never changes a check**: take nothing else from them. With `ordered: true` the parts were moved, so it sets `ordered` in the selection |
 | `addFiles` | none | Asks the user for files and adds them to `selection.files` |
 | `removeFile` | `{ path }` | Takes it out of `selection.files` |
 | `openSource` | `{ path }` | Opens the file of `sources` with that `path` |
 | `openLink` | `{ href }` | Opens an `http`, `https` or `mailto` link of the document, asking as it does for any other link |
 | `export` | `{ format, content }` | Saves `content`: the Markdown as it was received, or one HTML file |
 
-`items` keep the fields the page does not know, of the items of the selection and of the nodes, such as `byHand` and `stale`.
+`order` is sent when everything the user did before has its answer, and it is made from that answer with the moves of the user, by `id`. Several moves meanwhile are one
+`order`. The `items` are the whole tree, with the marks of dsl-docs (`new`, `byHand`, `stale`) and the fields the page does not know.
 
 ## The HTML export
 
 One file with its style and its diagrams as SVG, always light, with no script and no request; it carries a policy that forbids them. Every collapsed block prints open, with
 `::details-content` in the print style, tried in Brave (Chromium 158) and Firefox 162. In a browser without it, open the blocks before printing. Drawing the diagrams takes some
-seconds, shows its progress and can be cancelled. A diagram that cannot be drawn is there as text, and the file says how many are.
+seconds, shows its progress and can be cancelled. A diagram that cannot be drawn is there as text, and the file says how many are. So is one over 500,000 characters
+or 2,000 edges, and one that asks for something outside the document, such as a picture: Mermaid would ask for it while it measures.
 
 ## Tests
 

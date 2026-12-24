@@ -28,6 +28,5 @@ main { padding: 32px 24px 64px; }
   .dossier-document .dossier-diagram { overflow: visible; background: none; }
   .dossier-document .dossier-diagram svg { min-width: 0 !important; max-height: 235mm; }
   .dossier-document .dossier-table { overflow: visible; }
-  .dossier-document table { overflow-wrap: anywhere; }
   .dossier-document pre { white-space: pre-wrap; }
 }
