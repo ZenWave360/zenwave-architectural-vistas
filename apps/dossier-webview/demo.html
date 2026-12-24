@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dossier, demo</title>
+</head>
+<body>
+    <div id="demo">
+        <strong>Demo, no server</strong>
+        <label>Models <select id="demo-models"><option value="arcadia">Arcadia</option><option value="changed">Arcadia, after a change</option><option value="shop">A small shop, with entities</option></select></label>
+        <label>Theme <select id="demo-theme"><option value="">System</option><option value="vscode-light">Light</option><option value="vscode-dark">Dark</option><option value="vscode-high-contrast">High contrast</option><option value="vscode-high-contrast vscode-high-contrast-light">High contrast light</option></select></label>
+        <label>Answer in <select id="demo-delay"><option value="150">150 ms</option><option value="0">0 ms</option><option value="2000">2 s</option></select></label>
+        <span id="demo-log"></span>
+    </div>
+    <div id="root"></div>
+    <!-- demo -->
+    <script type="module" src="./src/demo/main.tsx"></script>
+</body>
+</html>

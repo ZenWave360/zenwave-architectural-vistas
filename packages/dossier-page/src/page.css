@@ -1,0 +1,219 @@
+@import './document.css';
+
+/* The dossier page. Colours come from the host theme (VS Code's variables) with a dark and a light fallback. */
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; margin: 0; }
+body { position: relative; padding: 0; overflow: hidden; font-family: var(--vscode-font-family, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); font-size: var(--vscode-font-size, 13px); }
+
+.dossier-page {
+  --ds-bg: var(--vscode-editor-background, #1f1f1f);
+  --ds-fg: var(--vscode-foreground, #cccccc);
+  --ds-muted: var(--vscode-descriptionForeground, #9d9d9d);
+  --ds-panel: var(--vscode-sideBar-background, #181818);
+  --ds-border: var(--vscode-contrastBorder, var(--vscode-panel-border, #3c3c3c));
+  --ds-code: var(--vscode-textCodeBlock-background, #2b2b2b);
+  --ds-link: var(--vscode-textLink-foreground, #4daafc);
+  --ds-error: var(--vscode-errorForeground, #f85149);
+  --ds-warning: var(--vscode-editorWarning-foreground, #cca700);
+  --ds-focus: var(--vscode-focusBorder, #0078d4);
+  --ds-accent: var(--vscode-button-background, #0078d4);
+  --ds-accent-fg: var(--vscode-button-foreground, #ffffff);
+  --ds-button: var(--vscode-button-secondaryBackground, #313131);
+  --ds-button-fg: var(--vscode-button-secondaryForeground, #cccccc);
+  --ds-button-hover: var(--vscode-button-secondaryHoverBackground, #3c3c3c);
+  --ds-input: var(--vscode-input-background, #313131);
+  --ds-input-fg: var(--vscode-input-foreground, #cccccc);
+  --ds-input-border: var(--vscode-contrastBorder, var(--vscode-checkbox-border, #6b6b6b));
+  --ds-row-hover: var(--vscode-list-hoverBackground, #2a2d2e);
+  --ds-row-selected: var(--vscode-list-inactiveSelectionBackground, #37373d);
+  --ds-row-selected-fg: var(--vscode-list-inactiveSelectionForeground, var(--ds-fg));
+  --ds-used: #ffd24d;
+  --ds-used-bg: rgba(255, 210, 77, .14);
+  --ds-new: #6cc98f;
+  --ds-mono: var(--vscode-editor-font-family, ui-monospace, Consolas, monospace);
+  color-scheme: dark;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  color: var(--ds-fg);
+  background: var(--ds-bg);
+}
+
+.dossier-page--light {
+  --ds-bg: var(--vscode-editor-background, #ffffff);
+  --ds-fg: var(--vscode-foreground, #1f2328);
+  --ds-muted: var(--vscode-descriptionForeground, #5f6670);
+  --ds-panel: var(--vscode-sideBar-background, #f8f8f8);
+  --ds-border: var(--vscode-contrastBorder, var(--vscode-panel-border, #d8dee4));
+  --ds-code: var(--vscode-textCodeBlock-background, #eff1f3);
+  --ds-link: var(--vscode-textLink-foreground, #005fb8);
+  --ds-error: var(--vscode-errorForeground, #b42318);
+  --ds-warning: var(--vscode-editorWarning-foreground, #8a6100);
+  --ds-focus: var(--vscode-focusBorder, #005fb8);
+  --ds-accent: var(--vscode-button-background, #005fb8);
+  --ds-button: var(--vscode-button-secondaryBackground, #e5e5e5);
+  --ds-button-fg: var(--vscode-button-secondaryForeground, #1f2328);
+  --ds-button-hover: var(--vscode-button-secondaryHoverBackground, #d5d5d5);
+  --ds-input: var(--vscode-input-background, #ffffff);
+  --ds-input-fg: var(--vscode-input-foreground, #1f2328);
+  --ds-input-border: var(--vscode-contrastBorder, var(--vscode-checkbox-border, #8b949e));
+  --ds-row-hover: var(--vscode-list-hoverBackground, #ececec);
+  --ds-row-selected: var(--vscode-list-inactiveSelectionBackground, #dfe5ec);
+  --ds-used: #9a6700;
+  --ds-used-bg: rgba(255, 200, 40, .25);
+  --ds-new: #1a7f37;
+  color-scheme: light;
+}
+
+/* Where Mermaid measures a diagram, out of the page: it must not move it. */
+body > [id^='ddossier-diagram-'] { position: absolute; top: 100%; left: 0; width: 100%; }
+
+.dossier-loading { margin: auto; color: var(--ds-muted); font-size: 14px; }
+.dossier-muted { color: var(--ds-muted); font-weight: 400; }
+
+/* The header */
+.dossier-header { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 12px; border-bottom: 1px solid var(--ds-border); background: var(--ds-panel); }
+.dossier-header h1 { margin: 0; font-size: 15px; font-weight: 600; }
+.dossier-option { display: inline-flex; align-items: center; gap: 6px; }
+.dossier-compare { display: inline-flex; min-width: 0; align-items: center; gap: 6px; }
+.dossier-compare > :first-child { min-width: 0; max-width: 18em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dossier-working { min-width: 5.5em; color: var(--ds-muted); }
+.dossier-exports { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-left: auto; }
+.dossier-exports progress { width: 120px; accent-color: var(--ds-accent); }
+
+.dossier-page :is(select, input[type='search']) { min-height: 26px; padding: 2px 6px; color: var(--ds-input-fg); background: var(--ds-input); border: 1px solid var(--ds-input-border); border-radius: 3px; font: inherit; }
+.dossier-page input[type='checkbox'] { accent-color: var(--ds-accent); }
+
+.dossier-button { min-height: 26px; padding: 2px 10px; color: var(--ds-button-fg); background: var(--ds-button); border: 1px solid var(--vscode-contrastBorder, transparent); border-radius: 3px; font: inherit; cursor: pointer; }
+.dossier-button:hover:not([aria-disabled='true'], [aria-pressed='true']) { background: var(--ds-button-hover); }
+.dossier-button[aria-disabled='true'] { opacity: .5; cursor: default; }
+.dossier-button[aria-pressed='true'] { color: var(--ds-accent-fg); background: var(--ds-accent); }
+
+.dossier-link { padding: 0; border: 0; color: inherit; background: none; font: inherit; text-align: left; cursor: pointer; }
+.dossier-link:hover { text-decoration: underline; }
+
+.dossier-page :is(button, select, input, summary, a, [tabindex]):focus-visible { outline: 2px solid var(--ds-focus); outline-offset: -1px; }
+
+.dossier-error { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px; border-bottom: 1px solid var(--ds-error); }
+.dossier-said { flex: none; margin: 0; padding: 4px 12px; color: var(--ds-muted); border-bottom: 1px solid var(--ds-border); }
+.dossier-said:empty { padding: 0; border: 0; }
+
+/* Only where there is no room for the two columns: see the end. */
+.dossier-page .dossier-narrow { display: none; }
+
+/* The two columns */
+.dossier-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); }
+.dossier-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden auto; background: var(--ds-panel); }
+.dossier-divider { background: var(--ds-border); background-clip: content-box; padding: 0 2px; cursor: col-resize; touch-action: none; }
+.dossier-divider:hover { background-color: var(--ds-focus); }
+.dossier-preview { contain: layout paint style; min-width: 0; padding: 20px 28px 60vh; overflow: auto; overflow-anchor: none; font-size: 14px; user-select: text; }
+
+/* The outline */
+.dossier-outline { flex: 1 0 0; min-height: 220px; display: flex; flex-direction: column; }
+.dossier-filter { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; }
+.dossier-filter input { flex: 1 1 120px; min-width: 0; }
+.dossier-used-note button { margin-left: 6px; color: var(--ds-link); }
+.dossier-used-note { flex: none; margin: 0; padding: 0 10px 6px; color: var(--ds-muted); }
+.dossier-used-swatch { display: inline-block; width: 10px; height: 10px; margin-right: 6px; background: var(--ds-used-bg); border-left: 3px solid var(--ds-used); }
+.dossier-tree { contain: layout paint style; flex: 1 1 auto; min-height: 0; padding: 0 0 8px; overflow: auto; position: relative; }
+.dossier-nothing { padding: 4px 12px; }
+
+.dossier-row { position: relative; display: flex; align-items: center; gap: 5px; min-height: 24px; padding-right: 15px; border-left: 3px solid transparent; white-space: nowrap; cursor: pointer; user-select: none; }
+/* An outline may have thousands of rows: the ones out of sight are not laid out. */
+.dossier-row { height: 24px; content-visibility: auto; contain-intrinsic-size: auto 24px; }
+.dossier-row:hover { background: var(--ds-row-hover); }
+.dossier-row[data-used='here'] { background: var(--ds-used-bg); border-left-color: var(--ds-used); }
+.dossier-row[data-used='inside'] { border-left: 3px dotted var(--ds-used); }
+.dossier-row[aria-selected='true'] { color: var(--ds-row-selected-fg); background: var(--ds-row-selected); }
+.dossier-row[data-hidden] > :is(.dossier-title, .dossier-badge, .dossier-check) { opacity: .6; }
+.dossier-row[data-kind='PART'] > .dossier-title { font-weight: 600; }
+.dossier-row[data-kind='MISSING'] > .dossier-title { text-decoration: line-through; }
+.dossier-row[data-dragged] { opacity: .5; }
+.dossier-row[data-drop]::after { content: ''; position: absolute; left: 4px; right: 0; height: 2px; background: var(--ds-focus); }
+.dossier-row[data-drop='before']::after { top: 0; }
+.dossier-row[data-drop='after']::after { bottom: 0; }
+
+.dossier-twist { flex: none; width: 14px; height: 24px; display: grid; place-items: center; }
+.dossier-twist[data-open]::before { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateX(-1px) rotate(-45deg); }
+.dossier-twist[data-open='true']::before { transform: translateY(-2px) rotate(45deg); }
+
+.dossier-check { flex: none; position: relative; width: 15px; height: 15px; background: var(--ds-input); border: 1px solid var(--ds-input-border); border-radius: 3px; }
+/* A bigger target than the box. */
+.dossier-check::before { content: ''; position: absolute; inset: -5px -4px; }
+.dossier-check:not([data-mark='off']) { background: var(--ds-accent); border-color: var(--vscode-contrastBorder, var(--ds-accent)); }
+.dossier-check::after { content: ''; position: absolute; }
+.dossier-check[data-mark='on']::after { left: 4px; top: 1px; width: 5px; height: 9px; border: solid var(--ds-accent-fg); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.dossier-check[data-mark='mixed']::after { left: 2px; right: 2px; top: 5.5px; height: 2px; background: var(--ds-accent-fg); }
+
+.dossier-badge { flex: none; min-width: 18px; padding: 0 4px; border-radius: 3px; color: #1f2328; background: #d5dae0; font-size: 10px; font-weight: 700; line-height: 15px; text-align: center; }
+[data-kind='USE_CASE'] > .dossier-badge { background: #a5e3bd; }
+[data-kind='FLOW'] > .dossier-badge { background: #9adbe3; }
+[data-kind='COMMAND'] > .dossier-badge { background: #a3c8ff; }
+[data-kind='AGGREGATE'] > .dossier-badge { background: #ffe07d; }
+[data-kind='ENTITY'] > .dossier-badge { background: #fff0b8; }
+[data-kind='EVENT'] > .dossier-badge { background: #ffb57d; }
+[data-kind='RULE'] > .dossier-badge { background: #d8c5ff; }
+[data-kind='ADR'] > .dossier-badge { background: #f5c3dc; }
+[data-kind='MISSING'] > .dossier-badge { color: var(--ds-error); background: none; box-shadow: inset 0 0 0 1px var(--ds-error); }
+
+.dossier-title { flex: 0 1 auto; display: flex; min-width: 3em; }
+.dossier-title > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+/* What many titles have in common, such as the system, gives its room first, all but a letter and the ellipsis. */
+.dossier-title > .dossier-lead { flex-shrink: 10000; min-width: 1.7em; }
+.dossier-title mark { color: inherit; background: var(--vscode-editor-findMatchHighlightBackground, rgba(234, 160, 40, .45)); }
+.dossier-tag { flex: none; padding: 0 5px; border: 1px solid; border-radius: 8px; font-size: 10px; line-height: 14px; }
+.dossier-tag--new { color: var(--ds-new); }
+.dossier-tag--since-new { color: var(--ds-new); border-style: dashed; }
+.dossier-tag--since-changed { color: var(--ds-warning); border-style: dashed; }
+.dossier-tag--missing { color: var(--ds-error); }
+.dossier-row-end { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.dossier-full { padding: 0 6px; color: var(--ds-muted); background: none; border: 1px solid var(--ds-input-border); border-radius: 8px; font: inherit; font-size: 10px; line-height: 14px; cursor: pointer; }
+.dossier-full[data-on='true'] { color: var(--ds-accent-fg); background: var(--ds-accent); border-color: var(--ds-accent); }
+.dossier-grip { position: absolute; right: 0; width: 14px; height: 20px; opacity: 0; background: radial-gradient(circle, currentColor 1.1px, transparent 1.4px) 0 0 / 5px 5px; background-clip: content-box; padding: 3px 2px; cursor: grab; touch-action: none; }
+.dossier-row:is(:hover, :focus-visible) .dossier-grip { opacity: .7; }
+
+/* What is under the outline */
+.dossier-selected { flex: none; padding: 8px 12px; border-top: 1px solid var(--ds-border); }
+.dossier-selected p { margin: 0 0 4px; }
+.dossier-selected-name { overflow-wrap: anywhere; }
+.dossier-selected-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; }
+.dossier-panel { flex: none; border-top: 1px solid var(--ds-border); }
+.dossier-panel > summary { padding: 6px 12px; font-weight: 600; cursor: pointer; }
+.dossier-panel > ul { max-height: 24vh; margin: 0; padding: 0 12px 4px; overflow: auto; list-style: none; }
+.dossier-panel > .dossier-button { margin: 4px 12px 10px; }
+.dossier-problems li { padding: 3px 0; overflow-wrap: anywhere; }
+.dossier-severity { margin-right: 6px; padding: 0 5px; border: 1px solid; border-radius: 8px; font-size: 10px; color: var(--ds-warning); }
+[data-severity='ERROR'] > .dossier-severity { color: var(--ds-error); }
+.dossier-open { margin-left: 8px; color: var(--ds-link); }
+.dossier-files li { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+.dossier-files li > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dossier-files .dossier-muted { flex: none; }
+.dossier-remove { min-height: 20px; margin-left: auto; padding: 0 8px; }
+
+/* The preview */
+.dossier-diagram-waiting { min-height: 160px; margin: 0; display: grid; place-items: center; color: var(--ds-muted); border: 1px dashed var(--ds-border); border-radius: 4px; }
+.dossier-arrived { animation: dossier-arrived 1.6s ease-out; }
+@keyframes dossier-arrived { from { background: var(--ds-used-bg); } }
+@media (prefers-reduced-motion: reduce) { .dossier-arrived { animation-timing-function: step-end; } }
+
+/* High contrast: what a colour says elsewhere is a line here. */
+body.vscode-high-contrast .dossier-row[aria-selected='true'],
+body.vscode-high-contrast-light .dossier-row[aria-selected='true'] { outline: 1px solid var(--vscode-contrastActiveBorder, currentColor); outline-offset: -1px; background: none; }
+body.vscode-high-contrast .dossier-row:hover,
+body.vscode-high-contrast-light .dossier-row:hover { outline: 1px dashed var(--vscode-contrastActiveBorder, currentColor); outline-offset: -1px; }
+body.vscode-high-contrast .dossier-row:focus-visible,
+body.vscode-high-contrast-light .dossier-row:focus-visible { outline: 2px solid var(--ds-focus); }
+
+@media (max-width: 599px) {
+  .dossier-page .dossier-views { flex: none; display: flex; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--ds-border); background: var(--ds-panel); }
+  .dossier-views .dossier-button { flex: 1 1 0; }
+  .dossier-page .dossier-selected .dossier-narrow { display: inline-block; }
+  .dossier-body { grid-template-columns: minmax(0, 1fr) !important; }
+  .dossier-body > * { grid-area: 1 / 1; }
+  /* Out of sight and still there: an element is found and its diagrams are drawn. */
+  .dossier-body[data-view='outline'] > .dossier-preview, .dossier-body[data-view='document'] > .dossier-side { visibility: hidden; }
+  .dossier-body > .dossier-divider { display: none; }
+  .dossier-preview { padding: 14px 14px 40vh; }
+  .dossier-working:empty { display: none; }
+}

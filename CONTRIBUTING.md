@@ -27,6 +27,9 @@ pnpm install
 | `packages/stategraph-webview` | `@zenwave360/vistas-stategraph-webview` | Yes. The state graph panel (FX-R18) built by `apps/stategraph-webview`, packaged for IDE hosts. Its tests are the browser tests of the panel. |
 | `apps/stategraph-webview` | `@zenwave360/vistas-stategraph-webview-app` | No. Private host that builds the state graph page. |
 | `packages/stategraph-page` | `@zenwave360/vistas-stategraph-page` | No. Source-only: the panel (F, A, simulation, detail, findings, and E with the EventFlow component), its model and its host bridge. |
+| `packages/dossier-webview` | `@zenwave360/vistas-dossier-webview` | Yes. The page of a dossier (DOS-R16) built by `apps/dossier-webview`, packaged for IDE hosts. Its tests are the browser tests of the page. |
+| `apps/dossier-webview` | `@zenwave360/vistas-dossier-webview-app` | No. Private host that builds the dossier page, and its demo (`pnpm demo:dossier`). |
+| `packages/dossier-page` | `@zenwave360/vistas-dossier-page` | No. Source-only: the outline, the preview, the HTML export and the host bridge. |
 
 See [REPOSITORY_SCOPE.md](https://github.com/ZenWave360/zenwave-specs/blob/main/zenwave-architectural-vistas/REPOSITORY_SCOPE.md) for what belongs in this repository.
 
@@ -136,6 +139,7 @@ The workflow `package` input is a select:
 | `@zenwave360/eventcatalog-components` | Only that package, if it has pending Changesets |
 | `@zenwave360/vistas-eventflow-webview` | Only that package, if it has pending Changesets |
 | `@zenwave360/vistas-stategraph-webview` | Only that package, if it has pending Changesets |
+| `@zenwave360/vistas-dossier-webview` | Only that package, if it has pending Changesets |
 | `all` | Every public package that has pending Changesets, in one run |
 
 **Individual** means you pick one package. Other pending Changesets stay on `main` for a later run. Public packages keep independent versions.
