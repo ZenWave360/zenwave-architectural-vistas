@@ -1,0 +1,33 @@
+:root {
+  color-scheme: light;
+  --ds-bg: #ffffff;
+  --ds-fg: #1f2328;
+  --ds-border: #d0d7de;
+  --ds-panel: #f6f8fa;
+  --ds-code: #eff1f3;
+  --ds-link: #0550ae;
+  --ds-error: #b42318;
+  --ds-mono: ui-monospace, Consolas, "Liberation Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #ffffff; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+main { padding: 32px 24px 64px; }
+.dossier-notice { max-width: 62rem; margin: 0 auto 1.5em; padding: 8px 12px; border: 1px solid var(--ds-error); border-radius: 4px; }
+@media print {
+  @page { margin: 16mm 14mm; }
+  body { font-size: 10.5pt; }
+  main { padding: 0; }
+  .dossier-document > section { max-width: none; }
+  /* On paper nothing opens with a click: every collapsed block is printed open (spec:flows/dossier#dos-r20). */
+  details::details-content { display: block; block-size: auto; content-visibility: visible; }
+  .dossier-document details { padding: 0; border: 0; }
+  .dossier-document summary { margin: 0 0 6px; padding: 0; border: 0; font-weight: 600; list-style: none; }
+  .dossier-document details[open] > summary { border: 0; }
+  .dossier-document :is(h1, h2, h3, h4, h5, h6), .dossier-document summary { break-after: avoid; }
+  .dossier-document :is(tr, .dossier-diagram) { break-inside: avoid; }
+  .dossier-document .dossier-diagram { overflow: visible; background: none; }
+  .dossier-document .dossier-diagram svg { min-width: 0 !important; max-height: 235mm; }
+  .dossier-document .dossier-table { overflow: visible; }
+  .dossier-document table { overflow-wrap: anywhere; }
+  .dossier-document pre { white-space: pre-wrap; }
+}

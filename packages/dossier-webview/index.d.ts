@@ -1,0 +1,126 @@
+export declare const DOSSIER_WEBVIEW_PROTOCOL: 'zenwave.dossier.webview';
+export declare const DOSSIER_WEBVIEW_PROTOCOL_VERSION: 1;
+export declare const DOSSIER_WEBVIEW_DIRECTORY: 'webview';
+export declare const DOSSIER_WEBVIEW_ENTRY: 'webview/index.html';
+export declare const DOSSIER_WEBVIEW_INBOUND_MESSAGES: readonly ['state', 'error'];
+export declare const DOSSIER_WEBVIEW_OUTBOUND_MESSAGES: readonly ['ready', 'check', 'full', 'preset', 'order', 'addFiles', 'removeFile', 'openSource', 'openLink', 'export'];
+
+export type DossierPreset = 'stakeholders' | 'architects';
+
+/** An element of a selection. The page keeps the fields it does not know, such as the marks of dsl-docs (`byHand`, `stale`). */
+export interface DossierItem {
+  id: string;
+  checked: boolean;
+  /** Only for a blueprint. */
+  full?: boolean;
+  /** Nobody has acted on it yet. */
+  new?: boolean;
+  items?: DossierItem[];
+  [extra: string]: unknown;
+}
+
+/** What a `*.dossier.json` holds. */
+export interface DossierSelection {
+  preset: DossierPreset;
+  files?: string[];
+  items?: DossierItem[] | null;
+  [extra: string]: unknown;
+}
+
+export type DossierNodeKind = 'PART' | 'USE_CASE' | 'FLOW' | 'BLUEPRINT' | 'GROUP' | 'BLOCK' | 'COMMAND' | 'AGGREGATE' | 'EVENT' | 'RULE' | 'ADR' | 'TERM' | 'MISSING';
+
+/** An element of the outline. dsl-docs leaves out a field with its default value: false, or an empty list. */
+export interface DossierNode {
+  id: string;
+  kind: DossierNodeKind;
+  title: string;
+  checked: boolean;
+  new?: boolean;
+  full?: boolean;
+  usedBy?: string[];
+  children?: DossierNode[];
+  [extra: string]: unknown;
+}
+
+export interface DossierProblem {
+  severity: 'ERROR' | 'WARNING';
+  kind: string;
+  message: string;
+  /** The path of a file, as in `sources`. */
+  source?: string;
+  /** The id of an element of the outline. */
+  item?: string;
+}
+
+export interface DossierSource {
+  path: string;
+  uri: string;
+  kind: string;
+}
+
+/**
+ * Host to page: what to show. selection, outline, document and sources are the result of zenwave/dossier, passed through unchanged.
+ * A field that is left out keeps what the page has, so `{ revision, busy: true }` only says that the host is working.
+ */
+export interface StateMessage {
+  type: 'state';
+  payload: {
+    /** Grows with every new state. The page drops a state with a smaller one than it has. */
+    revision: number;
+    /** The name of the dossier: in the header, and the title of the HTML. */
+    title?: string;
+    selection?: DossierSelection;
+    outline?: { parts: DossierNode[]; problems: DossierProblem[] };
+    document?: { content: string; problems: DossierProblem[] };
+    sources?: DossierSource[];
+    /**
+     * The host is still working on something the user did, which this state may not have: the page keeps showing it. Without `busy` the
+     * state is the answer to everything the user did, and it wins.
+     */
+    busy?: boolean;
+  };
+}
+
+/** Host to page: something could not be done. The page shows it and undoes what the user did since the last state. */
+export interface ErrorMessage {
+  type: 'error';
+  payload: { message: string };
+}
+
+export type DossierWebviewInboundMessage = StateMessage | ErrorMessage;
+
+/** Page to host, sent once when the page has loaded. The host answers with the first state. */
+export interface ReadyMessage {
+  type: 'ready';
+  payload: { protocol: typeof DOSSIER_WEBVIEW_PROTOCOL; protocolVersion: number };
+}
+
+/** The user checked or unchecked an element: `action.check` of zenwave/dossier. */
+export interface CheckMessage { type: 'check'; payload: { id: string; checked: boolean } }
+
+/** The user turned Full blueprint on or off: `action.full`. */
+export interface FullMessage { type: 'full'; payload: { id: string; full: boolean } }
+
+/** The user chose another preset: `action.preset`. */
+export interface PresetMessage { type: 'preset'; payload: { preset: DossierPreset } }
+
+/** The user moved an element: the whole tree in its new order, to be the `items` of the selection. */
+export interface OrderMessage { type: 'order'; payload: { items: DossierItem[] } }
+
+/** The user wants to add files: the host asks which, and adds them to `selection.files`. */
+export interface AddFilesMessage { type: 'addFiles' }
+
+/** The user removed a file that was added by hand. */
+export interface RemoveFileMessage { type: 'removeFile'; payload: { path: string } }
+
+/** The user wants to see a file: a `path` of `sources`. */
+export interface OpenSourceMessage { type: 'openSource'; payload: { path: string } }
+
+/** The user clicked a link of the document that leaves it: `http`, `https` or `mailto`. The document is not trusted: ask as for any other link. */
+export interface OpenLinkMessage { type: 'openLink'; payload: { href: string } }
+
+/** The user exports the document: the Markdown as it was received, or one HTML file. The host saves it. */
+export interface ExportMessage { type: 'export'; payload: { format: 'markdown' | 'html'; content: string } }
+
+export type DossierWebviewOutboundMessage = ReadyMessage | CheckMessage | FullMessage | PresetMessage | OrderMessage | AddFilesMessage
+  | RemoveFileMessage | OpenSourceMessage | OpenLinkMessage | ExportMessage;

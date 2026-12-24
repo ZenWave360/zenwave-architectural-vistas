@@ -1,0 +1,32 @@
+{
+  "name": "@zenwave360/vistas-dossier-page",
+  "version": "0.0.0",
+  "description": "The dossier page (spec:flows/dossier#dos-r16): the outline with its checks beside the preview of the Markdown, the HTML export, and the host bridge. Source only.",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./bootstrap": "./src/bootstrap.ts",
+    "./protocol": "./src/protocol.ts",
+    "./page.css": "./src/page.css",
+    "./vite": "./src/vite.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "dompurify": "3.4.17",
+    "markdown-it": "14.3.2",
+    "mermaid": "12.2.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "14.2.0",
+    "@types/react": "^18.2.55",
+    "@types/react-dom": "^18.2.19",
+    "typescript": "^5.3.3",
+    "vite": "^7.3.0"
+  }
+}

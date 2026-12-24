@@ -1,0 +1,41 @@
+{
+  "name": "@zenwave360/vistas-dossier-webview",
+  "version": "0.1.0",
+  "description": "Static dossier webview bundle for IDE hosts such as VS Code webviews: the outline of a dossier with its checks, the live preview of its Markdown with its diagrams, and the HTML export",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZenWave360/zenwave-architectural-vistas.git",
+    "directory": "packages/dossier-webview"
+  },
+  "files": [
+    "webview",
+    "index.js",
+    "index.d.ts",
+    "README.md"
+  ],
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./protocol.json": "./webview/protocol.json",
+    "./webview/*": "./webview/*",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "pnpm --filter @zenwave360/vistas-dossier-webview-app build && node scripts/copy-webview.mjs",
+    "check": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@zenwave360/vistas-dossier-webview-app": "workspace:*",
+    "typescript": "^5.3.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

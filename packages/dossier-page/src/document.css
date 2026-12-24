@@ -1,0 +1,53 @@
+/* The document, in the preview and in the exported file. The colours are variables that each of the two sets. */
+.dossier-document {
+  color: var(--ds-fg);
+  background: var(--ds-bg);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.dossier-document > section { max-width: 62rem; margin: 0 auto; }
+
+.dossier-document :is(h1, h2, h3, h4, h5, h6) { margin: 1.5em 0 .5em; line-height: 1.25; font-weight: 600; }
+.dossier-document h1 { margin-top: 0; padding-bottom: .3em; border-bottom: 1px solid var(--ds-border); font-size: 1.9em; }
+.dossier-document h2 { margin-top: 2em; padding-bottom: .25em; border-bottom: 1px solid var(--ds-border); font-size: 1.5em; }
+.dossier-document h3 { font-size: 1.25em; }
+.dossier-document h4 { font-size: 1.08em; }
+.dossier-document :is(h5, h6) { font-size: 1em; }
+
+.dossier-document :is(p, ul, ol, pre, blockquote, details) { margin: 0 0 1em; }
+.dossier-document :is(ul, ol) { padding-left: 1.8em; }
+.dossier-document li > :is(ul, ol) { margin: 0; }
+.dossier-document a { color: var(--ds-link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.dossier-document a code { color: inherit; }
+.dossier-document hr { border: 0; border-top: 1px solid var(--ds-border); }
+.dossier-document blockquote { padding: 0 1em; border-left: 4px solid var(--ds-border); }
+
+.dossier-document code { padding: 1px 4px; border-radius: 3px; background: var(--ds-code); font-family: var(--ds-mono); font-size: .92em; }
+.dossier-document pre { padding: 8px 12px; overflow: auto; border-radius: 3px; background: var(--ds-code); }
+.dossier-document pre code { padding: 0; background: none; }
+
+.dossier-document .dossier-table { margin: 0 0 1em; overflow-x: auto; }
+.dossier-document table { width: 100%; border-collapse: collapse; overflow-wrap: break-word; }
+.dossier-document :is(th, td) { padding: 4px 10px; border: 1px solid var(--ds-border); text-align: left; vertical-align: top; }
+.dossier-document th { background: var(--ds-panel); font-weight: 600; }
+
+.dossier-document details { padding: 0 12px; border: 1px solid var(--ds-border); border-radius: 4px; }
+.dossier-document summary { margin: 0 -12px; padding: 5px 12px; cursor: pointer; }
+.dossier-document details[open] > summary { margin-bottom: 8px; border-bottom: 1px solid var(--ds-border); }
+
+.dossier-document .dossier-diagram {
+  margin: 0 0 1em;
+  overflow-x: auto;
+  /* A shade at a side with more to see: the scroll bar of a tall diagram is far below. */
+  background:
+    linear-gradient(to right, var(--ds-bg) 40%, transparent) left / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--ds-bg) 40%, transparent) right / 40px 100% no-repeat local,
+    linear-gradient(to right, rgba(128, 128, 128, .45), transparent) left / 14px 100% no-repeat scroll,
+    linear-gradient(to left, rgba(128, 128, 128, .45), transparent) right / 14px 100% no-repeat scroll;
+}
+.dossier-document .dossier-diagram svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.dossier-document .dossier-diagram-error { margin: 0 0 6px; color: var(--ds-error); }
+
+/* The multiplicities of a class diagram are on the page itself, and Mermaid paints them for a white one. */
+.dossier-document svg[id] g.edgeTerminals :is(text, tspan) { fill: var(--ds-fg); }

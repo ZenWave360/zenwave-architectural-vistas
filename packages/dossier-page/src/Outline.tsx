@@ -1,0 +1,395 @@
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { ancestors, count, fold, markOf, placeOf, rowsOf, type Mark, type Row } from './tree.ts';
+import type { DossierNode } from './types.ts';
+
+/** What each kind is called, and the letters of its badge. The parts, the groups and the blocks of a flow have none: they are not elements. */
+export const KINDS: Record<string, { name: string; badge?: string }> = {
+  PART: { name: 'Part' },
+  GROUP: { name: 'Group' },
+  BLOCK: { name: 'Section' },
+  USE_CASE: { name: 'Use case', badge: 'UC' },
+  FLOW: { name: 'Business flow', badge: 'F' },
+  BLUEPRINT: { name: 'Blueprint', badge: 'BP' },
+  COMMAND: { name: 'Command', badge: 'C' },
+  AGGREGATE: { name: 'Aggregate', badge: 'A' },
+  EVENT: { name: 'Event', badge: 'E' },
+  RULE: { name: 'Rule', badge: 'R' },
+  ADR: { name: 'Architecture decision', badge: 'D' },
+  TERM: { name: 'Glossary term', badge: 'T' },
+  MISSING: { name: 'Missing element', badge: '?' },
+};
+
+export interface OutlineProps {
+  parts: DossierNode[];
+  selected: string | undefined;
+  /** The chosen use case: what it uses is marked. */
+  useCase: DossierNode | undefined;
+  /** Opens what is above an element and brings it into view; a new object each time. */
+  reveal: { id: string } | undefined;
+  onSelect(id: string): void;
+  onClearUseCase(): void;
+  onCheck(id: string, checked: boolean): void;
+  onFull(id: string, full: boolean): void;
+  onMove(id: string, index: number): void;
+}
+
+interface Drag {
+  id: string;
+  /** Where it goes if it is dropped now. */
+  index: number;
+  /** The row the line is drawn on, and on which side. */
+  at: string;
+  side: 'before' | 'after';
+}
+
+const MARKS: Record<Mark, 'true' | 'false' | 'mixed'> = { on: 'true', off: 'false', mixed: 'mixed' };
+
+export function Outline({ parts, selected, useCase, reveal, onSelect, onClearUseCase, onCheck, onFull, onMove }: OutlineProps) {
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
+  const [filter, setFilter] = useState('');
+  const [onlyNew, setOnlyNew] = useState(false);
+  const [focused, setFocused] = useState<string>();
+  const [drag, setDrag] = useState<Drag>();
+  const tree = useRef<HTMLDivElement>(null);
+  const typed = useRef({ text: '', at: 0 });
+  const newCount = useMemo(() => count(parts, (node) => node.new), [parts]);
+  const filtering = filter.trim() !== '' || (onlyNew && newCount > 0);
+
+  // The parts start open, also one that comes later.
+  const seenParts = useRef(new Set<string>());
+  useLayoutEffect(() => {
+    const fresh = parts.filter((part) => !seenParts.current.has(part.id)).map((part) => part.id);
+    if (fresh.length === 0) return;
+    fresh.forEach((id) => seenParts.current.add(id));
+    setExpanded((open) => new Set([...open, ...fresh]));
+  }, [parts]);
+
+  const rows = useMemo(
+    () => rowsOf(parts, { expanded, filter, onlyNew: onlyNew && newCount > 0, useCase: useCase?.id }),
+    [parts, expanded, filter, onlyNew, newCount, useCase?.id],
+  );
+  const matches = filtering ? rows.filter((row) => row.matches).length : 0;
+
+  // One row takes the focus of the tab key. When it goes away the row that took its place does.
+  const focusedAt = useRef(0);
+  const found = rows.findIndex((row) => row.node.id === focused);
+  const active = found >= 0 ? found : Math.min(focusedAt.current, rows.length - 1);
+  focusedAt.current = Math.max(0, active);
+  const activeId = rows[active]?.node.id;
+  const hadFocus = useRef(false);
+  const rowElement = useCallback((id: string) => tree.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`), []);
+  useLayoutEffect(() => {
+    if (!hadFocus.current || !activeId || tree.current?.contains(document.activeElement)) return;
+    if (document.activeElement === document.body) rowElement(activeId)?.focus({ preventScroll: true });
+  });
+
+  const focusRow = useCallback((id: string) => {
+    setFocused(id);
+    const element = rowElement(id);
+    element?.focus({ preventScroll: true });
+    element?.scrollIntoView({ block: 'nearest' });
+  }, [rowElement]);
+
+  useEffect(() => {
+    if (!reveal) return;
+    const above = ancestors(parts, reveal.id).map((node) => node.id);
+    setFilter('');
+    setOnlyNew(false);
+    setExpanded((open) => new Set([...open, ...above]));
+    setFocused(reveal.id);
+    requestAnimationFrame(() => {
+      const element = rowElement(reveal.id);
+      element?.scrollIntoView({ block: 'center' });
+      element?.focus({ preventScroll: true });
+    });
+    // Only when it is asked for: a new state does not move the outline.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reveal]);
+
+  const toggle = useCallback((id: string, open: boolean) => setExpanded((current) => {
+    const next = new Set(current);
+    if (open) next.add(id);
+    else next.delete(id);
+    return next;
+  }), []);
+
+  const move = (row: Row, by: number) => {
+    const place = placeOf(parts, row.node.id);
+    if (filtering || !place) return;
+    const index = place.index + by;
+    if (index < 0 || index >= place.size) return;
+    onMove(row.node.id, index);
+    requestAnimationFrame(() => focusRow(row.node.id));
+  };
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const row = rows[active];
+    if (!row) return;
+    const { node } = row;
+    const go = (index: number) => { if (rows[index]) focusRow(rows[index]!.node.id); };
+    if (event.altKey && !event.ctrlKey && !event.metaKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) move(row, event.key === 'ArrowUp' ? -1 : 1);
+    else if (event.altKey || event.ctrlKey || event.metaKey) return;
+    else if (event.key === 'ArrowDown') go(active + 1);
+    else if (event.key === 'ArrowUp') go(active - 1);
+    else if (event.key === 'Home') go(0);
+    else if (event.key === 'End') go(rows.length - 1);
+    else if (event.key === 'ArrowRight') {
+      if (node.children.length === 0) return;
+      if (!row.expanded) toggle(node.id, true);
+      else go(active + 1);
+    } else if (event.key === 'ArrowLeft') {
+      if (row.expanded && !filtering) toggle(node.id, false);
+      else if (row.parentId) focusRow(row.parentId);
+    } else if (event.key === ' ') onCheck(node.id, !node.checked);
+    else if (event.key === 'Enter') onSelect(node.id);
+    else if (event.key === '*') setExpanded((open) => new Set([...open, ...rows.filter((other) => other.parentId === row.parentId).map((other) => other.node.id)]));
+    else if (event.key.length === 1 && /\S/.test(event.key)) {
+      const now = Date.now();
+      typed.current = { text: (now - typed.current.at < 700 ? typed.current.text : '') + fold(event.key), at: now };
+      const { text } = typed.current;
+      const from = text.length > 1 ? active : active + 1;
+      const next = [...rows.slice(from), ...rows.slice(0, from)].find((other) => fold(other.node.title).startsWith(text));
+      if (next) focusRow(next.node.id);
+    } else return;
+    event.preventDefault();
+  };
+
+  // ---- dragging: a row by its handle, among its siblings only
+
+  const dragging = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => () => dragging.current?.(), []);
+  const startDrag = useCallback((event: ReactPointerEvent, id: string) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const box = tree.current!;
+    const siblings = [...box.querySelectorAll<HTMLElement>('[role=treeitem]')].filter((element, _index, all) => element.dataset.parent === all.find((row) => row.dataset.id === id)?.dataset.parent);
+    const from = siblings.findIndex((element) => element.dataset.id === id);
+    let target: Drag | undefined;
+    let y = event.clientY;
+    const aim = () => {
+      const all = [...box.querySelectorAll<HTMLElement>('[role=treeitem]')];
+      // A sibling is as tall as everything open inside it.
+      const blocks = siblings.map((element, index) => {
+        const next = siblings[index + 1];
+        const start = all.indexOf(element);
+        let end = start;
+        while (end + 1 < all.length && all[end + 1] !== next && Number(all[end + 1]!.getAttribute('aria-level')) > Number(element.getAttribute('aria-level'))) end += 1;
+        return { top: element.getBoundingClientRect().top, bottom: all[end]!.getBoundingClientRect().bottom, last: all[end]!.dataset.id! };
+      });
+      const over = blocks.filter((block) => y > (block.top + block.bottom) / 2).length;
+      const index = over > from ? over - 1 : over;
+      target = over === 0
+        ? { id, index, at: siblings[0]!.dataset.id!, side: 'before' }
+        : { id, index, at: blocks[over - 1]!.last, side: 'after' };
+      setDrag(target);
+    };
+    const onPointerMove = (moved: PointerEvent) => { y = moved.clientY; aim(); };
+    const timer = setInterval(() => {
+      const { top, bottom } = box.getBoundingClientRect();
+      const by = y < top + 24 ? -12 : y > bottom - 24 ? 12 : 0;
+      if (by === 0) return;
+      box.scrollTop += by;
+      aim();
+    }, 40);
+    const stop = () => {
+      clearInterval(timer);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', stop);
+      window.removeEventListener('keydown', onEscape, true);
+      dragging.current = undefined;
+      setDrag(undefined);
+    };
+    const onPointerUp = () => {
+      const drop = target;
+      stop();
+      if (drop && drop.index !== from) onMove(id, drop.index);
+    };
+    const onEscape = (key: globalThis.KeyboardEvent) => {
+      if (key.key !== 'Escape') return;
+      key.preventDefault();
+      key.stopPropagation();
+      stop();
+    };
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', stop);
+    window.addEventListener('keydown', onEscape, true);
+    dragging.current = stop;
+  }, [onMove]);
+
+  const actions = useMemo(() => ({
+    toggle,
+    startDrag,
+    check: onCheck,
+    full: onFull,
+    select: (id: string) => { setFocused(id); onSelect(id); },
+    focus: setFocused,
+  }), [toggle, startDrag, onCheck, onFull, onSelect]);
+
+  return (
+    <div className="dossier-outline">
+      <div className="dossier-filter">
+        <input
+          type="search"
+          value={filter}
+          placeholder="Filter the outline"
+          aria-label="Filter the outline"
+          onChange={(event) => setFilter(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && filter) { event.preventDefault(); setFilter(''); }
+            if (event.key === 'ArrowDown' && activeId) { event.preventDefault(); focusRow(activeId); }
+          }}
+        />
+        {newCount > 0 && (
+          <button type="button" className="dossier-button" aria-pressed={onlyNew} onClick={() => setOnlyNew((value) => !value)}>{newCount} new</button>
+        )}
+        {filtering && <span className="dossier-muted" role="status">{matches === 1 ? '1 match' : `${matches} matches`}</span>}
+      </div>
+      {useCase && (
+        <p className="dossier-used-note"><span className="dossier-used-swatch" aria-hidden="true" />Used by “{useCase.title}”<button type="button" className="dossier-link" onClick={onClearUseCase}>Clear</button></p>
+      )}
+      <div
+        ref={tree}
+        className="dossier-tree"
+        role="tree"
+        aria-label="Outline of the document"
+        onKeyDown={onKeyDown}
+        onFocus={() => { hadFocus.current = true; }}
+        onBlur={(event) => { if (event.relatedTarget) hadFocus.current = false; }}
+      >
+        {rows.map((row) => (
+          <OutlineRow
+            key={`${row.parentId ?? ''}\n${row.node.id}`}
+            node={row.node}
+            level={row.level}
+            position={row.position}
+            size={row.size}
+            parentId={row.parentId}
+            expanded={row.expanded}
+            hidden={row.hidden}
+            used={row.used}
+            usedInside={row.usedInside}
+            query={row.matches ? filter.trim() : ''}
+            active={row.node.id === activeId}
+            selected={row.node.id === selected}
+            movable={!filtering && row.size > 1}
+            dragged={drag?.id === row.node.id}
+            drop={drag?.at === row.node.id ? drag.side : undefined}
+            actions={actions}
+          />
+        ))}
+        {rows.length === 0 && <p className="dossier-muted dossier-nothing">Nothing matches the filter.</p>}
+      </div>
+    </div>
+  );
+}
+
+interface OutlineRowProps extends Omit<Row, 'matches'> {
+  query: string;
+  active: boolean;
+  selected: boolean;
+  movable: boolean;
+  dragged: boolean;
+  drop: 'before' | 'after' | undefined;
+  actions: {
+    toggle(id: string, open: boolean): void;
+    startDrag(event: ReactPointerEvent, id: string): void;
+    check(id: string, checked: boolean): void;
+    full(id: string, full: boolean): void;
+    select(id: string): void;
+    focus(id: string): void;
+  };
+}
+
+/** What a screen reader says of a row besides its title and its check. */
+function describe({ node, hidden, used }: Pick<OutlineRowProps, 'node' | 'hidden' | 'used'>): string {
+  return [
+    node.title,
+    KINDS[node.kind]?.name,
+    node.kind === 'MISSING' ? 'not found in the models' : undefined,
+    node.new ? 'new' : undefined,
+    node.full ? 'full blueprint' : undefined,
+    used ? 'used by the selected use case' : undefined,
+    hidden && node.checked ? 'not shown, because something above it is not checked' : undefined,
+    node.kind === 'PART' && node.children.length === 0 ? 'empty' : undefined,
+  ].filter(Boolean).join(', ');
+}
+
+const OutlineRow = memo(function OutlineRow({ node, level, position, size, parentId, expanded, hidden, used, usedInside, query, active, selected, movable, dragged, drop, actions }: OutlineRowProps) {
+  const mark = markOf(node);
+  const kind = KINDS[node.kind];
+  const branch = node.children.length > 0;
+  return (
+    <div
+      role="treeitem"
+      className="dossier-row"
+      data-id={node.id}
+      data-parent={parentId ?? ''}
+      data-kind={node.kind}
+      data-hidden={hidden || undefined}
+      data-used={used ? 'here' : usedInside ? 'inside' : undefined}
+      data-dragged={dragged || undefined}
+      data-drop={drop}
+      aria-level={level}
+      aria-posinset={position}
+      aria-setsize={size}
+      aria-expanded={branch ? expanded : undefined}
+      aria-checked={MARKS[mark]}
+      aria-selected={selected}
+      aria-label={describe({ node, hidden, used })}
+      tabIndex={active ? 0 : -1}
+      style={{ paddingLeft: (level - 1) * 14 + 4 }}
+      onClick={() => actions.select(node.id)}
+      onFocus={() => actions.focus(node.id)}
+    >
+      <span
+        className="dossier-twist"
+        data-open={branch ? expanded : undefined}
+        aria-hidden="true"
+        onClick={(event) => { if (branch) { event.stopPropagation(); actions.toggle(node.id, !expanded); } }}
+      />
+      <span
+        className="dossier-check"
+        data-mark={mark}
+        aria-hidden="true"
+        onClick={(event) => { event.stopPropagation(); actions.check(node.id, !node.checked); }}
+      />
+      {kind?.badge && <span className="dossier-badge" title={kind.name} aria-hidden="true">{kind.badge}</span>}
+      <span className="dossier-title" title={node.kind === 'MISSING' ? `${node.id}: not found in the models` : node.title}><Title text={node.title} query={query} /></span>
+      {node.kind === 'MISSING' && <span className="dossier-tag dossier-tag--missing">missing</span>}
+      {node.new && <span className="dossier-tag dossier-tag--new">new</span>}
+      {node.kind === 'PART' && !branch && <span className="dossier-muted">empty</span>}
+      <span className="dossier-row-end">
+        {node.kind === 'BLUEPRINT' && (
+          <button
+            type="button"
+            tabIndex={-1}
+            className="dossier-full"
+            aria-hidden="true"
+            data-on={node.full}
+            title={node.full ? 'Full blueprint: everything in the model is included, also what is added to it later' : 'Include everything in the model, also what is added to it later'}
+            onClick={(event) => { event.stopPropagation(); actions.full(node.id, !node.full); }}
+          >
+            Full
+          </button>
+        )}
+        {movable && <span className="dossier-grip" title="Drag to reorder, or Alt+Up and Alt+Down" aria-hidden="true" onPointerDown={(event) => actions.startDrag(event, node.id)} onClick={(event) => event.stopPropagation()} />}
+      </span>
+    </div>
+  );
+});
+
+/** `Shop - Orders` and `OrdersService.placeOrder` in two parts, so that a narrow outline keeps the last one. The match of the filter is marked. */
+function Title({ text, query }: { text: string; query: string }) {
+  const cut = /^(?:.* - |[\w$]+\.(?=[\w$]+$))/.exec(text)?.[0].length ?? 0;
+  // Without accents a letter is still one letter, so the place is the same.
+  const folded = Array.from(text, (letter) => fold(letter) || letter).join('');
+  const at = query && folded.length === text.length ? folded.indexOf(fold(query)) : -1;
+  const end = at < 0 ? -1 : at + fold(query).length;
+  const piece = (from: number, to: number) => {
+    const [start, stop] = [Math.max(from, at), Math.min(to, end)];
+    return stop <= start ? text.slice(from, to) : <>{text.slice(from, start)}<mark>{text.slice(start, stop)}</mark>{text.slice(stop, to)}</>;
+  };
+  return <>{cut > 0 && <span className="dossier-lead">{piece(0, cut)}</span>}<span>{piece(cut, text.length)}</span></>;
+}
