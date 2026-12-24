@@ -519,8 +519,10 @@ describe('the dossier page in a browser', { skip }, () => {
       await click(page, `[...document.querySelectorAll('button')].find((one) => one.textContent === 'Add files…')`);
       assert.equal((await sent(page, 'addFiles')).length, 1);
       await click(page, `${row(PLACE_ORDER)}.querySelector('.dossier-title')`);
-      await click(page, bySelected('Show in the document'));
+      await page.evaluate(`${bySelected('Show in the document')}.focus()`);
+      await press(page, 'Enter');
       assert.deepEqual([await visible('.dossier-tree'), await visible('.dossier-preview')], [false, true]);
+      assert.equal(await page.evaluate(`document.activeElement === document.querySelector('.dossier-preview')`), true, 'the keyboard goes where the user looks');
       assert.equal((await reading(page)).heading, 'Place an order');
       assert.equal(await page.evaluate(`document.documentElement.scrollWidth <= innerWidth && document.querySelector('.dossier-page').scrollWidth <= innerWidth`), true);
       await shot(page, `narrow-document-${width}`);
@@ -633,15 +635,17 @@ describe('the dossier page in a browser', { skip }, () => {
       'sequenceDiagram\n  participant A\n  properties A: {"class":"x","icon":"http://evil.test/ic.png"}\n  A->>A: hi',
       'sequenceDiagram\n  rect url(http://evil.test/rect.png)\n  A->>A: hi\n  end',
       'classDiagram\n  class A\n  style A fill:url(http://evil.test/cs.png)',
-      'flowchart TD\n  a["see http://example.org/x"] --> b',
+      'sequenceDiagram\n  accTitle: {"properties":{"icon":"http://evil.test/title.png"}}\n  participant A\n  details A: chart-title-dossier-diagram-7\n  A->>A: hi',
+      'flowchart TD\n  a["see http://example.org/x"] --> b["url(orderId)"]',
+      'sequenceDiagram\n  A->>B: Upload image: https://evil.test/x.png\n  B->>A: src(x), url(orderId)',
     ];
     const content = `# T\n\n${sources.map((source, index) => `## ${index}\n\n\`\`\`mermaid\n${source}\n\`\`\`\n`).join('\n')}`;
     const page = await openPage({ ...architects, document: { content, problems: [] } });
     await page.waitFor(`document.querySelectorAll('.dossier-diagram:is([data-state=drawn], [data-state=failed])').length === ${sources.length}`);
-    assert.deepEqual([await drawn(page), await page.evaluate(`document.querySelectorAll('.dossier-diagram[data-state=failed]').length`)], [1, 6]);
+    assert.deepEqual([await drawn(page), await page.evaluate(`document.querySelectorAll('.dossier-diagram[data-state=failed]').length`)], [2, 7]);
     await click(page, `document.querySelectorAll('.dossier-exports button')[1]`);
     await page.waitFor(`window.__sent.some((message) => message.type === 'export')`);
-    assert.match((await last(page, 'export')).payload.content, /6 of 7 diagrams could not be drawn/);
+    assert.match((await last(page, 'export')).payload.content, /7 of 9 diagrams could not be drawn/);
     await assertClean(page, { warnings: [/is exported as text/] });
   });
 
@@ -800,7 +804,7 @@ describe('the dossier page in a browser', { skip }, () => {
     const whole = await time(`window.postMessage(${JSON.stringify({ type: 'state', payload: { ...stakeholders, revision: 3 } })}, '*')`);
     const everything = await time(`window.postMessage(${JSON.stringify({ type: 'state', payload: { ...fixture('arcadia-everything'), revision: 4 } })}, '*')`);
     t.diagnostic(`check to paint ${toggle} ms; answer to paint ${small} ms (one section of 2454 lines changed), ${whole} ms (another document of 123 lines), ${everything} ms (${fixture('arcadia-everything').document.content.split('\n').length} new lines)`);
-    assert.ok(toggle < 500, `${toggle} ms`);
+    assert.ok(toggle < 400, `${toggle} ms`);
     assert.ok(small < 1000, `${small} ms`);
     await assertClean(page);
   });
@@ -808,6 +812,8 @@ describe('the dossier page in a browser', { skip }, () => {
   test('an outline of 2,000 open rows answers', async (t) => {
     const group = (at, name, kind) => ({ id: `m${at}.zdl#${name}`, kind: 'GROUP', title: name, checked: true, children: Array.from({ length: 50 }, (_, index) => ({ id: `m${at}.zdl#${name}.S.${name}${index}`, kind, title: `S${at}.${name}${index}`, checked: true, usedBy: [PLACE_ORDER] })) });
     const many = withBlueprints(() => Array.from({ length: 20 }, (_, at) => ({ id: `m${at}.zdl`, kind: 'BLUEPRINT', title: `Context ${at}`, checked: true, children: [group(at, 'commands', 'COMMAND'), group(at, 'events', 'EVENT')] })));
+    // Its document is as long: a check in the outline does not lay it out again.
+    many.document = { problems: [], content: `# T\n\n## Blueprints\n\n${Array.from({ length: 20 }, (_, at) => `### Context ${at}\n\n${['commands', 'events'].map((name) => `#### ${name}\n\n${Array.from({ length: 50 }, (_, index) => `##### \`${name}${index}\`\n\n- Emits: x\n\n<details>\n<summary>Fields</summary>\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\n</details>\n\n`).join('')}`).join('')}`).join('')}` };
     const page = await openPage(many);
     await pause(200);
     await settled(page);
@@ -824,10 +830,33 @@ describe('the dossier page in a browser', { skip }, () => {
     const move = await time(`${row('m3.zdl#events.S.events5')}.click()`);
     const filter = await typed('s');
     await page.waitFor(`document.querySelectorAll('[role=treeitem]').length > 2000`);
+    // The keyboard does not wait for the rows that are still to be drawn.
+    const goes = async (key, to) => {
+      await typed('');
+      await page.waitFor(`document.querySelectorAll('[role=treeitem]').length === ${rows}`);
+      const arrived = await page.evaluate(`(async () => {
+        const input = document.querySelector('.dossier-filter input');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'S');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await Promise.resolve();
+        document.querySelector('[role=treeitem]').focus();
+        const drawn = document.querySelectorAll('[role=treeitem]').length;
+        for (const key of ${JSON.stringify(key)}) document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        return drawn;
+      })()`);
+      assert.ok(arrived < 200, `${arrived} rows when the key is pressed`);
+      await page.waitFor(`document.querySelectorAll('[role=treeitem]').length > 2000`);
+      await page.evaluate(FRAME);
+      assert.equal(await page.evaluate('document.activeElement.dataset.id'), to, key.join());
+      assert.equal(await page.evaluate(`(() => { const [row, tree] = [document.activeElement, document.querySelector('.dossier-tree')].map((one) => one.getBoundingClientRect()); return row.top >= tree.top - 1 && row.bottom <= tree.bottom + 1; })()`), true);
+    };
+    const [first, end] = await page.evaluate(`[...document.querySelectorAll('[role=treeitem]')].map((one) => one.dataset.id).filter((_, index, all) => index === 0 || index === all.length - 1)`);
+    await goes(['End'], end);
+    await goes(['End', 'Home'], first);
     const cleared = await typed('');
     await page.waitFor(`document.querySelectorAll('[role=treeitem]').length === ${rows}`);
     t.diagnostic(`${rows} rows: check ${toggle} ms, answer ${answer} ms, choose ${move} ms, a letter in the filter ${filter} ms, none ${cleared} ms`);
-    assert.ok(toggle < 500, `${toggle} ms`);
+    assert.ok(toggle < 400, `${toggle} ms`);
     assert.ok(filter < 500, `${filter} ms`);
     await assertClean(page);
   });

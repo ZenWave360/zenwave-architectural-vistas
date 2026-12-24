@@ -107,7 +107,7 @@ body > [id^='ddossier-diagram-'] { position: absolute; top: 100%; left: 0; width
 .dossier-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden auto; background: var(--ds-panel); }
 .dossier-divider { background: var(--ds-border); background-clip: content-box; padding: 0 2px; cursor: col-resize; touch-action: none; }
 .dossier-divider:hover { background-color: var(--ds-focus); }
-.dossier-preview { contain: layout paint style; min-width: 0; padding: 20px 28px 60vh; overflow: auto; overflow-anchor: none; font-size: 14px; user-select: text; }
+.dossier-preview { contain: strict; min-width: 0; padding: 20px 28px 60vh; overflow: auto; overflow-anchor: none; font-size: 14px; user-select: text; }
 
 /* The outline */
 .dossier-outline { flex: 1 0 0; min-height: 220px; display: flex; flex-direction: column; }
@@ -116,12 +116,12 @@ body > [id^='ddossier-diagram-'] { position: absolute; top: 100%; left: 0; width
 .dossier-used-note button { margin-left: 6px; color: var(--ds-link); }
 .dossier-used-note { flex: none; margin: 0; padding: 0 10px 6px; color: var(--ds-muted); }
 .dossier-used-swatch { display: inline-block; width: 10px; height: 10px; margin-right: 6px; background: var(--ds-used-bg); border-left: 3px solid var(--ds-used); }
-.dossier-tree { contain: layout paint style; flex: 1 1 auto; min-height: 0; padding: 0 0 8px; overflow: auto; position: relative; }
+.dossier-tree { contain: strict; flex: 1 1 auto; min-height: 0; padding: 0 0 8px; overflow: auto; position: relative; }
 .dossier-nothing { padding: 4px 12px; }
 
 .dossier-row { position: relative; display: flex; align-items: center; gap: 5px; min-height: 24px; padding-right: 15px; border-left: 3px solid transparent; white-space: nowrap; cursor: pointer; user-select: none; }
-/* An outline may have thousands of rows: the ones out of sight are not laid out. */
-.dossier-row { height: 24px; content-visibility: auto; contain-intrinsic-size: auto 24px; }
+/* An outline may have thousands of rows, beside a long document: a change in one lays out nothing else. */
+.dossier-row { height: 24px; contain: strict; }
 .dossier-row:hover { background: var(--ds-row-hover); }
 .dossier-row[data-used='here'] { background: var(--ds-used-bg); border-left-color: var(--ds-used); }
 .dossier-row[data-used='inside'] { border-left: 3px dotted var(--ds-used); }
