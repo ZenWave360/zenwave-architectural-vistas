@@ -97,12 +97,25 @@ export function Outline({ parts, selected, useCase, reveal, onSelect, onClearUse
   const rowElement = useCallback((id: string) => tree.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`), []);
   useKeptFocus(tree, () => (activeId === undefined ? undefined : rowElement(activeId)));
 
+  // The row to go to may not be drawn yet: it gets the focus when it is, unless the user went somewhere else meanwhile.
+  const wanted = useRef<{ id: string; block: ScrollLogicalPosition; from: Element | null }>();
+  const arrive = useCallback(() => {
+    if (!wanted.current) return;
+    const { id, block, from } = wanted.current;
+    const element = rowElement(id);
+    const now = document.activeElement;
+    const left = now !== from && now !== element && now !== document.body;
+    if (element || left) wanted.current = undefined;
+    if (!element || left) return;
+    element.focus({ preventScroll: true });
+    element.scrollIntoView({ block });
+  }, [rowElement]);
+  useLayoutEffect(arrive);
   const focusRow = useCallback((id: string) => {
     setFocused(id);
-    const element = rowElement(id);
-    element?.focus({ preventScroll: true });
-    element?.scrollIntoView({ block: 'nearest' });
-  }, [rowElement]);
+    wanted.current = { id, block: 'nearest', from: document.activeElement };
+    arrive();
+  }, [arrive]);
 
   useEffect(() => {
     if (!reveal) return;
@@ -111,11 +124,7 @@ export function Outline({ parts, selected, useCase, reveal, onSelect, onClearUse
     setOnly(undefined);
     setExpanded((open) => new Set([...open, ...above]));
     setFocused(reveal.id);
-    requestAnimationFrame(() => {
-      const element = rowElement(reveal.id);
-      element?.scrollIntoView({ block: 'center' });
-      element?.focus({ preventScroll: true });
-    });
+    wanted.current = { id: reveal.id, block: 'center', from: document.activeElement };
     // Only when it is asked for: a new state does not move the outline.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reveal]);

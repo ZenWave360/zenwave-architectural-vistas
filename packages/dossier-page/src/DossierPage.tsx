@@ -187,7 +187,10 @@ export function DossierPage() {
   // ---- narrow: one of the two at a time, and both laid out, so that going to an element works behind
 
   const [view, setView] = useState<'outline' | 'document'>('outline');
-  const show = useCallback((id: string) => { setView('document'); select(id); root.current?.focus({ preventScroll: true }); }, [select]);
+  // It takes the focus once it is in sight.
+  const [arriving, setArriving] = useState<object>();
+  const show = useCallback((id: string) => { setView('document'); select(id); setArriving({}); }, [select]);
+  useLayoutEffect(() => { if (arriving) root.current?.focus({ preventScroll: true }); }, [arriving]);
 
   const compare = useRef<HTMLButtonElement>(null);
   const whole = useRef<HTMLDivElement>(null);
