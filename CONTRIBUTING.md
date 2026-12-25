@@ -30,6 +30,10 @@ pnpm install
 | `packages/dossier-webview` | `@zenwave360/vistas-dossier-webview` | Yes. The page of a dossier (DOS-R16) built by `apps/dossier-webview`, packaged for IDE hosts. Its tests are the browser tests of the page. |
 | `apps/dossier-webview` | `@zenwave360/vistas-dossier-webview-app` | No. Private host that builds the dossier page, and its demo (`pnpm demo:dossier`). |
 | `packages/dossier-page` | `@zenwave360/vistas-dossier-page` | No. Source-only: the outline, the preview, the HTML export and the host bridge. |
+| `packages/navigation-webview` | `@zenwave360/vistas-navigation-webview` | Yes. The navigation map (NAV-R10) built by `apps/navigation-webview`, packaged for IDE hosts. Its tests are the browser tests of the page. |
+| `apps/navigation-webview` | `@zenwave360/vistas-navigation-webview-app` | No. Private host that builds the navigation map. |
+| `packages/navigation-page` | `@zenwave360/vistas-navigation-page` | No. Source-only: the layout, the wireframes, the walk and the host bridge. |
+| `packages/webview-bridge` | `@zenwave360/vistas-webview-bridge` | No. Source-only: what the dossier and the navigation map share, such as the channel to the host. |
 
 See [REPOSITORY_SCOPE.md](https://github.com/ZenWave360/zenwave-specs/blob/main/zenwave-architectural-vistas/REPOSITORY_SCOPE.md) for what belongs in this repository.
 
@@ -140,6 +144,7 @@ The workflow `package` input is a select:
 | `@zenwave360/vistas-eventflow-webview` | Only that package, if it has pending Changesets |
 | `@zenwave360/vistas-stategraph-webview` | Only that package, if it has pending Changesets |
 | `@zenwave360/vistas-dossier-webview` | Only that package, if it has pending Changesets |
+| `@zenwave360/vistas-navigation-webview` | Only that package, if it has pending Changesets |
 | `all` | Every public package that has pending Changesets, in one run |
 
 **Individual** means you pick one package. Other pending Changesets stay on `main` for a later run. Public packages keep independent versions.

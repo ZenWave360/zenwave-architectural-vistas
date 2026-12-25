@@ -1,0 +1,754 @@
+{
+ "screens": [
+  {
+   "id": "Buyer.Cart",
+   "actor": "Buyer",
+   "actorTitle": "Buyer",
+   "title": "Cart",
+   "origin": "model",
+   "isEntry": true,
+   "views": [
+    "Orders.OrderService.getCart"
+   ],
+   "actions": [
+    "Buyer.Cart/Orders.OrderService.placeOrder"
+   ],
+   "journeys": [
+    "Buy"
+   ],
+   "sources": [
+    {
+     "file": "models/buy.md",
+     "line": 5,
+     "column": 5,
+     "endColumn": 20
+    }
+   ]
+  },
+  {
+   "id": "Buyer.MyOrders",
+   "actor": "Buyer",
+   "actorTitle": "Buyer",
+   "title": "My orders",
+   "origin": "model",
+   "isEntry": false,
+   "views": [
+    "Orders.OrderService.listOrders"
+   ],
+   "actions": [
+    "Buyer.MyOrders/Orders.OrderService.cancelOrder"
+   ],
+   "journeys": [
+    "Buy"
+   ],
+   "sources": [
+    {
+     "file": "models/buy.md",
+     "line": 5,
+     "column": 5,
+     "endColumn": 20
+    }
+   ]
+  },
+  {
+   "id": "Buyer.Thanks",
+   "actor": "Buyer",
+   "actorTitle": "Buyer",
+   "title": "Thanks",
+   "origin": "model",
+   "isEntry": false,
+   "views": [],
+   "actions": [],
+   "journeys": [
+    "Buy"
+   ],
+   "sources": [
+    {
+     "file": "models/buy.md",
+     "line": 30,
+     "column": 5,
+     "endColumn": 20
+    }
+   ]
+  },
+  {
+   "id": "Buyer.#Orders.OrderService.getOrder",
+   "actor": "Buyer",
+   "actorTitle": "Buyer",
+   "title": "Order",
+   "origin": "zdl",
+   "isEntry": false,
+   "views": [
+    "Orders.OrderService.getOrder"
+   ],
+   "actions": [],
+   "journeys": [
+    "Buy"
+   ],
+   "sources": []
+  },
+  {
+   "id": "Clerk.Desk",
+   "actor": "Clerk",
+   "actorTitle": "Clerk",
+   "title": "Desk",
+   "origin": "model",
+   "isEntry": true,
+   "views": [],
+   "actions": [
+    "Clerk.Desk/addNote"
+   ],
+   "journeys": [
+    "Serve"
+   ],
+   "sources": [
+    {
+     "file": "models/buy.md",
+     "line": 5,
+     "column": 5,
+     "endColumn": 20
+    }
+   ]
+  },
+  {
+   "id": "Clerk.?Orders.OrderService.listOrders",
+   "actor": "Clerk",
+   "actorTitle": "Clerk",
+   "title": "Orders",
+   "origin": "unnamed",
+   "isEntry": false,
+   "views": [
+    "Orders.OrderService.listOrders"
+   ],
+   "actions": [],
+   "journeys": [
+    "Serve"
+   ],
+   "sources": [
+    {
+     "file": "models/buy.md",
+     "line": 5,
+     "column": 5,
+     "endColumn": 20
+    }
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "id": "Buyer.Cart/Orders.OrderService.placeOrder",
+   "screen": "Buyer.Cart",
+   "module": "Orders",
+   "service": "OrderService",
+   "name": "placeOrder",
+   "title": "Place order",
+   "description": "Asks the bank first.",
+   "isInZdl": true,
+   "states": [],
+   "input": [
+    {
+     "name": "cartId",
+     "title": "Cart id",
+     "type": "String",
+     "isList": false,
+     "required": true,
+     "values": [],
+     "description": null,
+     "origin": "shown"
+    },
+    {
+     "name": "card",
+     "title": "Card",
+     "type": "String",
+     "isList": false,
+     "required": true,
+     "values": [],
+     "description": null,
+     "origin": "typed"
+    },
+    {
+     "name": "termsVersion",
+     "title": "Terms version",
+     "type": "Integer",
+     "isList": false,
+     "required": true,
+     "values": [],
+     "description": null,
+     "origin": "missing"
+    },
+    {
+     "name": "gift",
+     "title": "Gift",
+     "type": "Boolean",
+     "isList": false,
+     "required": false,
+     "values": [],
+     "description": null,
+     "origin": "typed"
+    },
+    {
+     "name": "delivery",
+     "title": "Delivery",
+     "type": "Delivery",
+     "isList": false,
+     "required": true,
+     "values": [
+      "HOME",
+      "SHOP"
+     ],
+     "description": null,
+     "origin": "typed"
+    }
+   ],
+   "results": [
+    {
+     "kind": "event",
+     "name": "OrderPlaced",
+     "title": "Order placed",
+     "description": null,
+     "to": "Buyer.MyOrders",
+     "staysOnForm": false,
+     "page": null
+    },
+    {
+     "kind": "error",
+     "name": "OutOfStock",
+     "title": "Out of stock",
+     "description": null,
+     "to": "Buyer.Cart",
+     "staysOnForm": false,
+     "page": "redirect:cart"
+    },
+    {
+     "kind": "error",
+     "name": "CardRefused",
+     "title": "Card refused",
+     "description": null,
+     "to": null,
+     "staysOnForm": true,
+     "page": null
+    },
+    {
+     "kind": "error",
+     "name": "ShopClosed",
+     "title": "Shop closed",
+     "description": null,
+     "to": null,
+     "staysOnForm": false,
+     "page": "redirect:/closed"
+    }
+   ],
+   "journeys": [
+    "Buy"
+   ],
+   "sources": [
+    {
+     "file": "models/buy.md",
+     "line": 9,
+     "column": 5,
+     "endColumn": 20
+    }
+   ],
+   "zdl": {
+    "file": "models/orders.zdl",
+    "line": 40,
+    "column": 5,
+    "endColumn": 20
+   }
+  },
+  {
+   "id": "Buyer.MyOrders/Orders.OrderService.cancelOrder",
+   "screen": "Buyer.MyOrders",
+   "module": "Orders",
+   "service": "OrderService",
+   "name": "cancelOrder",
+   "title": "Cancel order",
+   "description": null,
+   "isInZdl": true,
+   "states": [
+    "OPEN",
+    "PAID"
+   ],
+   "input": [
+    {
+     "name": "id",
+     "title": "Id",
+     "type": null,
+     "isList": false,
+     "required": true,
+     "values": [],
+     "description": null,
+     "origin": "shown"
+    }
+   ],
+   "results": [
+    {
+     "kind": "event",
+     "name": "OrderCancelled",
+     "title": "Order cancelled",
+     "description": null,
+     "to": null,
+     "staysOnForm": false,
+     "page": null
+    }
+   ],
+   "journeys": [
+    "Buy"
+   ],
+   "sources": [
+    {
+     "file": "models/buy.md",
+     "line": 21,
+     "column": 5,
+     "endColumn": 20
+    }
+   ],
+   "zdl": {
+    "file": "models/orders.zdl",
+    "line": 40,
+    "column": 5,
+    "endColumn": 20
+   }
+  },
+  {
+   "id": "Clerk.Desk/addNote",
+   "screen": "Clerk.Desk",
+   "module": null,
+   "service": null,
+   "name": "addNote",
+   "title": "Add note",
+   "description": null,
+   "isInZdl": false,
+   "states": [],
+   "input": [],
+   "results": [
+    {
+     "kind": "event",
+     "name": "NoteAdded",
+     "title": "Note added",
+     "description": null,
+     "to": "Clerk.?Orders.OrderService.listOrders",
+     "staysOnForm": false,
+     "page": null
+    }
+   ],
+   "journeys": [
+    "Serve"
+   ],
+   "sources": [
+    {
+     "file": "models/buy.md",
+     "line": 9,
+     "column": 5,
+     "endColumn": 20
+    }
+   ],
+   "zdl": null
+  }
+ ],
+ "views": [
+  {
+   "id": "Orders.OrderService.getCart",
+   "module": "Orders",
+   "service": "OrderService",
+   "name": "getCart",
+   "title": "Cart",
+   "description": null,
+   "kind": "detail",
+   "type": "Order",
+   "input": [],
+   "output": [
+    {
+     "name": "id",
+     "title": "Id",
+     "type": null,
+     "isList": false,
+     "required": true,
+     "values": [],
+     "description": null
+    },
+    {
+     "name": "status",
+     "title": "Status",
+     "type": "OrderStatus",
+     "isList": false,
+     "required": true,
+     "values": [
+      "OPEN",
+      "PAID"
+     ],
+     "description": null
+    },
+    {
+     "name": "total",
+     "title": "Total",
+     "type": "BigDecimal",
+     "isList": false,
+     "required": true,
+     "values": [],
+     "description": null
+    }
+   ],
+   "sources": [
+    {
+     "file": "models/buy.md",
+     "line": 7,
+     "column": 5,
+     "endColumn": 20
+    }
+   ],
+   "zdl": {
+    "file": "models/orders.zdl",
+    "line": 50,
+    "column": 5,
+    "endColumn": 20
+   }
+  },
+  {
+   "id": "Orders.OrderService.listOrders",
+   "module": "Orders",
+   "service": "OrderService",
+   "name": "listOrders",
+   "title": "Orders",
+   "description": "The last ones first.",
+   "kind": "list",
+   "type": "Order",
+   "input": [
+    {
+     "name": "status",
+     "title": "Status",
+     "type": "OrderStatus",
+     "isList": false,
+     "required": true,
+     "values": [
+      "OPEN",
+      "PAID"
+     ],
+     "description": null
+    }
+   ],
+   "output": [
+    {
+     "name": "id",
+     "title": "Id",
+     "type": null,
+     "isList": false,
+     "required": true,
+     "values": [],
+     "description": null
+    },
+    {
+     "name": "status",
+     "title": "Status",
+     "type": "OrderStatus",
+     "isList": false,
+     "required": true,
+     "values": [
+      "OPEN",
+      "PAID"
+     ],
+     "description": null
+    },
+    {
+     "name": "total",
+     "title": "Total",
+     "type": "BigDecimal",
+     "isList": false,
+     "required": true,
+     "values": [],
+     "description": null
+    },
+    {
+     "name": "placedOn",
+     "title": "Placed on",
+     "type": "LocalDate",
+     "isList": false,
+     "required": true,
+     "values": [],
+     "description": null
+    },
+    {
+     "name": "note",
+     "title": "Note",
+     "type": "String",
+     "isList": false,
+     "required": false,
+     "values": [],
+     "description": null
+    },
+    {
+     "name": "customerId",
+     "title": "Customer id",
+     "type": "String",
+     "isList": false,
+     "required": true,
+     "values": [],
+     "description": null
+    },
+    {
+     "name": "version",
+     "title": "Version",
+     "type": "Integer",
+     "isList": false,
+     "required": true,
+     "values": [],
+     "description": null
+    }
+   ],
+   "sources": [
+    {
+     "file": "models/buy.md",
+     "line": 7,
+     "column": 5,
+     "endColumn": 20
+    }
+   ],
+   "zdl": {
+    "file": "models/orders.zdl",
+    "line": 50,
+    "column": 5,
+    "endColumn": 20
+   }
+  },
+  {
+   "id": "Orders.OrderService.getOrder",
+   "module": "Orders",
+   "service": "OrderService",
+   "name": "getOrder",
+   "title": "Order",
+   "description": null,
+   "kind": "detail",
+   "type": "Order",
+   "input": [],
+   "output": [
+    {
+     "name": "id",
+     "title": "Id",
+     "type": null,
+     "isList": false,
+     "required": true,
+     "values": [],
+     "description": null
+    },
+    {
+     "name": "status",
+     "title": "Status",
+     "type": "OrderStatus",
+     "isList": false,
+     "required": true,
+     "values": [
+      "OPEN",
+      "PAID"
+     ],
+     "description": null
+    },
+    {
+     "name": "total",
+     "title": "Total",
+     "type": "BigDecimal",
+     "isList": false,
+     "required": true,
+     "values": [],
+     "description": null
+    },
+    {
+     "name": "placedOn",
+     "title": "Placed on",
+     "type": "LocalDate",
+     "isList": false,
+     "required": true,
+     "values": [],
+     "description": null
+    },
+    {
+     "name": "note",
+     "title": "Note",
+     "type": "String",
+     "isList": false,
+     "required": false,
+     "values": [],
+     "description": null
+    },
+    {
+     "name": "customerId",
+     "title": "Customer id",
+     "type": "String",
+     "isList": false,
+     "required": true,
+     "values": [],
+     "description": null
+    },
+    {
+     "name": "version",
+     "title": "Version",
+     "type": "Integer",
+     "isList": false,
+     "required": true,
+     "values": [],
+     "description": null
+    }
+   ],
+   "sources": [
+    {
+     "file": "models/buy.md",
+     "line": 7,
+     "column": 5,
+     "endColumn": 20
+    }
+   ],
+   "zdl": {
+    "file": "models/orders.zdl",
+    "line": 50,
+    "column": 5,
+    "endColumn": 20
+   }
+  }
+ ],
+ "edges": [
+  {
+   "from": "Buyer.Cart",
+   "to": "Buyer.Cart/Orders.OrderService.placeOrder",
+   "kind": "action",
+   "names": []
+  },
+  {
+   "from": "Buyer.MyOrders",
+   "to": "Buyer.MyOrders/Orders.OrderService.cancelOrder",
+   "kind": "action",
+   "names": []
+  },
+  {
+   "from": "Clerk.Desk",
+   "to": "Clerk.Desk/addNote",
+   "kind": "action",
+   "names": []
+  },
+  {
+   "from": "Buyer.Cart/Orders.OrderService.placeOrder",
+   "to": "Buyer.MyOrders",
+   "kind": "success",
+   "names": [
+    "OrderPlaced"
+   ]
+  },
+  {
+   "from": "Buyer.Cart/Orders.OrderService.placeOrder",
+   "to": "Buyer.Cart",
+   "kind": "failure",
+   "names": [
+    "OutOfStock"
+   ]
+  },
+  {
+   "from": "Clerk.Desk/addNote",
+   "to": "Clerk.?Orders.OrderService.listOrders",
+   "kind": "success",
+   "names": [
+    "NoteAdded"
+   ]
+  },
+  {
+   "from": "Buyer.MyOrders",
+   "to": "Buyer.#Orders.OrderService.getOrder",
+   "kind": "open",
+   "names": [
+    "Orders.OrderService.listOrders"
+   ]
+  },
+  {
+   "from": "Buyer.MyOrders",
+   "to": "Buyer.Thanks",
+   "kind": "next",
+   "names": [
+    "Buy"
+   ]
+  }
+ ],
+ "unused": [
+  {
+   "module": "Orders",
+   "service": "StockService",
+   "description": null,
+   "operations": [
+    {
+     "name": "countStock",
+     "title": "Count stock",
+     "description": null,
+     "isQuery": false
+    },
+    {
+     "name": "getStock",
+     "title": "Stock",
+     "description": null,
+     "isQuery": true
+    }
+   ],
+   "zdl": {
+    "file": "models/orders.zdl",
+    "line": 90,
+    "column": 5,
+    "endColumn": 20
+   }
+  }
+ ],
+ "findings": [
+  {
+   "ruleId": "nav.input-missing",
+   "severity": "warning",
+   "message": "'placeOrder' needs termsVersion, which no screen shows before and nobody knows by heart.",
+   "screen": "Buyer.Cart",
+   "action": "Buyer.Cart/Orders.OrderService.placeOrder",
+   "file": "models/buy.md",
+   "line": 9,
+   "column": 5,
+   "endColumn": 20
+  },
+  {
+   "ruleId": "nav.view-without-screen",
+   "severity": "warning",
+   "message": "'listOrders' is seen in 'Serve', and no screen of Clerk shows it.",
+   "screen": "Clerk.?Orders.OrderService.listOrders",
+   "action": null,
+   "file": "models/buy.md",
+   "line": 44,
+   "column": 5,
+   "endColumn": 20
+  },
+  {
+   "ruleId": "nav.nothing-after",
+   "severity": "info",
+   "message": "Nobody sees anything after 'OrderCancelled' of 'cancelOrder'.",
+   "screen": "Buyer.MyOrders",
+   "action": "Buyer.MyOrders/Orders.OrderService.cancelOrder",
+   "file": "models/buy.md",
+   "line": 21,
+   "column": 5,
+   "endColumn": 20
+  },
+  {
+   "ruleId": "nav.not-in-a-journey",
+   "severity": "info",
+   "message": "No event model uses countStock, getStock of StockService, which has @ui.",
+   "screen": null,
+   "action": null,
+   "file": "models/orders.zdl",
+   "line": 90,
+   "column": 5,
+   "endColumn": 20
+  }
+ ],
+ "files": [
+  {
+   "file": "models/buy.md",
+   "state": "read"
+  },
+  {
+   "file": "models/idea.md",
+   "state": "sketch"
+  },
+  {
+   "file": "models/broken.md",
+   "state": "failed"
+  }
+ ]
+}

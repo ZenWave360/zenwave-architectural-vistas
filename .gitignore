@@ -40,3 +40,6 @@ packages/stategraph-webview/webview/
 # Built dossier webview copied into the publishable package, and the demo of the page
 packages/dossier-webview/webview/
 apps/dossier-webview/dist-demo/
+
+# Built navigation map webview copied into the publishable package
+packages/navigation-webview/webview/

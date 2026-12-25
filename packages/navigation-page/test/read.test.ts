@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readError, readGraph, readState } from '../src/read.ts';
+import { cardOf, hintOf, placeName, shownFields } from '../src/words.ts';
+import { graph, json, PLACE } from './fixtures.ts';
+
+test('a graph of dsl-kotlin is read whole', () => {
+  for (const name of ['arcadia', 'shop']) {
+    const [raw, read] = [json(name), graph(name)];
+    for (const key of ['screens', 'actions', 'views', 'edges', 'unused', 'findings', 'files'] as const) assert.equal(read[key].length, raw[key].length, `${name} ${key}`);
+    assert.deepEqual(read.screens.map((screen) => screen.actions), raw.screens.map((screen: { actions: string[] }) => screen.actions));
+  }
+  const place = graph('shop').actions.find((action) => action.id === PLACE)!;
+  assert.deepEqual(place.input.map((field) => field.origin), ['shown', 'typed', 'missing', 'typed', 'typed']);
+  assert.deepEqual(place.zdl, { file: 'models/orders.zdl', line: 40, column: 5 });
+});
+
+test('what is not known is ignored, and what is related to nothing is left out', () => {
+  const read = readGraph({
+    future: 1,
+    screens: [{ id: 'A.B', origin: 'dream', colour: 'red', views: ['none', 7], actions: ['none'] }, { id: 'A.B', title: 'Twice' }, { title: 'without an id' }, null, 'x'],
+    actions: [{ id: 'a', screen: 'gone' }, { id: 'b', screen: 'A.B', input: [{ name: 'x', origin: 'guessed' }, {}], results: [{ name: 'E', kind: 'timeout' }] }],
+    edges: [{ from: 'A.B', to: 'gone', kind: 'next' }, { from: 'A.B', to: 'b', kind: 'teleport' }, { from: 'A.B', to: 'b', kind: 'action' }],
+    findings: [{ message: 'hm', severity: 'fatal' }, { severity: 'error' }],
+  });
+  assert.deepEqual(read.screens.map(({ id, title, origin, views, actions }) => ({ id, title, origin, views, actions })), [{ id: 'A.B', title: 'Twice', origin: 'model', views: [], actions: ['b'] }]);
+  assert.deepEqual(read.actions[0]!.input.map((field) => [field.title, field.origin]), [['x', undefined]]);
+  assert.deepEqual(read.edges.map((edge) => edge.kind), ['action']);
+  assert.deepEqual(read.findings.map((finding) => [finding.message, finding.place]), [['hm', undefined]]);
+  assert.deepEqual([read.views, read.unused, read.files], [[], [], []]);
+});
+
+test('a state needs its revision, and says only what it has', () => {
+  assert.equal(readState({ title: 'x' }), undefined);
+  assert.equal(readState(null), undefined);
+  assert.deepEqual(readState({ revision: 1, title: 3, graph: [], focus: 4, more: true }), { revision: 1 });
+  assert.deepEqual(readState({ revision: 2, focus: null }), { revision: 2, focus: null });
+  assert.equal(readError({ message: 'No' }), 'No');
+  assert.match(readError(undefined), /could not be read/);
+});
+
+test('a hint says the type, a list has four columns, and a place is the name of its file', () => {
+  const [field] = graph('shop').actions[0]!.input;
+  assert.equal(hintOf({ ...field!, type: 'LocalDate' }), 'a date');
+  assert.equal(hintOf({ ...field!, type: 'Item', isList: true }), 'a list of Item');
+  assert.equal(hintOf({ ...field!, values: ['A', 'B'] }), 'one of A, B');
+  const list = graph('shop').views.find((view) => view.kind === 'list')!;
+  assert.deepEqual(shownFields(list, 4).fields.map((one) => one.name), ['status', 'total', 'placedOn', 'note']);
+  assert.equal(shownFields(list, 4).rest.length, 3);
+  assert.equal(placeName({ file: 'file:///c%3A/a/caf%C3%A9.md', line: 3 }), 'café.md:3');
+  assert.equal(placeName({ file: 'a/100%.md' }), '100%.md');
+});
+
+test('a finding goes to its action, its screen, or the service that is in no journey', () => {
+  const shop = graph('shop');
+  assert.deepEqual(shop.findings.map((finding) => cardOf(finding, shop)), [PLACE, 'Clerk.?Orders.OrderService.listOrders', 'Buyer.MyOrders/Orders.OrderService.cancelOrder', 'unused:Orders.StockService']);
+  assert.equal(cardOf({ ruleId: '', severity: 'info', message: 'x', screen: 'gone' }, shop), undefined);
+});

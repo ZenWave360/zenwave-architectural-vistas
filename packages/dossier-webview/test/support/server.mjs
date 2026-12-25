@@ -4,10 +4,10 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 /** What the README tells a host to apply. Mermaid measures text with styles it inserts itself: hence 'unsafe-inline' for styles, and only for them. */
-export const CSP = [
+const policy = (inlineStyles) => [
   "default-src 'none'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
+  `style-src 'self'${inlineStyles}`,
   "img-src 'self' data:",
   "font-src 'self'",
   "base-uri 'none'",
@@ -34,7 +34,8 @@ window.addEventListener('message', (event) => window.__received.push(event.data)
  * - /host/parent.html      a parent page that embeds the page in an iframe
  * - /exported.html         the exported file, with no policy but its own
  */
-export async function startServer(webviewDirectory) {
+export async function startServer(webviewDirectory, { allowsInlineStyles = true } = {}) {
+  const inlineStyles = allowsInlineStyles ? " 'unsafe-inline'" : '';
   const state = { exported: '' };
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, 'http://127.0.0.1');
@@ -53,7 +54,7 @@ export async function startServer(webviewDirectory) {
         .replace(/<script /g, '<script nonce="n0nce" ');
       return send(200, html, {
         'Content-Type': MIME_TYPES['.html'],
-        'Content-Security-Policy': `default-src 'none'; script-src 'nonce-n0nce'; style-src ${assets}/ 'unsafe-inline'; img-src data:`,
+        'Content-Security-Policy': `default-src 'none'; script-src 'nonce-n0nce'; style-src ${assets}/${inlineStyles}; img-src data:`,
       });
     }
     if (url.pathname.startsWith('/webview/')) {
@@ -62,7 +63,7 @@ export async function startServer(webviewDirectory) {
       try {
         return send(200, await readFile(absolute), {
           'Content-Type': MIME_TYPES[path.extname(absolute)] ?? 'application/octet-stream',
-          'Content-Security-Policy': CSP,
+          'Content-Security-Policy': policy(inlineStyles),
           // The module script and the stylesheet carry crossorigin.
           'Access-Control-Allow-Origin': '*',
         });

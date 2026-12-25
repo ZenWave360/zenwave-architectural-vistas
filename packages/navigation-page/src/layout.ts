@@ -1,0 +1,341 @@
+/*
+ * Where each card goes and by where each arrow runs. Pure, and from the graph and the heights only: the same map is always drawn the same,
+ * in any window (spec:flows/navigation-map#nav-r10).
+ *
+ * All the cards are as wide and are in the columns of one grid, so the gaps between columns run free from top to bottom, and the one above
+ * each row from side to side. The arrows go by those gaps and never behind a card.
+ */
+import type { Edge, Graph } from './types.ts';
+
+export const CARD = 320;
+const GAP = 110;
+const PITCH = CARD + GAP;
+/** Room at the left for the arrows that come from another row. */
+const PAD = 80;
+const BAND_TITLE = 58;
+/** The gap above each row, for the arrows. */
+const CHANNEL = 64;
+const BAND_GAP = 56;
+const FORM_GAP = 30;
+const BAND_END = 34;
+/** Wide enough for a panel beside: the shape the whole map tries to have. */
+const SHAPE = 1.6;
+
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  column: number;
+  row: number;
+}
+
+export interface Band {
+  /** The actor, `unused` for what no journey uses, or none for the screens without an actor. */
+  key: string;
+  kind: 'actor' | 'unused';
+  title: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface MapLayout {
+  bands: Band[];
+  boxes: Map<string, Box>;
+  /** The middle of the gap above each row. */
+  channels: number[];
+  width: number;
+  height: number;
+}
+
+/** What stays together: a screen with its forms beside it, or a card alone. */
+interface Block {
+  card: string;
+  forms: string[];
+}
+
+interface Section {
+  key: string;
+  kind: Band['kind'];
+  title: string;
+  blocks: Block[];
+}
+
+/** One section for each actor, in the order of the graph. The detail of a list goes after the screen that opens it. */
+export function sectionsOf(graph: Graph): Section[] {
+  const actors = [...new Set(graph.screens.map((screen) => screen.actor))];
+  const opened = new Map<string, string[]>();
+  const placed = new Set<string>();
+  const details = new Set(graph.screens.filter((screen) => screen.origin === 'zdl').map((screen) => screen.id));
+  for (const { from, to, kind } of graph.edges) {
+    if (kind !== 'open' || !details.has(to) || placed.has(to) || details.has(from)) continue;
+    placed.add(to);
+    opened.set(from, [...(opened.get(from) ?? []), to]);
+  }
+  const screens = new Map(graph.screens.map((screen) => [screen.id, screen]));
+  const sections: Section[] = actors.map((actor) => {
+    const own = graph.screens.filter((screen) => screen.actor === actor && !placed.has(screen.id));
+    const blocks = own.flatMap((screen) => [screen.id, ...(opened.get(screen.id) ?? [])]).map((id) => ({ card: id, forms: screens.get(id)!.actions }));
+    return { key: `actor:${actor ?? ''}`, kind: 'actor', title: graph.screens.find((screen) => screen.actor === actor)!.actorTitle ?? actor ?? 'Screens', blocks };
+  });
+  if (graph.unused.length > 0) sections.push({ key: 'unused', kind: 'unused', title: 'In no journey', blocks: graph.unused.map(({ id }) => ({ card: id, forms: [] })) });
+  return sections;
+}
+
+const columnsOf = (block: Block) => (block.forms.length > 0 ? 2 : 1);
+
+function rowsOf(blocks: Block[], columns: number): Block[][] {
+  const rows: Block[][] = [];
+  let used = Infinity;
+  for (const block of blocks) {
+    if (used + columnsOf(block) > columns) {
+      rows.push([]);
+      used = 0;
+    }
+    rows.at(-1)!.push(block);
+    used += columnsOf(block);
+  }
+  return rows;
+}
+
+function arrange(sections: Section[], columns: number, heightOf: (id: string) => number): MapLayout {
+  const layout: MapLayout = { bands: [], boxes: new Map(), channels: [], width: 0, height: 0 };
+  let y = 0;
+  for (const section of sections) {
+    const top = y;
+    let right = 0;
+    y += BAND_TITLE;
+    for (const blocks of rowsOf(section.blocks, columns)) {
+      const row = layout.channels.length;
+      layout.channels.push(y + CHANNEL / 2 - 6);
+      y += CHANNEL;
+      let column = 0;
+      let bottom = y;
+      const place = (id: string, at: number) => {
+        const h = heightOf(id);
+        layout.boxes.set(id, { x: PAD + column * PITCH, y: at, w: CARD, h, column, row });
+        bottom = Math.max(bottom, at + h);
+        return at + h + FORM_GAP;
+      };
+      for (const block of blocks) {
+        place(block.card, y);
+        column += 1;
+        if (block.forms.length > 0) {
+          let at = y;
+          for (const form of block.forms) at = place(form, at);
+          column += 1;
+        }
+      }
+      right = Math.max(right, PAD + column * PITCH);
+      y = bottom;
+    }
+    y += BAND_END;
+    layout.bands.push({ key: section.key, kind: section.kind, title: section.title, x: 0, y: top, w: right, h: y - top });
+    layout.width = Math.max(layout.width, right);
+    layout.height = y;
+    y += BAND_GAP;
+  }
+  // The bands are as wide as the map, so an arrow of one row to another never leaves its band.
+  layout.bands.forEach((band) => { band.w = layout.width; });
+  return layout;
+}
+
+/** A row goes on below when that makes the whole map easier to see: one actor with a hundred screens would be a line. */
+export function layoutOf(graph: Graph, heightOf: (id: string) => number): MapLayout {
+  const sections = sectionsOf(graph);
+  const longest = Math.max(1, ...sections.map((section) => section.blocks.reduce((sum, block) => sum + columnsOf(block), 0)));
+  let best: MapLayout | undefined;
+  let size = Infinity;
+  for (let columns = Math.min(4, longest); columns <= longest; columns += 1) {
+    const layout = arrange(sections, columns, heightOf);
+    const now = Math.max(layout.width / SHAPE, layout.height);
+    if (now < size) [best, size] = [layout, now];
+    // From here on it only gets wider.
+    if (layout.width / SHAPE > layout.height) break;
+  }
+  return best!;
+}
+
+// ---- the arrows
+
+export interface Route {
+  edge: Edge;
+  /** The corners, from the first point to the tip of the arrow. */
+  points: [number, number][];
+}
+
+interface Run {
+  route: number;
+  from: number;
+  to: number;
+}
+
+/** A lane for each run of a gap, so that two that pass the same place are never one over the other. */
+function lanes(runs: Run[]): { lane: Map<number, number>; count: number } {
+  const ends: number[] = [];
+  const lane = new Map<number, number>();
+  for (const run of [...runs].sort((a, b) => a.from - b.from || a.to - b.to || a.route - b.route)) {
+    let free = ends.findIndex((end) => end < run.from - 6);
+    if (free < 0) free = ends.length;
+    ends[free] = run.to;
+    lane.set(run.route, free);
+  }
+  return { lane, count: ends.length };
+}
+
+function group<K>(map: Map<K, Run[]>, key: K, route: number, a: number, b: number) {
+  const runs = map.get(key) ?? [];
+  runs.push({ route, from: Math.min(a, b), to: Math.max(a, b) });
+  map.set(key, runs);
+}
+
+/** Where it arrives, from the top, or from the bottom when it comes back from the right. Each kind has its own place. */
+const ARRIVES = { action: 20, success: 20, failure: 36, open: 52, next: 68 } as const;
+const LEAVES = { success: 32, failure: 16 } as const;
+
+/** The gap at the right of a column. The one at its left is that of the column before; before the first there is -1. */
+const gutter = (column: number) => PAD + column * PITCH + CARD + GAP / 2;
+const FIRST_GUTTER = PAD / 2;
+const gutterX = (column: number) => (column < 0 ? FIRST_GUTTER : gutter(column));
+
+export function routesOf(edges: Edge[], { boxes, channels }: Pick<MapLayout, 'boxes' | 'channels'>): Route[] {
+  interface Plan { edge: Edge; y1: number; y2: number; x1: number; x2: number; first: number; second: number; channel?: number }
+  const plans: Plan[] = [];
+  const vertical = new Map<number, Run[]>();
+  const horizontal = new Map<number, Run[]>();
+  for (const edge of edges) {
+    const [from, to] = [boxes.get(edge.from), boxes.get(edge.to)];
+    if (!from || !to || from === to) continue;
+    const { kind } = edge;
+    const isBack = to.row === from.row && to.column === from.column - 1;
+    const isNext = to.row === from.row && to.column === from.column + 1;
+    const y2 = isBack ? to.y + to.h - ARRIVES[kind] : to.y + ARRIVES[kind];
+    const y1 = kind === 'success' || kind === 'failure'
+      ? from.y + from.h - LEAVES[kind]
+      : kind === 'action'
+        ? Math.min(Math.max(y2, from.y + 20), from.y + from.h - 56)
+        : from.y + from.h / 2 + (kind === 'open' ? 0 : 16);
+    const plan: Plan = isBack
+      ? { edge, x1: from.x, y1, x2: to.x + to.w, y2, first: to.column, second: to.column }
+      : { edge, x1: from.x + from.w, y1, x2: to.x, y2, first: from.column, second: to.column - 1 };
+    const route = plans.length;
+    if (isBack || isNext || plan.first === plan.second) group(vertical, plan.first, route, y1, y2);
+    else {
+      plan.channel = to.row;
+      const y = channels[to.row]!;
+      group(vertical, plan.first, route, y1, y);
+      group(horizontal, to.row, route, gutterX(plan.first), gutterX(plan.second));
+      // The second run of the same arrow: told apart by its number.
+      group(vertical, plan.second, -route - 1, y, y2);
+    }
+    plans.push(plan);
+  }
+  const offsets = (runs: Map<number, Run[]>, room: (key: number) => number) => {
+    const all = new Map<string, number>();
+    for (const [key, own] of runs) {
+      const { lane, count } = lanes(own);
+      const step = Math.min(12, room(key) / Math.max(1, count - 1));
+      for (const [route, index] of lane) all.set(`${key} ${route}`, (index - (count - 1) / 2) * step);
+    }
+    return all;
+  };
+  const across = offsets(vertical, (key) => (key < 0 ? PAD - 40 : GAP - 50));
+  const along = offsets(horizontal, () => CHANNEL - 24);
+  return plans.map(({ edge, x1, y1, x2, y2, first, second, channel }, route) => {
+    const a = gutterX(first) + across.get(`${first} ${route}`)!;
+    if (channel === undefined) return { edge, points: [[x1, y1], [a, y1], [a, y2], [x2, y2]] };
+    const y = channels[channel]! + along.get(`${channel} ${route}`)!;
+    const b = gutterX(second) + across.get(`${second} ${-route - 1}`)!;
+    return { edge, points: [[x1, y1], [a, y1], [a, y], [b, y], [b, y2], [x2, y2]] };
+  });
+}
+
+/** The corners as an SVG path, rounded. */
+export function pathOf(points: [number, number][], radius = 14): string {
+  const [start, ...rest] = points;
+  let path = `M${start![0]} ${start![1]}`;
+  rest.forEach(([x, y], index) => {
+    const next = rest[index + 1];
+    const [px, py] = points[index]!;
+    if (!next) {
+      path += `L${x} ${y}`;
+      return;
+    }
+    const before = Math.hypot(x - px, y - py);
+    const after = Math.hypot(next[0] - x, next[1] - y);
+    const r = Math.min(radius, before / 2, after / 2);
+    if (r < 0.5) {
+      path += `L${x} ${y}`;
+      return;
+    }
+    const [ax, ay] = [x + ((px - x) / before) * r, y + ((py - y) / before) * r];
+    const [bx, by] = [x + ((next[0] - x) / after) * r, y + ((next[1] - y) / after) * r];
+    path += `L${ax} ${ay}Q${x} ${y} ${bx} ${by}`;
+  });
+  return path;
+}
+
+// ---- the camera
+
+export interface Camera { x: number; y: number; k: number }
+export interface Size { w: number; h: number }
+
+export const CLOSEST = 3;
+export const FARTHEST = 0.03;
+
+/** The whole of something in the window, in the middle. */
+export function fit(box: { x: number; y: number; w: number; h: number }, view: Size, { closest = 1, margin = 24 } = {}): Camera {
+  const k = Math.max(FARTHEST, Math.min(closest, (view.w - 2 * margin) / box.w, (view.h - 2 * margin) / box.h));
+  return { k, x: (view.w - box.w * k) / 2 - box.x * k, y: (view.h - box.h * k) / 2 - box.y * k };
+}
+
+/** A card: whole when it can still be read, and else its top. */
+export function fitCard(box: { x: number; y: number; w: number; h: number }, view: Size): Camera {
+  const camera = fit(box, view, { closest: 1.25, margin: Math.min(48, view.w / 20) });
+  const readable = Math.min(0.85, (view.w - 24) / box.w);
+  if (camera.k >= readable) return camera;
+  return { k: readable, x: (view.w - box.w * readable) / 2 - box.x * readable, y: 20 - box.y * readable };
+}
+
+/** Another zoom, with the same point of the map under `at`. */
+export function zoomAt(camera: Camera, at: { x: number; y: number }, by: number): Camera {
+  const k = Math.min(CLOSEST, Math.max(FARTHEST, camera.k * by));
+  return { k, x: at.x - ((at.x - camera.x) * k) / camera.k, y: at.y - ((at.y - camera.y) * k) / camera.k };
+}
+
+/** The camera moved the least, so that a box is in the window. */
+export function reveal(camera: Camera, box: { x: number; y: number; w: number; h: number }, view: Size, margin = 16): Camera {
+  const shift = (start: number, size: number, room: number) => {
+    if (size > room - 2 * margin || start < margin) return margin - start;
+    return start + size > room - margin ? room - margin - size - start : 0;
+  };
+  return {
+    k: camera.k,
+    x: camera.x + shift(box.x * camera.k + camera.x, box.w * camera.k, view.w),
+    y: camera.y + shift(box.y * camera.k + camera.y, box.h * camera.k, view.h),
+  };
+}
+
+/** The nearest card in a direction, for the arrow keys. */
+export function neighbour(boxes: Map<string, Box>, id: string, key: string): string | undefined {
+  const from = boxes.get(id);
+  if (!from) return undefined;
+  let best: string | undefined;
+  let least = Infinity;
+  const middle = from.x + from.w / 2;
+  for (const [other, box] of boxes) {
+    if (other === id) continue;
+    // From edge to edge, and what is aside counts more: down goes down the column.
+    const dx = box.x + box.w / 2 - middle;
+    const gapY = box.y >= from.y + from.h ? box.y - from.y - from.h : box.y + box.h <= from.y ? box.y + box.h - from.y : 0;
+    const topY = Math.abs(box.y - from.y);
+    const ahead = key === 'ArrowRight' ? dx : key === 'ArrowLeft' ? -dx : key === 'ArrowDown' ? gapY : -gapY;
+    if (ahead <= 0) continue;
+    const aside = key === 'ArrowRight' || key === 'ArrowLeft' ? (gapY === 0 ? topY / 50 : Math.abs(gapY) * 4 + 1000) : Math.abs(dx) * 3;
+    const distance = ahead + aside;
+    if (distance < least) [best, least] = [other, distance];
+  }
+  return best;
+}
