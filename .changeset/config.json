@@ -14,6 +14,9 @@
     "@zenwave360/vistas-stategraph-page",
     "@zenwave360/vistas-dossier-webview-app",
     "@zenwave360/vistas-dossier-page",
+    "@zenwave360/vistas-navigation-webview-app",
+    "@zenwave360/vistas-navigation-page",
+    "@zenwave360/vistas-webview-bridge",
     "@zenwave360/vistas-eventflow-toolbar-webview-app",
     "@zenwave360/vistas-zfl-editor-harness"
   ]
