@@ -35,7 +35,7 @@ test('one band for each actor, a detail after its list, and the services in no j
   assert.deepEqual(sections.map(({ title, blocks }) => [title, blocks.map(({ card, forms }) => [card, ...forms])]), [
     ['Buyer', [['Buyer.Cart', PLACE], ['Buyer.MyOrders', CANCEL], [ORDER], ['Buyer.Thanks']]],
     ['Clerk', [['Clerk.Desk', 'Clerk.Desk/addNote'], ['Clerk.?Orders.OrderService.listOrders']]],
-    ['In no journey', [['unused:Orders.StockService']]],
+    ['In no journey', [['Orders.StockService']]],
   ]);
 });
 

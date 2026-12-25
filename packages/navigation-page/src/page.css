@@ -98,6 +98,7 @@ body { padding: 0; overflow: hidden; font-family: var(--vscode-font-family, syst
 .nm-view-port { position: relative; flex: 1 1 0; min-width: 0; overflow: clip; cursor: grab; touch-action: none; user-select: none; }
 .nm-view-port[data-drag] { cursor: grabbing; }
 .nm-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.nm-light :is(.nm-bar, .nm-body, .nm-arrows) { visibility: hidden; }
 .nm-flight { transition: transform .45s cubic-bezier(.3, .1, .2, 1); }
 .nm-band { position: absolute; border: 1px solid var(--nm-border); border-radius: 14px; background: var(--nm-band); }
 .nm-band h2 { position: absolute; left: 80px; top: 14px; font-size: 28px; font-weight: 600; white-space: nowrap; }
@@ -165,6 +166,7 @@ marker:is([data-kind='open'], [data-kind='next']) path[data-hollow] { fill: none
 .nm-button:is([data-kind='open'], [data-kind='next']) { border-color: var(--nm-muted); border-style: dashed; color: var(--nm-fg); }
 .nm-button[data-kind='success'] { border-width: 2px; border-color: var(--nm-ok); color: var(--nm-ok); }
 .nm-button[data-kind='failure'] { border-color: var(--nm-bad); border-style: dashed; color: var(--nm-bad); }
+.nm-button[data-kind='other'] { border-color: var(--nm-muted); color: var(--nm-fg); }
 .nm-button[aria-disabled] { border-color: var(--nm-border); color: var(--nm-muted); cursor: default; }
 .nm-mark { margin-right: 5px; }
 .nm-operations { margin-bottom: 6px !important; font-size: 12px; overflow-wrap: anywhere; }
@@ -173,7 +175,7 @@ marker:is([data-kind='open'], [data-kind='next']) path[data-hollow] { fill: none
 .nm-far { display: none; }
 .nm-world[data-far] .nm-card button { pointer-events: none; }
 .nm-world[data-far] :is(.nm-bar, .nm-body) { opacity: .38; }
-.nm-world[data-far] .nm-far { position: absolute; inset: 0; display: grid; place-items: start; padding: 8px 12px; overflow: hidden; border-radius: 8px; font-size: var(--nm-far-size); font-weight: 600; line-height: 1.12; }
+.nm-world[data-far] .nm-far { position: absolute; inset: 0; display: grid; place-items: start; padding: 8px 12px; overflow: hidden; border-radius: 8px; font-size: min(var(--nm-far-size), var(--nm-fitting)); font-weight: 600; line-height: 1.12; }
 .nm-far span { max-width: 100%; border-radius: 6px; background: color-mix(in srgb, var(--nm-card) 86%, transparent); overflow-wrap: anywhere; }
 /* Room for three lines of its name from afar. */
 .nm-card[data-kind='unused'] { min-height: 218px; }

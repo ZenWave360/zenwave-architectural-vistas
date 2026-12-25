@@ -60,3 +60,18 @@ test('focus goes to its card when it changes, and not each time', () => {
   assert.equal(inView(receive(receive(away, { revision: 2, focus: null }), { revision: 3, focus: PLACE })), PLACE);
   assert.equal(inView(receive(away, { revision: 2, focus: 'gone' })), undefined);
 });
+
+test('a focus that is not in the graph yet waits for it', () => {
+  const early = receive(receive(INITIAL, { revision: 1, focus: PLACE }), { revision: 2, graph: without(PLACE), focus: PLACE });
+  assert.equal(inView(early), undefined);
+  for (const focus of [PLACE, undefined]) {
+    const there = receive(early, { revision: 3, graph: shop, focus });
+    assert.equal(inView(there), PLACE);
+    assert.equal(inView(receive(seeAll(there), { revision: 4, graph: shop, focus })), undefined, 'only once');
+  }
+  assert.equal(inView(receive(receive(early, { revision: 3, focus: null }), { revision: 4, graph: shop })), undefined, 'not wanted any more');
+  // It was there, and vanished for a while.
+  const first = receive(INITIAL, { revision: 1, graph: shop, focus: PLACE });
+  const gone = receive(first, { revision: 2, graph: without(PLACE), focus: PLACE });
+  assert.equal(inView(receive(gone, { revision: 3, graph: shop, focus: PLACE })), undefined);
+});

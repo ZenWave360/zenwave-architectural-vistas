@@ -45,6 +45,17 @@ const tool = (text) => `[...document.querySelectorAll('.nm-header button')].find
 const replaced = (graph, id, change) => ({ ...graph, screens: graph.screens.map((one) => (one.id === id ? change(one) : one)), actions: graph.actions.map((one) => (one.id === id ? change(one) : one)) });
 const without = (graph, ...ids) => ({ ...graph, screens: graph.screens.filter(({ id }) => !ids.includes(id)), actions: graph.actions.filter(({ id }) => !ids.includes(id)) });
 
+/** The same map many times over, for three actors. */
+function copiesOf(graph, count) {
+  const own = (copy) => (key, value) => {
+    if (typeof value === 'string' && ['id', 'screen', 'from', 'to'].includes(key)) return `${copy}:${value}`;
+    if (key === 'actor') return `Actor${copy % 3}`;
+    return key === 'actions' && Array.isArray(value) && typeof value[0] === 'string' ? value.map((one) => `${copy}:${one}`) : value;
+  };
+  const copies = Array.from({ length: count }, (_, copy) => JSON.parse(JSON.stringify(graph), own(copy)));
+  return { ...graph, ...Object.fromEntries(['screens', 'actions', 'edges'].map((key) => [key, copies.flatMap((one) => one[key])])) };
+}
+
 describe('the navigation map in a browser', { skip }, () => {
   let server;
   let browser;
@@ -238,6 +249,65 @@ describe('the navigation map in a browser', { skip }, () => {
     await assertClean(page);
   });
 
+  test('a drag ends where the button is released, also out of the map', async () => {
+    const page = await openPage(shop);
+    const [view, before] = [await box(page, `document.querySelector('.nm-view-port')`), await box(page, card(CART))];
+    const edge = { x: Math.round(view.right) - 2, y: 200 };
+    const back = { x: edge.x - 200, y: 300 };
+    for (const releases of [true, false]) {
+      await mouse(page, 'mousePressed', edge);
+      await mouse(page, 'mouseMoved', { x: edge.x + 60, y: 200 });
+      // The second time out of the window: nobody says that it was released.
+      if (releases) await mouse(page, 'mouseReleased', { x: edge.x + 60, y: 200 });
+      await mouse(page, 'mouseMoved', back, { button: 'none', buttons: 0 });
+      await mouse(page, 'mouseMoved', { x: back.x - 50, y: 340 }, { button: 'none', buttons: 0 });
+      await page.evaluate(FRAME);
+      assert.deepEqual(await box(page, card(CART)), before, `released in the page: ${releases}`);
+      assert.equal(await page.evaluate(`document.querySelectorAll('[data-drag]').length`), 0);
+    }
+    await assertClean(page);
+  });
+
+  test('a card that gets the focus with the tab key comes into the window', async () => {
+    const page = await openPage(shop, { focus: PLACE });
+    await mouse(page, 'mousePressed', { x: 20, y: 700 });
+    for (const x of [400, 800]) await mouse(page, 'mouseMoved', { x, y: 100 });
+    await mouse(page, 'mouseReleased', { x: 800, y: 100 });
+    await mouse(page, 'mousePressed', { x: 20, y: 700 });
+    await mouse(page, 'mouseMoved', { x: 800, y: 100 });
+    await mouse(page, 'mouseReleased', { x: 800, y: 100 });
+    const view = await box(page, `document.querySelector('.nm-view-port')`);
+    const isIn = (one) => one.top >= view.top && one.left >= view.left && one.right <= view.right && one.top < view.bottom - 40;
+    assert.equal(isIn(await box(page, card(PLACE))), false);
+    await page.evaluate(`document.querySelector('.nm-toggle').focus()`);
+    await press(page, 'Tab');
+    assert.equal(await focused(page), PLACE);
+    assert.equal(isIn(await box(page, card(PLACE))), true);
+    // The one that the camera goes to is left where the camera puts it.
+    await press(page, 'Enter');
+    const aimed = await box(page, card(PLACE));
+    await press(page, 'Tab');
+    await press(page, 'Tab', { shift: true });
+    assert.deepEqual([await focused(page), await box(page, card(PLACE))], [PLACE, aimed]);
+    await assertClean(page);
+  });
+
+  test('from afar the names break at their words', async () => {
+    const page = await openPage(replaced(replaced({ ...shop, unused: [{ ...shop.unused[0], service: 'MunicipalityCatalogService' }] }, CART, (one) => ({ ...one, title: 'Booking notifications' })), ORDERS, (one) => ({ ...one, title: 'Kommunikationsübersicht' })), { width: 700, height: 420 });
+    assert.ok(await zoom(page) < 0.4);
+    // The lines a word is on: a word is what is between spaces and capitals.
+    const broken = await page.evaluate(`[...document.querySelectorAll('.nm-far')].flatMap((far) => {
+      const walker = document.createTreeWalker(far, NodeFilter.SHOW_TEXT); const all = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) for (const { 0: word, index } of node.data.matchAll(/\\S+/g)) {
+        const range = document.createRange(); range.setStart(node, index); range.setEnd(node, index + word.length);
+        if (new Set([...range.getClientRects()].map((one) => Math.round(one.top))).size > 1) all.push(word);
+      }
+      return all;
+    })`);
+    assert.deepEqual(broken, []);
+    await assertClean(page);
+  });
+
   test('from afar a click on a button goes to its card, and the names can be read', async () => {
     const page = await openPage(shop, { width: 900, height: 420 });
     assert.ok(await zoom(page) < 0.5);
@@ -335,7 +405,7 @@ describe('the navigation map in a browser', { skip }, () => {
     assert.match(await page.evaluate(`${card('Buyer.Thanks')}.textContent`), /No view goes to this screen/);
     assert.match(await page.evaluate(`${card(CANCEL)}.textContent`), /Only if OPEN or PAID/);
     assert.deepEqual(await page.evaluate(`[${card(ORDER)}, ${card('Clerk.?Orders.OrderService.listOrders')}].map((one) => one.querySelector('.nm-note').textContent)`), [' · only in the ZDL', ' · without a name']);
-    assert.match(await page.evaluate(`${card('unused:Orders.StockService')}.textContent`), /Shows Stock.*Does Count stock/);
+    assert.match(await page.evaluate(`${card('Orders.StockService')}.textContent`), /Shows Stock.*Does Count stock/);
     await assertClean(page);
   });
 
@@ -353,7 +423,7 @@ describe('the navigation map in a browser', { skip }, () => {
     assert.equal(await inView(page), undefined);
     const finding = (text) => `[...${panel}.querySelectorAll('button.nm-finding')].find((one) => one.textContent.includes('${text}'))`;
     await click(page, finding('countStock'));
-    assert.equal(await inView(page), 'unused:Orders.StockService');
+    assert.equal(await inView(page), 'Orders.StockService');
     await click(page, tool('See all'));
     await click(page, finding('placeOrder'));
     assert.deepEqual([await inView(page), await focused(page)], [PLACE, PLACE]);
@@ -418,6 +488,38 @@ describe('the navigation map in a browser', { skip }, () => {
     await send(page, { revision: 3, graph: shop, focus: PLACE });
     assert.equal(await inView(page), PLACE);
     await assertClean(page);
+  });
+
+  test('a focus of the host never takes the keyboard, also after a Back with nothing to go back to', async () => {
+    const page = await openPage(shop);
+    await page.evaluate(`${card(CART)}.focus()`);
+    await press(page, 'Enter');
+    await press(page, 'Backspace');
+    await press(page, 'Backspace');
+    await page.evaluate(`document.querySelector('.nm-check input').focus()`);
+    await send(page, { revision: 2, focus: ORDERS });
+    assert.deepEqual([await inView(page), await page.evaluate('document.activeElement.type')], [ORDERS, 'checkbox']);
+    await assertClean(page);
+  });
+
+  test('values that are names of an object are not known values, and a map that cannot be drawn does not end the page', async () => {
+    const odd = replaced(shop, CART, (one) => ({ ...one, origin: '__proto__' }));
+    const page = await openPage(replaced(replaced(odd, ORDERS, (one) => ({ ...one, origin: 'constructor' })), PLACE, (one) => ({ ...one, results: one.results.map((result, index) => (index === 0 ? { ...result, kind: 'timeout' } : result)) })), { focus: ORDERS });
+    assert.equal(await page.evaluate(`document.querySelectorAll('.nm-card').length`), 10);
+    assert.deepEqual(await page.evaluate(`[${card(CART)}, ${card(ORDERS)}].map((one) => one.getAttribute('aria-label'))`), ['Screen: Cart', 'Screen: My orders']);
+    assert.match(await page.evaluate(`document.querySelector('.nm-panel').textContent`), /^My ordersScreen, Buyer(?!function)/);
+    // A result of a kind that is not known is not a success.
+    const [first, second] = await page.evaluate(`[...${card(PLACE)}.querySelectorAll('.nm-buttons button')].slice(0, 2).map((one) => [one.dataset.kind, one.querySelector('.nm-mark')?.textContent])`);
+    assert.deepEqual([first, second], [['other', null], ['failure', '✕']]);
+    await assertClean(page);
+
+    await page.evaluate(`window.__flatMap = Array.prototype.flatMap; Array.prototype.flatMap = () => { throw new Error('broken') }`);
+    await send(page, { revision: 2, graph: { ...shop } });
+    await page.evaluate(`Array.prototype.flatMap = window.__flatMap`);
+    assert.match(await page.evaluate(`document.querySelector('[role=alert]').textContent`), /could not be drawn.*broken/);
+    await send(page, { revision: 3, graph: { ...shop } });
+    assert.deepEqual([await page.evaluate(`document.querySelectorAll('.nm-card').length`), await inView(page), await page.evaluate(`document.querySelectorAll('[role=alert]').length`)], [10, ORDERS, 0]);
+    assert.deepEqual(page.exceptions, []);
   });
 
   // ---- text, size, themes
@@ -491,15 +593,29 @@ describe('the navigation map in a browser', { skip }, () => {
     // The wheel takes it from where it is.
     await mouse(page, 'mouseWheel', { x: 400, y: 400 }, { deltaX: 0, deltaY: -100 });
     await page.waitFor(`!document.querySelector('.nm-flight')`);
+    assert.equal(await page.evaluate(`getComputedStyle(${card(PLACE)}.querySelector('.nm-body')).visibility`), 'visible');
     const calm = await openPage(shop);
     await click(calm, card(CART));
     assert.equal(await calm.evaluate(`document.querySelectorAll('.nm-flight').length`), 0);
     await assertClean(page);
   });
 
+  test('a flight over many cards shows their names, and over too many there is none', async () => {
+    const world = `document.querySelector('.nm-world')`;
+    const flight = (page, action) => page.evaluate(`(async () => { ${action}; await ${FRAME}; return [${world}.classList.contains('nm-flight'), getComputedStyle(document.querySelector('.nm-body')).visibility, ${world}.dataset.far !== undefined]; })()`);
+    const landed = (page) => page.waitFor(`!document.querySelector('.nm-flight, .nm-light')`);
+    const some = await openPage(copiesOf(shop, 5), { calm: false });
+    assert.deepEqual(await flight(some, `${card(`2:${CART}`)}.click()`), [true, 'hidden', true]);
+    await landed(some);
+    assert.deepEqual(await flight(some, ''), [false, 'visible', false]);
+    assert.deepEqual(await flight(some, `${button(`2:${CART}`, 'Place order')}.click()`), [true, 'visible', false], 'from near to near');
+    const many = await openPage(copiesOf(shop, 14), { calm: false });
+    assert.deepEqual(await flight(many, `${card(`2:${CART}`)}.click()`), [false, 'visible', false]);
+    await assertClean(many);
+  });
+
   test('a map of more than a hundred screens answers', async (t) => {
-    const copies = Array.from({ length: 24 }, (_, copy) => JSON.parse(JSON.stringify(shop), (key, value) => (typeof value === 'string' && ['id', 'screen', 'from', 'to'].includes(key) ? `${copy}:${value}` : key === 'actor' ? `Actor${copy % 3}` : key === 'actions' && Array.isArray(value) && typeof value[0] === 'string' ? value.map((one) => `${copy}:${one}`) : value)));
-    const many = { ...shop, screens: copies.flatMap((one) => one.screens), actions: copies.flatMap((one) => one.actions), edges: copies.flatMap((one) => one.edges) };
+    const many = copiesOf(shop, 24);
     const start = Date.now();
     const page = await openPage(many);
     const load = Date.now() - start;

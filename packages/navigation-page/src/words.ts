@@ -47,6 +47,21 @@ export const SEVERITIES = [
 export function cardOf(finding: Finding, graph: Graph): string | undefined {
   if (finding.action && graph.actions.some((action) => action.id === finding.action)) return finding.action;
   if (finding.screen && graph.screens.some((screen) => screen.id === finding.screen)) return finding.screen;
-  const { place } = finding;
-  return place && graph.unused.find(({ zdl }) => zdl && zdl.file === place.file && zdl.line === place.line)?.id;
+  return graph.unused.find((unused) => unused.id === finding.unused)?.id;
+}
+
+/** The pieces of a name that go on the same line: `FacilityCatalogService` goes on below at one of its words. */
+export const piecesOf = (name: string): string[] => name.split(/(?<=[\p{Ll}\d])(?=\p{Lu})|(?<=[._/])/u);
+
+/** About how wide a text is, in the size of its letters. Rather more than less: the font is the one of the host. */
+function widthOf(text: string): number {
+  let width = 0;
+  for (const letter of text) width += /[fijlrt.,:;'|!()I]/.test(letter) ? 0.38 : /[mwMW@]/.test(letter) ? 0.95 : /[\p{Lu}_%&]/u.test(letter) ? 0.72 : 0.61;
+  return width;
+}
+
+/** The largest letters with which the longest word of a name is in one line of `room`. A word that nobody could read then is broken. */
+export function fittingSize(name: string, room: number): number {
+  const longest = Math.max(...name.split(/\s+/).flatMap(piecesOf).map(widthOf));
+  return Math.max(16, Math.floor(room / Math.max(1, longest)));
 }

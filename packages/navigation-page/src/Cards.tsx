@@ -1,6 +1,7 @@
-import { Fragment, memo, type ReactNode } from 'react';
+import { Fragment, memo, useMemo, type CSSProperties, type ReactNode } from 'react';
 import type { Action, Edge, Field, Place, Result, Screen, Unused, View } from './types.ts';
-import { hintOf, placeName, shownFields } from './words.ts';
+import { CARD } from './layout.ts';
+import { fittingSize, hintOf, piecesOf, placeName, shownFields } from './words.ts';
 
 /** What a card can do. They never change, so a card is drawn again only when it is another one. */
 export interface CardActions {
@@ -27,12 +28,15 @@ interface CardProps {
   children: ReactNode;
 }
 
-/** A name such as `FacilityCatalogService` goes on below at one of its words. */
 function Name({ text }: { text: string }) {
-  return <>{text.split(/(?<=[a-z\d])(?=[A-Z])|(?<=[._/])/).map((piece, index) => <Fragment key={index}>{index > 0 && <wbr />}{piece}</Fragment>)}</>;
+  return <>{piecesOf(text).map((piece, index) => <Fragment key={index}>{index > 0 && <wbr />}{piece}</Fragment>)}</>;
 }
 
+/** The room of a name in a card from afar, inside its border and its padding. */
+const NAME_ROOM = CARD - 30;
+
 function Card({ id, kind, origin, label, note, title, place, current, tabbable, position, actions, children }: CardProps) {
+  const far = useMemo(() => ({ '--nm-fitting': `${fittingSize(title, NAME_ROOM)}px` }) as CSSProperties, [title]);
   return (
     <article
       className="nm-card" data-id={id} data-kind={kind} data-origin={origin} data-current={current || undefined}
@@ -49,7 +53,7 @@ function Card({ id, kind, origin, label, note, title, place, current, tabbable, 
         )}
       </header>
       <div className="nm-body">{children}</div>
-      <div className="nm-far" aria-hidden="true"><span><Name text={title} /></span></div>
+      <div className="nm-far" style={far} aria-hidden="true"><span><Name text={title} /></span></div>
     </article>
   );
 }
@@ -84,13 +88,8 @@ function Wireframe({ view }: { view: View }) {
   );
 }
 
-const ORIGINS: Record<string, { label: string; note: string }> = {
-  model: { label: 'Screen', note: '' },
-  unnamed: { label: 'Screen', note: 'without a name' },
-  zdl: { label: 'Screen', note: 'only in the ZDL' },
-};
-/** A newer origin is a screen like another: the page says nothing of it that it does not know. */
-export const originOf = (origin: string) => ORIGINS[origin] ?? ORIGINS.model!;
+/** What is said of an origin. A newer one is a screen like another: the page says nothing of it that it does not know. */
+const ORIGIN_NOTES: ReadonlyMap<string, string> = new Map([['unnamed', 'without a name'], ['zdl', 'only in the ZDL']]);
 
 export interface ScreenCardProps {
   screen: Screen;
@@ -108,11 +107,11 @@ export interface ScreenCardProps {
 const positionOf = (x: number | undefined, y: number | undefined) => (x === undefined || y === undefined ? undefined : { x, y });
 
 export const ScreenCard = memo(function ScreenCard({ screen, views, own, onwards, current, tabbable, x, y, actions }: ScreenCardProps) {
-  const { label, note } = originOf(screen.origin);
+  const note = ORIGIN_NOTES.get(screen.origin);
   const tab = current ? 0 : -1;
   return (
     <Card
-      id={screen.id} kind="screen" origin={screen.origin} label={label} note={[note, screen.isEntry && 'opens a journey'].filter(Boolean).join(', ')} title={screen.title}
+      id={screen.id} kind="screen" origin={screen.origin} label="Screen" note={[note, screen.isEntry && 'opens a journey'].filter(Boolean).join(', ')} title={screen.title}
       place={screen.sources[0] ?? views[0]?.zdl} current={current} tabbable={tabbable} position={positionOf(x, y)} actions={actions}
     >
       {views.map((view) => <Wireframe key={view.id} view={view} />)}
@@ -153,6 +152,9 @@ function Datum({ field }: { field: Field }) {
   );
 }
 
+/** One of a kind that the page does not know is neither good nor bad. */
+const RESULTS: ReadonlyMap<string, { look: string; mark: string }> = new Map([['event', { look: 'success', mark: '✓' }], ['error', { look: 'failure', mark: '✕' }]]);
+
 function leads(result: Result, title: string | undefined): { text: string; does: 'go' | 'stay' | 'nothing' } {
   if (result.to !== undefined && title !== undefined) return { text: `→ ${title}`, does: 'go' };
   if (result.staysOnForm) return { text: 'stays on this form', does: 'stay' };
@@ -182,12 +184,13 @@ export const FormCard = memo(function FormCard({ action, screenTitle, titles, cu
       <div className="nm-buttons">
         {action.results.map((result, index) => {
           const { text, does } = leads(result, titles[index]);
+          const known = RESULTS.get(result.kind);
           return (
             <button
-              key={`${result.kind} ${result.name}`} type="button" className="nm-button" data-kind={result.kind === 'error' ? 'failure' : 'success'} aria-disabled={does === 'nothing' || undefined} tabIndex={tab} title={result.description}
+              key={`${result.kind} ${result.name}`} type="button" className="nm-button" data-kind={known?.look ?? 'other'} aria-disabled={does === 'nothing' || undefined} tabIndex={tab} title={result.description}
               onClick={() => { if (does === 'go') actions.walk(action.id, result.to!); else if (does === 'stay') actions.stay(result); }}
             >
-              <span className="nm-mark" aria-hidden="true">{result.kind === 'error' ? '✕' : '✓'}</span>{result.title}<small>{text}</small>
+              {known && <span className="nm-mark" aria-hidden="true">{known.mark}</span>}{result.title}<small>{text}</small>
             </button>
           );
         })}

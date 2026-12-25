@@ -1,5 +1,4 @@
 import type { Edge, EdgeKind, Finding, Graph, Place } from './types.ts';
-import { originOf } from './Cards.tsx';
 import { cardOf, placeName, SEVERITIES } from './words.ts';
 
 export interface PanelProps {
@@ -9,10 +8,10 @@ export interface PanelProps {
   onOpenSource(place: Place): void;
 }
 
-const ORIGIN_TEXTS: Record<string, string> = {
-  unnamed: 'A person sees this view, and no screen of the event models shows it.',
-  zdl: 'The detail of a list. It is in the ZDL and on no screen of the event models.',
-};
+const ORIGIN_TEXTS: ReadonlyMap<string, string> = new Map([
+  ['unnamed', 'A person sees this view, and no screen of the event models shows it.'],
+  ['zdl', 'The detail of a list. It is in the ZDL and on no screen of the event models.'],
+]);
 
 const LEGEND: { kind: EdgeKind; text: string }[] = [
   { kind: 'action', text: 'opens a form' },
@@ -124,8 +123,8 @@ export function Panel(props: PanelProps) {
   return (
     <>
       <h2>{(screen ?? action)?.title ?? unused!.service}</h2>
-      <p className="nm-muted">{unused ? `Service of ${unused.module}, in no journey` : [action ? `Form on ${owner?.title}` : originOf(screen!.origin).label, owner?.actorTitle ?? owner?.actor].filter(Boolean).join(', ')}</p>
-      {screen && ORIGIN_TEXTS[screen.origin] && <p>{ORIGIN_TEXTS[screen.origin]}</p>}
+      <p className="nm-muted">{unused ? `Service of ${unused.module}, in no journey` : [action ? `Form on ${owner?.title}` : 'Screen', owner?.actorTitle ?? owner?.actor].filter(Boolean).join(', ')}</p>
+      {screen && ORIGIN_TEXTS.has(screen.origin) && <p>{ORIGIN_TEXTS.get(screen.origin)}</p>}
       {(action ?? unused)?.description && <p>{(action ?? unused)!.description}</p>}
       {action && action.states.length > 0 && <p>Only if it is {action.states.join(' or ')}.</p>}
       <Findings findings={findings} graph={graph} onGo={onGo} onOpenSource={onOpenSource} />

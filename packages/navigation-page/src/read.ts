@@ -114,16 +114,15 @@ function readOperation(value: Json): Operation | undefined {
 }
 
 function readUnused(value: Json): Unused | undefined {
-  const service = text(value.service);
-  if (!service) return undefined;
-  const module = text(value.module) ?? '';
-  return { id: `unused:${module}.${service}`, module, service, description: text(value.description), operations: list(value.operations, readOperation), zdl: readPlace(value.zdl) };
+  const [id, service] = [text(value.id), text(value.service)];
+  if (!id || !service) return undefined;
+  return { id, module: text(value.module) ?? '', service, description: text(value.description), operations: list(value.operations, readOperation), zdl: readPlace(value.zdl) };
 }
 
 function readFinding(value: Json): Finding | undefined {
   const message = text(value.message);
   if (!message) return undefined;
-  return { ruleId: text(value.ruleId) ?? '', severity: text(value.severity) ?? 'info', message, screen: text(value.screen), action: text(value.action), place: readPlace(value) };
+  return { ruleId: text(value.ruleId) ?? '', severity: text(value.severity) ?? 'info', message, screen: text(value.screen), action: text(value.action), unused: text(value.unused), place: readPlace(value) };
 }
 
 /** One of each id: two cards with the same one could not be told apart. */
@@ -145,7 +144,7 @@ export function readGraph(value: Json): Graph {
     actions,
     views,
     edges: list(value.edges, readEdge).filter((edge) => cards.has(edge.from) && cards.has(edge.to)),
-    unused: unique(list(value.unused, readUnused)),
+    unused: unique(list(value.unused, readUnused)).filter((one) => !cards.has(one.id)),
     findings: list(value.findings, readFinding),
     files: list(value.files, (file) => (text(file.file) ? { file: file.file as string, state: text(file.state) ?? 'read' } : undefined)),
   };

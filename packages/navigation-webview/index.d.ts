@@ -38,8 +38,8 @@ export interface StateMessage {
     title?: string;
     graph?: NavigationGraph;
     /**
-     * The id of a screen or an action, to go to its card. The page goes only when it is not the `focus` it had, so it can be in every
-     * state. To go again to the same one, send `null` before.
+     * The id of a screen, an action or an unused service, to go to its card. The page goes only when it is not the `focus` it had, so it
+     * can be in every state. One that is not in the graph yet waits for it. To go again to the same one, send `null` before.
      */
     focus?: string | null;
   };

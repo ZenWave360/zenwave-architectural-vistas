@@ -8,13 +8,17 @@ export interface PageState {
   error: string | undefined;
   /** The cards that were walked: the last one is in view. Empty when the whole map is. */
   trail: string[];
-  /** The last `focus` of the host. */
+  /** The last `focus` of the host. It may not be in the graph yet. */
+  wanted: string | null | undefined;
+  /** The last one that was in the graph, so that the page went there. */
   asked: string | null | undefined;
   /** Grows each time the camera has to go somewhere: to the card in view, or to the whole map. */
   aim: number;
+  /** The aim that the keyboard follows: the last one the user walked to. What the host asks for does not take the focus. */
+  followed: number;
 }
 
-export const INITIAL: PageState = { revision: -Infinity, title: '', graph: undefined, error: undefined, trail: [], asked: undefined, aim: 0 };
+export const INITIAL: PageState = { revision: -Infinity, title: '', graph: undefined, error: undefined, trail: [], wanted: undefined, asked: undefined, aim: 0, followed: -1 };
 
 /** The cards of a graph: its screens, their actions, and what no journey uses. */
 export function cardsOf(graph: Graph | undefined): Set<string> {
@@ -34,17 +38,22 @@ export function receive(page: PageState, state: StatePayload): PageState {
   if (trail.length === page.trail.length) trail = page.trail;
   let { aim } = page;
   if (inView(page) !== trail.at(-1)) aim += 1;
-  const asked = state.focus === undefined ? page.asked : state.focus;
-  if (asked !== page.asked && asked && cards.has(asked)) {
+  const wanted = state.focus === undefined ? page.wanted : state.focus;
+  let { asked } = page;
+  if (wanted === null) asked = null;
+  else if (wanted !== undefined && wanted !== asked && cards.has(wanted)) {
+    asked = wanted;
     trail = trail.at(-1) === asked ? trail : [...trail, asked];
     aim += 1;
   }
   return {
+    ...page,
     revision: state.revision,
     title: state.title ?? page.title,
     graph,
     error: state.revision > page.revision ? undefined : page.error,
     trail,
+    wanted,
     asked,
     aim,
   };
@@ -65,6 +74,12 @@ export function back(page: PageState): PageState {
 /** To one of the trail, by its place in it. Before the first one is the whole map. */
 export function backTo(page: PageState, index: number): PageState {
   return { ...page, trail: page.trail.slice(0, index + 1), aim: page.aim + 1 };
+}
+
+/** A step of the user, with the keyboard behind it or not. One that goes nowhere has nothing to follow. */
+export function walk(page: PageState, step: (page: PageState) => PageState, isFollowed: boolean): PageState {
+  const next = step(page);
+  return isFollowed && next !== page ? { ...next, followed: next.aim } : next;
 }
 
 export const seeAll = (page: PageState): PageState => backTo(page, -1);

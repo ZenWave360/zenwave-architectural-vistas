@@ -11,8 +11,8 @@ export interface MapProps {
   current: string | undefined;
   /** Another number each time the camera has to go to the card in view, or to the whole map. */
   aim: number;
-  /** The aim that the user asked for: the keyboard goes to the card too. */
-  followed: { current: number };
+  /** The last aim that the user asked for: the keyboard goes to the card too. */
+  followed: number;
   showErrors: boolean;
   actions: CardActions;
   onGo(id: string): void;
@@ -21,6 +21,16 @@ export interface MapProps {
 
 /** Below this the text of a card cannot be read: its title is written over it instead. */
 const FAR = 0.5;
+/**
+ * A flight from or to afar draws many cards at a size that changes. With more cards than the first it is a flight over their names, and
+ * with more than the second there is none.
+ */
+const LIGHT = 24;
+const JUMPS = 120;
+/** As long as `.nm-flight` in page.css, and a bit. */
+const FLIGHT = 470;
+/** Less than this out of the window is not worth moving the map for. */
+const JITTER = 8;
 
 const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -53,16 +63,33 @@ export function MapView({ graph, current, aim, followed, showErrors, actions, on
   /** What the window shows by itself: the whole map or the card in view, until the user moves it. */
   const holds = useRef(true);
   const size = () => ({ w: view.current!.clientWidth, h: view.current!.clientHeight });
+  const landing = useRef<ReturnType<typeof setTimeout>>();
+  const count = useRef(0);
+  count.current = ids.length;
   const paint = useCallback((next: Camera, isFlight = false) => {
-    camera.current = next;
+    clearTimeout(landing.current);
     const { style, classList, dataset } = world.current!;
-    classList.toggle('nm-flight', isFlight && !calm());
+    const farthest = Math.min(next.k, camera.current.k);
+    camera.current = next;
+    const flies = isFlight && !calm() && count.current <= JUMPS;
+    const isLight = flies && farthest < FAR && count.current > LIGHT;
+    const lookFrom = (k: number) => {
+      style.setProperty('--nm-far-size', `${Math.min(60, 13 / k)}px`);
+      style.setProperty('--nm-line', String(Math.min(7, Math.max(2.2, 1.5 / k))));
+      dataset.far = '';
+      if (k >= FAR) delete dataset.far;
+    };
+    classList.toggle('nm-flight', flies);
+    classList.toggle('nm-light', isLight);
+    lookFrom(isLight ? farthest : next.k);
     style.transform = `translate(${next.x}px, ${next.y}px) scale(${next.k})`;
-    style.setProperty('--nm-far-size', `${Math.min(60, 13 / next.k)}px`);
-    style.setProperty('--nm-line', String(Math.min(7, Math.max(2.2, 1.5 / next.k))));
-    if (next.k < FAR) dataset.far = '';
-    else delete dataset.far;
+    if (!flies) return;
+    landing.current = setTimeout(() => {
+      classList.remove('nm-flight', 'nm-light');
+      lookFrom(next.k);
+    }, FLIGHT);
   }, []);
+  useEffect(() => () => clearTimeout(landing.current), []);
   /** The user takes the camera, also in the middle of a flight. */
   const take = () => {
     if (world.current!.classList.contains('nm-flight')) {
@@ -86,6 +113,8 @@ export function MapView({ graph, current, aim, followed, showErrors, actions, on
     return box ? fitCard(box, size()) : fit({ x: 0, y: 0, w: map.width, h: map.height }, size());
   }, []);
   const lastAim = useRef<number>();
+  /** The camera goes to the card that gets the focus. */
+  const aiming = useRef(false);
   useLayoutEffect(() => {
     if (!layout) return;
     const before = target.current;
@@ -95,7 +124,11 @@ export function MapView({ graph, current, aim, followed, showErrors, actions, on
       lastAim.current = aim;
       holds.current = true;
       paint(aimed()!, !isFirst);
-      if (followed.current === aim && current !== undefined) cardElement(current)?.focus({ preventScroll: true });
+      if (followed === aim && current !== undefined) {
+        aiming.current = true;
+        cardElement(current)?.focus({ preventScroll: true });
+        aiming.current = false;
+      }
       return;
     }
     if (!before || before.layout === layout) return;
@@ -144,6 +177,8 @@ export function MapView({ graph, current, aim, followed, showErrors, actions, on
   const onPointerMove = (event: PointerEvent) => {
     const now = drag.current;
     if (!now || now.id !== event.pointerId) return;
+    // Released where the page could not know, such as out of the window.
+    if ((event.buttons & 1) === 0) return onPointerEnd();
     const [dx, dy] = [event.clientX - now.x, event.clientY - now.y];
     if (!now.moved) {
       if (Math.hypot(dx, dy) < 5) return;
@@ -158,8 +193,17 @@ export function MapView({ graph, current, aim, followed, showErrors, actions, on
   };
   const onPointerEnd = () => {
     drag.current = undefined;
-    delete view.current!.dataset.drag;
+    delete view.current?.dataset.drag;
   };
+  useEffect(() => {
+    // Anywhere in the page: until the map has moved, it does not have the pointer.
+    window.addEventListener('pointerup', onPointerEnd);
+    window.addEventListener('pointercancel', onPointerEnd);
+    return () => {
+      window.removeEventListener('pointerup', onPointerEnd);
+      window.removeEventListener('pointercancel', onPointerEnd);
+    };
+  }, []);
   const cardOf = (element: EventTarget) => (element instanceof Element ? element.closest<HTMLElement>('.nm-card') ?? undefined : undefined);
   const onClickCapture = (event: MouseEvent) => { if (wasDrag.current) { wasDrag.current = false; event.stopPropagation(); event.preventDefault(); } };
   const onClick = (event: MouseEvent) => {
@@ -177,7 +221,7 @@ export function MapView({ graph, current, aim, followed, showErrors, actions, on
   const pan = (x: number, y: number) => { const from = take(); paint({ ...from, x: from.x + x, y: from.y + y }, true); };
   const show = (box: { x: number; y: number; w: number; h: number }) => {
     const next = reveal(camera.current, box, size());
-    if (next.x === camera.current.x && next.y === camera.current.y) return;
+    if (Math.hypot(next.x - camera.current.x, next.y - camera.current.y) <= JITTER) return;
     holds.current = false;
     paint(next, true);
   };
@@ -185,9 +229,10 @@ export function MapView({ graph, current, aim, followed, showErrors, actions, on
     const card = cardOf(event.target);
     if (!card) return;
     setRoving(card.dataset.id);
-    // Only with the keyboard: what was clicked is already in sight. A card that the camera goes to is too.
-    if (event.target === card || !event.target.matches(':focus-visible')) return;
+    // Only with the keyboard: what was clicked is already in sight.
+    if (aiming.current || !event.target.matches(':focus-visible')) return;
     const box = layout?.boxes.get(card.dataset.id!);
+    if (event.target === card) return void (box && show(box));
     const [own, whole] = [event.target.getBoundingClientRect(), card.getBoundingClientRect()];
     const k = whole.width / card.offsetWidth;
     if (box) show({ x: box.x + (own.left - whole.left) / k, y: box.y + (own.top - whole.top) / k, w: own.width / k, h: own.height / k });
@@ -200,8 +245,6 @@ export function MapView({ graph, current, aim, followed, showErrors, actions, on
     const focus = (id: string | undefined) => {
       if (id === undefined) return;
       cardElement(id)?.focus({ preventScroll: true });
-      const box = layout?.boxes.get(id);
-      if (box) show(box);
     };
     if (isArrow && event.shiftKey) pan(key === 'ArrowLeft' ? 120 : key === 'ArrowRight' ? -120 : 0, key === 'ArrowUp' ? 120 : key === 'ArrowDown' ? -120 : 0);
     else if (isArrow && card && layout) focus(neighbour(layout.boxes, card.dataset.id!, key));
@@ -237,7 +280,7 @@ export function MapView({ graph, current, aim, followed, showErrors, actions, on
   return (
     <div
       ref={view} className="nm-view-port" role="region" aria-label="Map"
-      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove}
       onClickCapture={onClickCapture} onClick={onClick} onKeyDown={onKeyDown} onFocus={onFocus}
     >
       <div ref={world} className="nm-world" data-walking={current !== undefined || undefined}>

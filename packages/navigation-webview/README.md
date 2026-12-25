@@ -46,7 +46,8 @@ default-src 'none'; script-src ${cspSource}; style-src ${cspSource}
 VS Code puts a `<style>` of its own in a webview, which needs `'unsafe-inline'` in `style-src`. The page does not.
 
 The page follows the theme of the host: VS Code's `--vscode-*` variables, and the classes `vscode-dark`, `vscode-light`, `vscode-high-contrast` and
-`vscode-high-contrast-light` of `body`, or the system preference without them. It fills the webview. With `prefers-reduced-motion` the camera does not fly.
+`vscode-high-contrast-light` of `body`, or the system preference without them. It fills the webview. With `prefers-reduced-motion` the camera does not fly,
+nor on a map of more than 120 cards.
 
 ## Messages
 
@@ -66,9 +67,11 @@ The page sends on the first channel that exists: `window.__zenwaveHost.postMessa
 - `revision` grows with every new state. The page drops a state with a smaller one than it has.
 - A new state keeps the zoom, the card in view and what was walked. A card that is not in the graph any more drops out of the trail, and if it was the one in view the page
   goes to the one before.
-- `focus` is the id of a screen or an action. The page goes to its card the first time, and then only when it is another one, so a host can put it in every state. To go
-  again to the same one, send `focus: null` before. An id that is not in the graph does nothing.
+- `focus` is the id of a screen, an action or an unused service. The page goes to its card the first time, and then only when it is another one, so a host can put it in every state. To go
+  again to the same one, send `focus: null` before. An id that is not in the graph
+  yet does nothing until a state has it, and then the page goes, unless there is another `focus` by then.
 - `error` shows the message over the map, which stays. A state with a greater `revision`, or the user, takes it away. Without a graph yet, it is all there is.
+- A graph that the page fails to draw leaves a message, and the next graph is drawn.
 - Until a state has a `graph` the page says that it is reading the event models.
 
 ### Page to host

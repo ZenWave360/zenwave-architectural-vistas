@@ -666,6 +666,7 @@
  ],
  "unused": [
   {
+   "id": "Orders.StockService",
    "module": "Orders",
    "service": "StockService",
    "description": null,
@@ -731,6 +732,7 @@
    "message": "No event model uses countStock, getStock of StockService, which has @ui.",
    "screen": null,
    "action": null,
+   "unused": "Orders.StockService",
    "file": "models/orders.zdl",
    "line": 90,
    "column": 5,

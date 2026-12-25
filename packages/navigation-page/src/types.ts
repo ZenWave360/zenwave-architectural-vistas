@@ -34,7 +34,7 @@ export interface Screen {
 }
 
 export interface Result {
-  /** `event`, `error`. */
+  /** `event`, `error`. Another one is drawn as neither. */
   kind: string;
   name: string;
   title: string;
@@ -92,7 +92,7 @@ export interface Operation {
   isQuery: boolean;
 }
 
-/** What no event model uses of a service. The page gives it an id, to go to its card. */
+/** What no event model uses of a service. */
 export interface Unused {
   id: string;
   module: string;
@@ -109,6 +109,8 @@ export interface Finding {
   message: string;
   screen?: string;
   action?: string;
+  /** The id of an unused service. */
+  unused?: string;
   place?: Place;
 }
 
@@ -132,6 +134,6 @@ export interface StatePayload {
   revision: number;
   title?: string;
   graph?: Graph;
-  /** The card to go to. Undefined when the state says nothing of it. */
+  /** The card to go to: a screen, an action or an unused service. Undefined when the state says nothing of it. */
   focus?: string | null;
 }

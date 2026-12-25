@@ -53,6 +53,9 @@ test('a hint says the type, a list has four columns, and a place is the name of 
 
 test('a finding goes to its action, its screen, or the service that is in no journey', () => {
   const shop = graph('shop');
-  assert.deepEqual(shop.findings.map((finding) => cardOf(finding, shop)), [PLACE, 'Clerk.?Orders.OrderService.listOrders', 'Buyer.MyOrders/Orders.OrderService.cancelOrder', 'unused:Orders.StockService']);
+  assert.deepEqual(shop.findings.map((finding) => cardOf(finding, shop)), [PLACE, 'Clerk.?Orders.OrderService.listOrders', 'Buyer.MyOrders/Orders.OrderService.cancelOrder', 'Orders.StockService']);
   assert.equal(cardOf({ ruleId: '', severity: 'info', message: 'x', screen: 'gone' }, shop), undefined);
+  // Its place says nothing of its card.
+  const { unused, ...without } = shop.findings.at(-1)!;
+  assert.deepEqual([unused, cardOf(without, shop), cardOf({ ...without, unused: 'gone' }, shop)], ['Orders.StockService', undefined, undefined]);
 });

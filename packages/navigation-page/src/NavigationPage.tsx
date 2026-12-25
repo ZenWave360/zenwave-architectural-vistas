@@ -1,24 +1,24 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent } from 'react';
-import { useKeptFocus, useTheme } from '@zenwave360/vistas-webview-bridge/react';
+import { Component, useCallback, useEffect, useMemo, useReducer, useRef, useState, type Dispatch, type KeyboardEvent, type ReactNode } from 'react';
+import { detectTheme, useKeptFocus, useTheme } from '@zenwave360/vistas-webview-bridge/react';
 import { listenToHost, openSourceMessage, postToHost } from './bootstrap.ts';
 import type { CardActions } from './Cards.tsx';
 import { ArrowTips, MapView } from './Map.tsx';
 import { Panel } from './Panel.tsx';
-import { back, backTo, cancel, go, INITIAL, inView, receive, seeAll, type PageState } from './state.ts';
+import { back, backTo, cancel, go, INITIAL, inView, receive, seeAll, walk, type PageState } from './state.ts';
 import type { Place, StatePayload } from './types.ts';
 
 type Event =
   | { type: 'state'; state: StatePayload }
   | { type: 'error'; message: string }
   | { type: 'dismiss' }
-  | { type: 'walk'; next(page: PageState): PageState };
+  | { type: 'walk'; step(page: PageState): PageState; isFollowed: boolean };
 
 function reduce(page: PageState, event: Event): PageState {
   switch (event.type) {
     case 'state': return receive(page, event.state);
     case 'error': return { ...page, error: event.message };
     case 'dismiss': return { ...page, error: undefined };
-    case 'walk': return event.next(page);
+    case 'walk': return walk(page, event.step, event.isFollowed);
   }
 }
 
@@ -43,6 +43,30 @@ function useNarrow(): boolean {
  */
 export function NavigationPage() {
   const [page, dispatch] = useReducer(reduce, INITIAL);
+  useEffect(() => listenToHost({ state: (state) => dispatch({ type: 'state', state }), error: (message) => dispatch({ type: 'error', message }) }), []);
+  return <Drawn page={page}><Whole page={page} dispatch={dispatch} /></Drawn>;
+}
+
+/** A map that cannot be drawn says so, and the next one is drawn: what the host sends is kept out of it. */
+class Drawn extends Component<{ page: PageState; children: ReactNode }, { failed?: string }> {
+  override state: { failed?: string } = {};
+
+  static getDerivedStateFromError(error: unknown) {
+    return { failed: error instanceof Error ? error.message : String(error) };
+  }
+
+  override componentDidUpdate(before: { page: PageState }) {
+    if (this.state.failed !== undefined && before.page.graph !== this.props.page.graph) this.setState({ failed: undefined });
+  }
+
+  override render() {
+    const { failed } = this.state;
+    if (failed === undefined) return this.props.children;
+    return <div className={`nm-page nm-page--${detectTheme()}`}><div className="nm-error" role="alert"><span>The map could not be drawn: {failed}</span></div></div>;
+  }
+}
+
+function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> }) {
   const [showErrors, setShowErrors] = useState(false);
   const [said, setSaid] = useState('');
   const theme = useTheme();
@@ -50,34 +74,28 @@ export function NavigationPage() {
   // Beside the map where there is room, and closed where there is not, until the user says another thing.
   const [asked, setAsked] = useState<{ narrow: boolean; open: boolean }>();
   const isOpen = asked?.narrow === narrow ? asked.open : !narrow;
-  useEffect(() => listenToHost({ state: (state) => dispatch({ type: 'state', state }), error: (message) => dispatch({ type: 'error', message }) }), []);
 
   const { graph, trail, aim } = page;
   const current = inView(page);
   const whole = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
 
-  /** The aim that the keyboard follows: one more than the last. What the host asks for does not take the focus. */
-  const followed = useRef(-1);
-  const latest = useRef(aim);
-  latest.current = aim;
-  const walk = useCallback((next: (page: PageState) => PageState, isFollowed = true) => {
-    if (isFollowed) followed.current = latest.current + 1;
+  const take = useCallback((step: (page: PageState) => PageState, isFollowed = true) => {
     setSaid('');
-    dispatch({ type: 'walk', next });
-  }, []);
+    dispatch({ type: 'walk', step, isFollowed });
+  }, [dispatch]);
   const openSource = useCallback((place: Place) => postToHost(openSourceMessage(place)), []);
   const actions = useMemo<CardActions>(() => ({
-    walk: (from, to) => walk((now) => go(now, to, from)),
-    cancel: (action, screen) => walk((now) => cancel(now, action, screen)),
+    walk: (from, to) => take((now) => go(now, to, from)),
+    cancel: (action, screen) => take((now) => cancel(now, action, screen)),
     stay: (result) => setSaid(`${result.title}: the person stays on this form.`),
     openSource,
-  }), [walk, openSource]);
+  }), [take, openSource]);
   const goTo = useCallback((id: string) => {
     if (narrow) setAsked({ narrow, open: false });
-    walk((now) => go(now, id));
-  }, [narrow, walk]);
-  const goAll = useCallback(() => walk(seeAll, false), [walk]);
+    take((now) => go(now, id));
+  }, [narrow, take]);
+  const goAll = useCallback(() => take(seeAll, false), [take]);
 
   const titles = useMemo(() => new Map([...(graph?.screens ?? []), ...(graph?.actions ?? []), ...(graph?.unused ?? []).map(({ id, service }) => ({ id, title: service }))].map((card) => [card.id, card.title])), [graph]);
   useKeptFocus(whole, () => whole.current?.querySelector<HTMLElement>('.nm-card[tabindex="0"]') ?? toggle.current);
@@ -89,7 +107,7 @@ export function NavigationPage() {
         toggle.current?.focus();
       } else goAll();
     } else if ((event.key === 'Backspace' && !event.altKey && !event.ctrlKey && !event.metaKey) || (event.key === 'ArrowLeft' && event.altKey)) {
-      walk(back, event.target instanceof Element && event.target.closest('.nm-card') !== null);
+      take(back, event.target instanceof Element && event.target.closest('.nm-card') !== null);
     } else return;
     event.preventDefault();
   };
@@ -111,14 +129,14 @@ export function NavigationPage() {
       <header className="nm-header">
         <h1>{page.title || 'Navigation map'}</h1>
         <button type="button" className="nm-tool" title="See all (Esc)" onClick={goAll}>See all</button>
-        <button type="button" className="nm-tool" title="Back (Backspace)" aria-disabled={trail.length === 0 || undefined} onClick={() => walk(back, false)}>Back</button>
+        <button type="button" className="nm-tool" title="Back (Backspace)" aria-disabled={trail.length === 0 || undefined} onClick={() => take(back, false)}>Back</button>
         <label className="nm-check"><input type="checkbox" checked={showErrors} onChange={(event) => setShowErrors(event.target.checked)} /> Errors</label>
         <nav className="nm-crumbs" aria-label="What was walked">
           <ol>
             {hidden > 0 && <li aria-hidden="true">…</li>}
             {trail.slice(hidden).map((id, index) => {
               const at = hidden + index;
-              return <li key={`${at} ${id}`}><button type="button" className="nm-link" aria-current={at === trail.length - 1 ? 'step' : undefined} title={titles.get(id)} onClick={() => walk((now) => backTo(now, at))}>{titles.get(id)}</button></li>;
+              return <li key={`${at} ${id}`}><button type="button" className="nm-link" aria-current={at === trail.length - 1 ? 'step' : undefined} title={titles.get(id)} onClick={() => take((now) => backTo(now, at))}>{titles.get(id)}</button></li>;
             })}
           </ol>
         </nav>
@@ -129,7 +147,7 @@ export function NavigationPage() {
       <div className="nm-columns">
         {isEmpty
           ? <p className="nm-loading">There is no screen in these event models.</p>
-          : <MapView graph={graph} current={current} aim={aim} followed={followed} showErrors={showErrors} actions={actions} onGo={goTo} onSeeAll={goAll} />}
+          : <MapView graph={graph} current={current} aim={aim} followed={page.followed} showErrors={showErrors} actions={actions} onGo={goTo} onSeeAll={goAll} />}
         <aside id="nm-panel" className="nm-panel" aria-label="Details" hidden={!isOpen}>
           <Panel key={current ?? ''} graph={graph} current={current} onGo={goTo} onOpenSource={openSource} />
         </aside>
