@@ -14,12 +14,12 @@ export interface Source {
 
 export const ORIGIN_NAMES: Record<Origin, string> = { model: 'Event model', zdl: 'ZDL' };
 
-/** The stickies of an event model, one over another, and the hexagon with the wave of the ZDL files. Told apart by their shape. */
+/** The steps of an event model along its lanes, from a screen to an event, and the hexagon with the wave of the ZDL files. Told apart by their shape. */
 export function OriginIcon({ origin }: { origin: Origin }) {
   return (
     <svg className="nm-icon" data-origin={origin} viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
       {origin === 'model'
-        ? <><path d="M1.75 9V1.75H9M4.75 12V4.75H12" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M7 7h8v5l-3 3H7z" fill="currentColor" /></>
+        ? <><path d="M0 1h5v4H0zM5 6h6v4H5zM11 11h5v4h-5z" fill="currentColor" /><path d="M5 3.5h3.5V6M11 8.5h2.5V11" fill="none" stroke="currentColor" /></>
         : <path d="M.2 8 4.1 1.2h7.8l3.4 5.9c-1.3 2.3-2.4 3.5-3.4 3.5-2.5 0-2.7-5.4-6.3-5.4C3.4 5.2 1.8 6.6.5 8.5zM2.1 11.3c1.1-1.9 1.9-3.85 3.8-3.85 2.4 0 3.1 4.45 5.9 4.45 1.6 0 2.8-1.7 3.9-4.2l.1.3-3.9 6.7H4.1z" fill="currentColor" />}
     </svg>
   );
