@@ -3,7 +3,7 @@
  * same, one without an id is left out, and what the page does not know is ignored.
  */
 import { isRecord, list, strings } from '@zenwave360/vistas-webview-bridge/read';
-import { EDGE_KINDS, type Action, type Edge, type EdgeKind, type Field, type Finding, type Graph, type Operation, type Place, type Result, type Screen, type StatePayload, type Unused, type View } from './types.ts';
+import { EDGE_KINDS, type Action, type Edge, type EdgeKind, type Field, type FieldsFrom, type Finding, type Fix, type Graph, type Operation, type Place, type Result, type Screen, type StatePayload, type Unused, type View } from './types.ts';
 
 type Json = Record<string, unknown>;
 
@@ -15,7 +15,9 @@ function readPlace(value: unknown): Place | undefined {
   return { file: value.file as string, line: at(value.line), column: at(value.column) };
 }
 
-function readField(value: Json): Field | undefined {
+const readFieldsFrom = ({ fieldsFrom }: Json): FieldsFrom => (fieldsFrom === 'zdl' || fieldsFrom === 'model' || fieldsFrom === null ? fieldsFrom : undefined);
+
+function readField(value: Json, isInner = false): Field | undefined {
   const name = text(value.name);
   if (!name) return undefined;
   const { origin } = value;
@@ -26,6 +28,7 @@ function readField(value: Json): Field | undefined {
     isList: value.isList === true,
     required: value.required === true,
     values: strings(value.values),
+    fields: isInner ? [] : list(value.fields, (field) => readField(field, true)),
     description: text(value.description),
     origin: origin === 'shown' || origin === 'typed' || origin === 'missing' ? origin : undefined,
   };
@@ -75,8 +78,9 @@ function readAction(value: Json): Action | undefined {
     title: text(value.title) ?? name,
     description: text(value.description),
     isInZdl: value.isInZdl !== false,
+    fieldsFrom: readFieldsFrom(value),
     states: strings(value.states),
-    input: list(value.input, readField),
+    input: list(value.input, (field) => readField(field)),
     results: list(value.results, readResult),
     journeys: strings(value.journeys),
     sources: list(value.sources, readPlace),
@@ -95,8 +99,9 @@ function readView(value: Json): View | undefined {
     description: text(value.description),
     kind: text(value.kind),
     type: text(value.type),
-    input: list(value.input, readField),
-    output: list(value.output, readField),
+    fieldsFrom: readFieldsFrom(value),
+    input: list(value.input, (field) => readField(field)),
+    output: list(value.output, (field) => readField(field)),
     sources: list(value.sources, readPlace),
     zdl: readPlace(value.zdl),
   };
@@ -119,10 +124,15 @@ function readUnused(value: Json): Unused | undefined {
   return { id, module: text(value.module) ?? '', service, description: text(value.description), operations: list(value.operations, readOperation), zdl: readPlace(value.zdl) };
 }
 
+function readFix(value: unknown): Fix | undefined {
+  if (!isRecord(value)) return undefined;
+  return { title: text(value.title) ?? 'A correction', texts: list(value.edits, (edit) => text(edit.newText)) };
+}
+
 function readFinding(value: Json): Finding | undefined {
   const message = text(value.message);
   if (!message) return undefined;
-  return { ruleId: text(value.ruleId) ?? '', severity: text(value.severity) ?? 'info', message, screen: text(value.screen), action: text(value.action), unused: text(value.unused), place: readPlace(value) };
+  return { ruleId: text(value.ruleId) ?? '', severity: text(value.severity) ?? 'info', message, screen: text(value.screen), action: text(value.action), unused: text(value.unused), place: readPlace(value), zdl: readPlace(value.zdl), fix: readFix(value.fix) };
 }
 
 /** One of each id: two cards with the same one could not be told apart. */

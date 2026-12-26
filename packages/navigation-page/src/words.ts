@@ -2,7 +2,7 @@
 import type { Field, Finding, Graph, Place, View } from './types.ts';
 
 /** What kind of thing goes in a box, without an example of it (spec:flows/navigation-map#nav-r11). */
-export function hintOf({ type, isList, values }: Field): string {
+export function hintOf({ type, isList, values }: Pick<Field, 'type' | 'isList' | 'values'>): string {
   if (values.length > 0) return `${isList ? 'some of' : 'one of'} ${values.join(', ')}`;
   if (isList) return type && type !== 'String' ? `a list of ${type}` : 'a list';
   switch (type) {
@@ -18,12 +18,15 @@ export function hintOf({ type, isList, values }: Field): string {
 }
 
 /** The columns of a list, or the first fields of a detail. What is only of the system goes last: it is seldom on a screen. */
-export function shownFields({ output }: View, most: number): { fields: Field[]; rest: Field[] } {
+export function shownFields({ output }: Pick<View, 'output'>, most: number): { fields: Field[]; rest: Field[] } {
   const technical = (field: Field) => /(^|[a-z])(id|Id|Ids|version|Version)$/.test(field.name) || /^(created|lastModified|updated)(Date|By|At)$/.test(field.name);
   const weight = (field: Field) => (technical(field) ? 2 : 0) + (field.required ? 0 : 1);
   const chosen = new Set([...output].sort((a, b) => weight(a) - weight(b)).slice(0, most));
   return { fields: output.filter((field) => chosen.has(field)), rest: output.filter((field) => !chosen.has(field)) };
 }
+
+/** Of a list whose fields are not known, its type: `Booking[]`. */
+export const listType = ({ type }: Pick<Field, 'type'>): string => (type ? (type.endsWith('[]') ? type : `${type}[]`) : 'a list');
 
 /** `citizen-booking.md:21`, of a path or a URI. */
 export function placeName({ file, line }: Pick<Place, 'file'> & { line?: number }): string {

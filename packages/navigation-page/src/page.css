@@ -132,21 +132,35 @@ marker:is([data-kind='open'], [data-kind='next']) path[data-hollow] { fill: none
 .nm-world[data-far] .nm-card:is([data-kind='unused'], [data-origin='zdl']):not(:focus-visible) { outline-color: var(--nm-muted); outline-style: dashed; }
 .nm-world[data-far] .nm-card[data-origin='unnamed']:not(:focus-visible) { outline-color: var(--nm-gap); outline-style: dashed; }
 .nm-world[data-far] .nm-card:focus-visible { outline-width: calc(var(--nm-line) * 2px); }
-.nm-bar { position: relative; padding: 6px 34px 7px 12px; border-bottom: 1px solid var(--nm-border); border-radius: 8px 8px 0 0; background: var(--nm-head); }
+/* Room for the buttons to the sources, also when they are not there: the card in view is as high as before. */
+.nm-bar { position: relative; padding: 6px 60px 7px 12px; border-bottom: 1px solid var(--nm-border); border-radius: 8px 8px 0 0; background: var(--nm-head); }
 .nm-bar h3 { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .nm-kind { display: block; color: var(--nm-muted); font-size: 11px; overflow-wrap: anywhere; }
-.nm-source { position: absolute; right: 6px; top: 8px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; color: var(--nm-link); background: none; font: 15px/1 system-ui, sans-serif; cursor: pointer; }
-.nm-source:hover { background: var(--nm-grey); }
+.nm-sources { position: absolute; right: 5px; top: 7px; display: flex; gap: 2px; }
+.nm-source { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; color: var(--nm-fg); background: none; cursor: pointer; }
+.nm-icon { flex: none; vertical-align: -3px; }
+.nm-source:is(:hover, [aria-expanded='true']) { background: var(--nm-grey); }
 .nm-body { padding: 10px 12px 12px; }
 .nm-empty { margin-bottom: 8px !important; color: var(--nm-muted); font-size: 12px; }
 
 .nm-view { margin-bottom: 10px; border: 1px solid var(--nm-border); border-radius: 6px; overflow: hidden; }
-.nm-view h4 { padding: 4px 8px; font-size: 12px; font-weight: 600; background: var(--nm-head); overflow-wrap: anywhere; }
+.nm-view > header { position: relative; }
+.nm-view .nm-sources { right: 3px; top: 1px; }
+.nm-view .nm-source { height: 22px; }
+.nm-page .nm-view .nm-source:focus-visible { outline-offset: -2px; }
+.nm-view h4 { padding: 4px 58px 4px 8px; font-size: 12px; font-weight: 600; background: var(--nm-head); overflow-wrap: anywhere; }
 .nm-view > .nm-empty { margin: 6px 8px !important; }
 .nm-by, .nm-more { padding: 3px 8px; color: var(--nm-muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nm-view table { width: 100%; border-collapse: collapse; font-size: 11px; table-layout: fixed; }
-.nm-view :is(th, td) { padding: 3px 8px; overflow: hidden; font-weight: 500; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
-.nm-view td { border-top: 1px solid var(--nm-border); }
+:is(.nm-view, .nm-field) table { width: 100%; border-collapse: collapse; font-size: 11px; table-layout: fixed; }
+:is(.nm-view, .nm-field) :is(th, td) { padding: 3px 8px; overflow: hidden; font-weight: 500; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+:is(.nm-view, .nm-field) td { border-top: 1px solid var(--nm-border); }
+.nm-table h5 { margin: 0; padding: 4px 8px 2px; font-size: 11px; font-weight: 600; overflow-wrap: anywhere; }
+.nm-view .nm-table { border-top: 1px solid var(--nm-border); }
+.nm-field .nm-table { border: 1px solid var(--nm-border); border-radius: 4px; overflow: hidden; }
+.nm-field .nm-box + .nm-table { margin-top: 3px; }
+.nm-type { overflow: hidden; color: var(--nm-muted); text-overflow: ellipsis; white-space: nowrap; }
+.nm-said-by { font-style: italic; }
+.nm-body > .nm-said-by { padding: 0; }
 .nm-view dl { padding: 5px 8px; font-size: 11px; }
 .nm-view dl > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 1px 0; }
 .nm-view dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -180,6 +194,13 @@ marker:is([data-kind='open'], [data-kind='next']) path[data-hollow] { fill: none
 /* Room for three lines of its name from afar. */
 .nm-card[data-kind='unused'] { min-height: 218px; }
 
+/* The places to choose from */
+.nm-menu { position: fixed; z-index: 3; display: flex; flex-direction: column; max-width: calc(100vw - 8px); max-height: calc(100vh - 8px); padding: 4px; overflow: auto; border: 1px solid var(--nm-border); border-radius: 5px; color: var(--vscode-menu-foreground, var(--nm-fg)); background: var(--vscode-menu-background, var(--nm-card)); box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
+.nm-menu button { flex: none; padding: 4px 10px; border: 0; border-radius: 3px; color: inherit; background: none; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.nm-menu button:hover, .nm-menu button:focus { background: var(--nm-grey); }
+.nm-page .nm-menu button:focus-visible { outline-offset: -2px; }
+.nm-what { margin-right: 8px; font-weight: 600; }
+
 /* The panel */
 .nm-panel { flex: none; width: 330px; padding: 12px 14px 24px; overflow: hidden auto; border-left: 1px solid var(--nm-border); background: var(--nm-panel); overflow-wrap: anywhere; }
 .nm-panel[hidden] { display: none; }
@@ -199,6 +220,9 @@ button.nm-finding:hover span { text-decoration: underline; }
 .nm-finding > span { min-width: 0; }
 .nm-place { font-size: 12px; }
 .nm-finding + .nm-place { margin: 3px 0 0 calc(1em + 5px); }
+.nm-both { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 3px 0 0 calc(1em + 5px); }
+.nm-fix { margin: 6px 0 2px calc(1em + 5px); color: var(--nm-muted); font-size: 12px; }
+.nm-panel .nm-fix pre { margin: 3px 0 0; padding: 4px 6px; border: 1px dashed var(--nm-border); border-radius: 3px; color: var(--nm-fg); white-space: pre-wrap; overflow-wrap: anywhere; }
 .nm-help { margin-top: 18px; }
 .nm-help summary { font-size: 12px; font-weight: 600; cursor: pointer; }
 .nm-help p { margin-top: 8px; color: var(--nm-muted); }

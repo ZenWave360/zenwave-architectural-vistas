@@ -1,7 +1,8 @@
 import { Fragment, memo, useMemo, type CSSProperties, type ReactNode } from 'react';
 import type { Action, Edge, Field, Place, Result, Screen, Unused, View } from './types.ts';
 import { CARD } from './layout.ts';
-import { fittingSize, hintOf, piecesOf, placeName, shownFields } from './words.ts';
+import { SourceButtons, type Source } from './Sources.tsx';
+import { fittingSize, hintOf, listType, piecesOf, shownFields } from './words.ts';
 
 /** What a card can do. They never change, so a card is drawn again only when it is another one. */
 export interface CardActions {
@@ -19,7 +20,9 @@ interface CardProps {
   label: string;
   note: string;
   title: string;
-  place: Place | undefined;
+  /** Where it is in the event models and in the ZDLs. */
+  model?: Source[];
+  zdl?: Source[];
   /** In view: its buttons are in the order of the tab key, and the ones of the others are not. */
   current: boolean;
   tabbable: boolean;
@@ -32,10 +35,12 @@ function Name({ text }: { text: string }) {
   return <>{piecesOf(text).map((piece, index) => <Fragment key={index}>{index > 0 && <wbr />}{piece}</Fragment>)}</>;
 }
 
+const placesOf = (places: (Place | undefined)[]): Source[] => places.flatMap((place) => (place ? [{ place }] : []));
+
 /** The room of a name in a card from afar, inside its border and its padding. */
 const NAME_ROOM = CARD - 30;
 
-function Card({ id, kind, origin, label, note, title, place, current, tabbable, position, actions, children }: CardProps) {
+function Card({ id, kind, origin, label, note, title, model, zdl, current, tabbable, position, actions, children }: CardProps) {
   const far = useMemo(() => ({ '--nm-fitting': `${fittingSize(title, NAME_ROOM)}px` }) as CSSProperties, [title]);
   return (
     <article
@@ -46,11 +51,7 @@ function Card({ id, kind, origin, label, note, title, place, current, tabbable, 
       <header className="nm-bar">
         <span className="nm-kind">{label}{note && <span className="nm-note"> · {note}</span>}</span>
         <h3><Name text={title} /></h3>
-        {place && (
-          <button type="button" className="nm-source" tabIndex={current ? 0 : -1} aria-label={`Open the source of ${title}, ${placeName(place)}`} title={`Open ${placeName(place)}`} onClick={() => actions.openSource(place)}>
-            <span aria-hidden="true">↗</span>
-          </button>
-        )}
+        {current && <SourceButtons title={title} model={model} zdl={zdl} onOpen={actions.openSource} />}
       </header>
       <div className="nm-body">{children}</div>
       <div className="nm-far" style={far} aria-hidden="true"><span><Name text={title} /></span></div>
@@ -63,27 +64,62 @@ function Card({ id, kind, origin, label, note, title, place, current, tabbable, 
 const Bar = ({ size }: { size: number }) => <i className="nm-grey" style={{ width: `${size}%` }} />;
 const names = (fields: Field[]) => fields.map((field) => field.title).join(', ');
 
-/** A list is a table with a few of its columns, a detail its fields. Grey bars: there are no example values. */
-function Wireframe({ view }: { view: View }) {
+const More = ({ fields }: { fields: Field[] }) => (fields.length > 0 ? <p className="nm-more" title={names(fields)}>and {fields.length} more</p> : null);
+
+/** A few of the columns, and grey bars: there are no example values. */
+function Rows({ of, count }: { of: Field[]; count: number }) {
+  const { fields, rest } = shownFields({ output: of }, 4);
+  return (
+    <>
+      <table>
+        <thead><tr>{fields.map((field) => <th key={field.name} title={field.description ?? field.title}>{field.title}</th>)}</tr></thead>
+        <tbody aria-hidden="true">
+          {Array.from({ length: count }, (_, row) => <tr key={row}>{fields.map((field, column) => <td key={field.name}><Bar size={45 + ((row * 3 + column * 5) % 5) * 11} /></td>)}</tr>)}
+        </tbody>
+      </table>
+      <More fields={rest} />
+    </>
+  );
+}
+
+/** A datum that is a list and whose fields are known is a table (spec:flows/navigation-map#nav-r16). */
+const isTable = (field: Field) => field.isList && field.fields.length > 0;
+
+const NOT_WRITTEN = 'Its data are not written.';
+const FROM_MODEL = <p className="nm-by nm-said-by">data as the event model writes them</p>;
+
+function nothingIn(view: View): string {
+  if (view.fieldsFrom === null || view.fieldsFrom === 'model') return NOT_WRITTEN;
+  return view.kind ? 'Nothing is known of its data.' : 'It is in no ZDL: its data are not known.';
+}
+
+/** A list is a table, a detail its fields, with a table for each one that is a list. */
+function Wireframe({ view, current, actions }: { view: View; current: boolean; actions: CardActions }) {
   const isList = view.kind === 'list';
-  const { fields, rest } = shownFields(view, isList ? 4 : 8);
+  const tables = isList ? [] : view.output.filter(isTable);
+  const { fields, rest } = shownFields({ output: view.output.filter((field) => !tables.includes(field)) }, 8);
   return (
     <section className="nm-view">
-      <h4 title={view.description}>{view.title}</h4>
+      <header>
+        <h4 title={view.description}>{view.title}</h4>
+        {current && <SourceButtons title={view.title} model={placesOf(view.sources)} zdl={placesOf([view.zdl])} onOpen={actions.openSource} />}
+      </header>
       {isList && view.input.length > 0 && <p className="nm-by" title={names(view.input)}>by {names(view.input)}</p>}
-      {view.output.length === 0 && <p className="nm-empty">{view.kind ? 'Nothing is known of its data.' : 'It is in no ZDL: its data are not known.'}</p>}
-      {fields.length > 0 && isList && (
-        <table>
-          <thead><tr>{fields.map((field) => <th key={field.name} title={field.description ?? field.title}>{field.title}</th>)}</tr></thead>
-          <tbody aria-hidden="true">
-            {[0, 1, 2].map((row) => <tr key={row}>{fields.map((field, column) => <td key={field.name}><Bar size={45 + ((row * 3 + column * 5) % 5) * 11} /></td>)}</tr>)}
-          </tbody>
-        </table>
+      {view.output.length === 0 && <p className="nm-empty">{nothingIn(view)}</p>}
+      {isList && view.output.length > 0 && <Rows of={view.output} count={3} />}
+      {!isList && fields.length > 0 && (
+        <dl>
+          {fields.map((field, index) => (
+            <div key={field.name}>
+              <dt title={field.description ?? field.title}>{field.title}</dt>
+              {field.isList ? <dd className="nm-type" title={listType(field)}>{listType(field)}</dd> : <dd aria-hidden="true"><Bar size={40 + ((index * 7) % 5) * 12} /></dd>}
+            </div>
+          ))}
+        </dl>
       )}
-      {fields.length > 0 && !isList && (
-        <dl>{fields.map((field, index) => <div key={field.name}><dt title={field.description ?? field.title}>{field.title}</dt><dd aria-hidden="true"><Bar size={40 + ((index * 7) % 5) * 12} /></dd></div>)}</dl>
-      )}
-      {rest.length > 0 && <p className="nm-more" title={names(rest)}>and {rest.length} more</p>}
+      {!isList && <More fields={rest} />}
+      {tables.map((field) => <div key={field.name} className="nm-table"><h5 title={field.description ?? listType(field)}>{field.title}</h5><Rows of={field.fields} count={2} /></div>)}
+      {view.fieldsFrom === 'model' && view.output.length > 0 && FROM_MODEL}
     </section>
   );
 }
@@ -112,9 +148,9 @@ export const ScreenCard = memo(function ScreenCard({ screen, views, own, onwards
   return (
     <Card
       id={screen.id} kind="screen" origin={screen.origin} label="Screen" note={[note, screen.isEntry && 'opens a journey'].filter(Boolean).join(', ')} title={screen.title}
-      place={screen.sources[0] ?? views[0]?.zdl} current={current} tabbable={tabbable} position={positionOf(x, y)} actions={actions}
+      model={placesOf(screen.sources)} zdl={views.flatMap((view) => (view.zdl ? [{ place: view.zdl, what: view.title }] : []))} current={current} tabbable={tabbable} position={positionOf(x, y)} actions={actions}
     >
-      {views.map((view) => <Wireframe key={view.id} view={view} />)}
+      {views.map((view) => <Wireframe key={view.id} view={view} current={current} actions={actions} />)}
       {views.length === 0 && <p className="nm-empty">No view goes to this screen.</p>}
       {(own.length > 0 || onwards.length > 0) && (
         <div className="nm-buttons">
@@ -144,12 +180,19 @@ const DATUM = {
 function Datum({ field }: { field: Field }) {
   const known = field.origin === 'shown' || field.origin === 'missing' ? DATUM[field.origin] : undefined;
   const hint = hintOf(field);
+  const hasTable = isTable(field);
   return (
     <div className="nm-field" data-origin={field.origin}>
       <span className="nm-label" title={field.description}>{field.title}{!field.required && <small> optional</small>}</span>
-      <span className="nm-box" title={hint}>{known ? <><b aria-hidden="true">{known.mark}</b> {known.text}</> : hint}</span>
+      {(known || !hasTable) && <span className="nm-box" title={hint}>{known ? <><b aria-hidden="true">{known.mark}</b> {known.text}</> : hint}</span>}
+      {hasTable && <div className="nm-table"><Rows of={field.fields} count={1} /></div>}
     </div>
   );
+}
+
+function nothingAsked({ fieldsFrom, isInZdl }: Action): string {
+  if (fieldsFrom === null || fieldsFrom === 'model') return NOT_WRITTEN;
+  return isInZdl ? 'It asks for no data.' : 'It is in no ZDL: its data and its errors are not known.';
 }
 
 /** One of a kind that the page does not know is neither good nor bad. */
@@ -177,10 +220,11 @@ export interface FormCardProps {
 export const FormCard = memo(function FormCard({ action, screenTitle, titles, current, tabbable, x, y, actions }: FormCardProps) {
   const tab = current ? 0 : -1;
   return (
-    <Card id={action.id} kind="form" label="Form" note={`on ${screenTitle}`} title={action.title} place={action.sources[0] ?? action.zdl} current={current} tabbable={tabbable} position={positionOf(x, y)} actions={actions}>
+    <Card id={action.id} kind="form" label="Form" note={`on ${screenTitle}`} title={action.title} model={placesOf(action.sources)} zdl={placesOf([action.zdl])} current={current} tabbable={tabbable} position={positionOf(x, y)} actions={actions}>
       {action.states.length > 0 && <p className="nm-empty">Only if {action.states.join(' or ')}.</p>}
       {action.input.map((field) => <Datum key={field.name} field={field} />)}
-      {action.input.length === 0 && <p className="nm-empty">{action.isInZdl ? 'It asks for no data.' : 'It is in no ZDL: its data and its errors are not known.'}</p>}
+      {action.input.length === 0 && <p className="nm-empty">{nothingAsked(action)}</p>}
+      {action.fieldsFrom === 'model' && action.input.length > 0 && FROM_MODEL}
       <div className="nm-buttons">
         {action.results.map((result, index) => {
           const { text, does } = leads(result, titles[index]);
@@ -205,7 +249,7 @@ export const FormCard = memo(function FormCard({ action, screenTitle, titles, cu
 export const UnusedCard = memo(function UnusedCard({ unused, current, tabbable, x, y, actions }: { unused: Unused; current: boolean; tabbable: boolean; x: number | undefined; y: number | undefined; actions: CardActions }) {
   const [shows, does] = [unused.operations.filter((one) => one.isQuery), unused.operations.filter((one) => !one.isQuery)];
   return (
-    <Card id={unused.id} kind="unused" label="Service" note={unused.module} title={unused.service} place={unused.zdl} current={current} tabbable={tabbable} position={positionOf(x, y)} actions={actions}>
+    <Card id={unused.id} kind="unused" label="Service" note={unused.module} title={unused.service} zdl={placesOf([unused.zdl])} current={current} tabbable={tabbable} position={positionOf(x, y)} actions={actions}>
       {[{ title: 'Shows', all: shows }, { title: 'Does', all: does }].map(({ title, all }) => all.length > 0 && (
         <p key={title} className="nm-operations"><b>{title}</b> {all.map((one, index) => <span key={one.name} title={one.description}>{index > 0 && ', '}{one.title}</span>)}</p>
       ))}

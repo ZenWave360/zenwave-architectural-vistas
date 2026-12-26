@@ -38,7 +38,8 @@ export function MapView({ graph, current, aim, followed, showErrors, actions, on
   const view = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const [heights, setHeights] = useState<ReadonlyMap<string, number>>(new Map());
-  const [roving, setRoving] = useState<string>();
+  /** The last card that had the focus, and where the camera was going then. */
+  const [last, setLast] = useState<{ id: string; aim: number }>();
 
   // ---- the cards are measured where they are, and then put in their place
 
@@ -172,6 +173,7 @@ export function MapView({ graph, current, aim, followed, showErrors, actions, on
   const wasDrag = useRef(false);
   const onPointerDown = (event: PointerEvent) => {
     wasDrag.current = false;
+    if (event.target instanceof Element && event.target.closest('.nm-source')) return;
     if (event.button === 0 && !drag.current) drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
   };
   const onPointerMove = (event: PointerEvent) => {
@@ -216,7 +218,9 @@ export function MapView({ graph, current, aim, followed, showErrors, actions, on
 
   const cardElement = (id: string) => world.current?.querySelector<HTMLElement>(`.nm-card[data-id="${CSS.escape(id)}"]`) ?? undefined;
   const first = graph.screens[0]?.id ?? ids[0];
-  const tabbable = roving !== undefined && heights.has(roving) && ids.includes(roving) ? roving : current ?? first;
+  const roving = last && heights.has(last.id) && ids.includes(last.id) ? last : undefined;
+  // Where the camera went after it is the one in view, before the one that had the focus.
+  const tabbable = roving?.aim === aim ? roving.id : current ?? roving?.id ?? first;
   useKeptFocus(world, () => (tabbable === undefined ? undefined : cardElement(tabbable)));
   const pan = (x: number, y: number) => { const from = take(); paint({ ...from, x: from.x + x, y: from.y + y }, true); };
   const show = (box: { x: number; y: number; w: number; h: number }) => {
@@ -228,7 +232,7 @@ export function MapView({ graph, current, aim, followed, showErrors, actions, on
   const onFocus = (event: React.FocusEvent) => {
     const card = cardOf(event.target);
     if (!card) return;
-    setRoving(card.dataset.id);
+    setLast({ id: card.dataset.id!, aim });
     // Only with the keyboard: what was clicked is already in sight.
     if (aiming.current || !event.target.matches(':focus-visible')) return;
     const box = layout?.boxes.get(card.dataset.id!);

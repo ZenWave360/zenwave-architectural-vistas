@@ -1,0 +1,418 @@
+{
+ "screens": [
+  {
+   "id": "Owner.Agenda",
+   "actor": "Owner",
+   "actorTitle": "Owner",
+   "title": "Agenda",
+   "origin": "model",
+   "isEntry": true,
+   "views": [
+    "getAgenda",
+    "listVets"
+   ],
+   "actions": [
+    "Owner.Agenda/bookVisit"
+   ],
+   "journeys": [
+    "Book a visit"
+   ],
+   "sources": [
+    {
+     "file": "models/visit.em.yaml",
+     "line": 4,
+     "column": 5,
+     "endColumn": 20
+    },
+    {
+     "file": "models/visit.em.yaml",
+     "line": 31,
+     "column": 5,
+     "endColumn": 20
+    },
+    {
+     "file": "models/visit.em.yaml",
+     "line": 52,
+     "column": 5,
+     "endColumn": 20
+    }
+   ]
+  },
+  {
+   "id": "Owner.Visit",
+   "actor": "Owner",
+   "actorTitle": "Owner",
+   "title": "Visit",
+   "origin": "model",
+   "isEntry": false,
+   "views": [
+    "getVisit"
+   ],
+   "actions": [
+    "Owner.Visit/cancelVisit"
+   ],
+   "journeys": [
+    "Book a visit"
+   ],
+   "sources": [
+    {
+     "file": "models/visit.em.yaml",
+     "line": 20,
+     "column": 5,
+     "endColumn": 20
+    }
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "id": "Owner.Agenda/bookVisit",
+   "screen": "Owner.Agenda",
+   "module": null,
+   "service": null,
+   "name": "bookVisit",
+   "title": "Book visit",
+   "description": null,
+   "isInZdl": false,
+   "fieldsFrom": "model",
+   "states": [],
+   "input": [
+    {
+     "name": "startsAt",
+     "title": "Starts at",
+     "type": "LocalDateTime",
+     "isList": false,
+     "required": true,
+     "values": [],
+     "fields": [],
+     "description": null,
+     "origin": "shown"
+    },
+    {
+     "name": "reason",
+     "title": "Reason",
+     "type": "String",
+     "isList": false,
+     "required": true,
+     "values": [],
+     "fields": [],
+     "description": null,
+     "origin": "typed"
+    },
+    {
+     "name": "pets",
+     "title": "Pets",
+     "type": "PetInput",
+     "isList": true,
+     "required": true,
+     "values": [],
+     "fields": [
+      {
+       "name": "name",
+       "title": "Name",
+       "type": "String",
+       "isList": false,
+       "required": true,
+       "values": [],
+       "fields": [],
+       "description": null
+      },
+      {
+       "name": "age",
+       "title": "Age",
+       "type": "Integer",
+       "isList": false,
+       "required": true,
+       "values": [],
+       "fields": [],
+       "description": null
+      }
+     ],
+     "description": null,
+     "origin": "typed"
+    },
+    {
+     "name": "photos",
+     "title": "Photos",
+     "type": "String",
+     "isList": true,
+     "required": false,
+     "values": [],
+     "fields": [],
+     "description": null,
+     "origin": "typed"
+    }
+   ],
+   "results": [
+    {
+     "kind": "event",
+     "name": "VisitBooked",
+     "title": "Visit booked",
+     "description": null,
+     "to": "Owner.Visit",
+     "staysOnForm": false,
+     "page": null
+    }
+   ],
+   "journeys": [
+    "Book a visit"
+   ],
+   "sources": [
+    {
+     "file": "models/visit.em.yaml",
+     "line": 12,
+     "column": 5,
+     "endColumn": 20
+    },
+    {
+     "file": "models/visit.em.yaml",
+     "line": 12,
+     "column": 5,
+     "endColumn": 20
+    },
+    {
+     "file": "models/visit.em.yaml",
+     "line": 40,
+     "column": 5,
+     "endColumn": 20
+    }
+   ],
+   "zdl": null
+  },
+  {
+   "id": "Owner.Visit/cancelVisit",
+   "screen": "Owner.Visit",
+   "module": null,
+   "service": null,
+   "name": "cancelVisit",
+   "title": "Cancel visit",
+   "description": null,
+   "isInZdl": false,
+   "fieldsFrom": null,
+   "states": [],
+   "input": [],
+   "results": [],
+   "journeys": [
+    "Book a visit"
+   ],
+   "sources": [
+    {
+     "file": "models/visit.em.yaml",
+     "line": 25,
+     "column": 5,
+     "endColumn": 20
+    }
+   ],
+   "zdl": null
+  }
+ ],
+ "views": [
+  {
+   "id": "getAgenda",
+   "module": null,
+   "service": null,
+   "name": "getAgenda",
+   "title": "Agenda",
+   "description": null,
+   "kind": "detail",
+   "type": null,
+   "fieldsFrom": "model",
+   "input": [],
+   "output": [
+    {
+     "name": "total",
+     "title": "Total",
+     "type": "Integer",
+     "isList": false,
+     "required": true,
+     "values": [],
+     "fields": [],
+     "description": null
+    },
+    {
+     "name": "visits",
+     "title": "Visits",
+     "type": "Visit",
+     "isList": true,
+     "required": true,
+     "values": [],
+     "fields": [
+      {
+       "name": "startsAt",
+       "title": "Starts at",
+       "type": "LocalDateTime",
+       "isList": false,
+       "required": true,
+       "values": [],
+       "fields": [],
+       "description": null
+      },
+      {
+       "name": "status",
+       "title": "Status",
+       "type": "String",
+       "isList": false,
+       "required": true,
+       "values": [],
+       "fields": [],
+       "description": null
+      },
+      {
+       "name": "petName",
+       "title": "Pet name",
+       "type": "String",
+       "isList": false,
+       "required": true,
+       "values": [],
+       "fields": [],
+       "description": null
+      },
+      {
+       "name": "vetName",
+       "title": "Vet name",
+       "type": "String",
+       "isList": false,
+       "required": true,
+       "values": [],
+       "fields": [],
+       "description": null
+      },
+      {
+       "name": "room",
+       "title": "Room",
+       "type": "String",
+       "isList": false,
+       "required": true,
+       "values": [],
+       "fields": [],
+       "description": null
+      }
+     ],
+     "description": null
+    },
+    {
+     "name": "holidays",
+     "title": "Holidays",
+     "type": "LocalDate",
+     "isList": true,
+     "required": true,
+     "values": [],
+     "fields": [],
+     "description": null
+    }
+   ],
+   "sources": [
+    {
+     "file": "models/visit.em.yaml",
+     "line": 6,
+     "column": 5,
+     "endColumn": 20
+    }
+   ],
+   "zdl": null
+  },
+  {
+   "id": "listVets",
+   "module": null,
+   "service": null,
+   "name": "listVets",
+   "title": "Vets",
+   "description": null,
+   "kind": "list",
+   "type": null,
+   "fieldsFrom": null,
+   "input": [],
+   "output": [],
+   "sources": [
+    {
+     "file": "models/visit.em.yaml",
+     "line": 8,
+     "column": 5,
+     "endColumn": 20
+    }
+   ],
+   "zdl": null
+  },
+  {
+   "id": "getVisit",
+   "module": null,
+   "service": null,
+   "name": "getVisit",
+   "title": "Visit",
+   "description": null,
+   "kind": "detail",
+   "type": null,
+   "fieldsFrom": "model",
+   "input": [],
+   "output": [
+    {
+     "name": "startsAt",
+     "title": "Starts at",
+     "type": "LocalDateTime",
+     "isList": false,
+     "required": true,
+     "values": [],
+     "fields": [],
+     "description": null
+    },
+    {
+     "name": "status",
+     "title": "Status",
+     "type": "String",
+     "isList": false,
+     "required": true,
+     "values": [],
+     "fields": [],
+     "description": null
+    }
+   ],
+   "sources": [
+    {
+     "file": "models/visit.em.yaml",
+     "line": 22,
+     "column": 5,
+     "endColumn": 20
+    }
+   ],
+   "zdl": null
+  }
+ ],
+ "edges": [
+  {
+   "from": "Owner.Agenda",
+   "to": "Owner.Agenda/bookVisit",
+   "kind": "action",
+   "names": []
+  },
+  {
+   "from": "Owner.Visit",
+   "to": "Owner.Visit/cancelVisit",
+   "kind": "action",
+   "names": []
+  },
+  {
+   "from": "Owner.Agenda/bookVisit",
+   "to": "Owner.Visit",
+   "kind": "success",
+   "names": [
+    "VisitBooked"
+   ]
+  },
+  {
+   "from": "Owner.Agenda",
+   "to": "Owner.Visit",
+   "kind": "open",
+   "names": [
+    "getAgenda"
+   ]
+  }
+ ],
+ "unused": [],
+ "findings": [],
+ "files": [
+  {
+   "file": "models/visit.em.yaml",
+   "state": "read"
+  }
+ ]
+}

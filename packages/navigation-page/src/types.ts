@@ -7,6 +7,9 @@ export interface Place {
   column: number;
 }
 
+/** Who says the fields. Null when nobody writes them, and undefined when the server does not say it. */
+export type FieldsFrom = 'zdl' | 'model' | null | undefined;
+
 export interface Field {
   name: string;
   title: string;
@@ -14,6 +17,8 @@ export interface Field {
   isList: boolean;
   required: boolean;
   values: string[];
+  /** The ones of its type, when it is a list and they are known. One level deep. */
+  fields: Field[];
   description?: string;
   /** Only in the input of an action. */
   origin?: 'shown' | 'typed' | 'missing';
@@ -53,6 +58,7 @@ export interface Action {
   title: string;
   description?: string;
   isInZdl: boolean;
+  fieldsFrom: FieldsFrom;
   states: string[];
   input: Field[];
   results: Result[];
@@ -69,6 +75,7 @@ export interface View {
   /** `list`, `detail`; none when it is in no ZDL. */
   kind?: string;
   type?: string;
+  fieldsFrom: FieldsFrom;
   input: Field[];
   output: Field[];
   sources: Place[];
@@ -102,6 +109,13 @@ export interface Unused {
   zdl?: Place;
 }
 
+/** What would correct a finding. The page only shows its text. */
+export interface Fix {
+  title: string;
+  /** The new text of each edit that writes something. */
+  texts: string[];
+}
+
 export interface Finding {
   ruleId: string;
   /** `error`, `warning`, `info`. */
@@ -112,6 +126,9 @@ export interface Finding {
   /** The id of an unused service. */
   unused?: string;
   place?: Place;
+  /** Where the ZDL says another thing. */
+  zdl?: Place;
+  fix?: Fix;
 }
 
 export interface GraphFile {

@@ -18,6 +18,7 @@ const packageDirectory = fileURLToPath(new URL('../', import.meta.url));
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
 const shop = fixture('shop');
 const arcadia = fixture('arcadia');
+const clinic = fixture('clinic');
 
 const CART = 'Buyer.Cart';
 const ORDERS = 'Buyer.MyOrders';
@@ -39,6 +40,7 @@ const FAKE_VSCODE_API = `
 `;
 const FRAME = 'new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))';
 const card = (id) => `document.querySelector('.nm-card[data-id="${id}"]')`;
+const from = (id, origin, within = '.nm-bar') => `${card(id)}.querySelector('${within} .nm-source[data-origin=${origin}]')`;
 const button = (id, text) => `[...${card(id)}.querySelectorAll('button')].find((one) => one.textContent.includes(${JSON.stringify(text)}))`;
 const tool = (text) => `[...document.querySelectorAll('.nm-header button')].find((one) => one.textContent.startsWith(${JSON.stringify(text)}))`;
 
@@ -168,7 +170,7 @@ describe('the navigation map in a browser', { skip }, () => {
   // ---- the map
 
   test('all the screens are there at once, in the band of their actor, and none over another', async () => {
-    for (const graph of [shop, arcadia]) {
+    for (const graph of [shop, arcadia, clinic]) {
       const page = await openPage(graph);
       assert.equal(await page.evaluate(`document.querySelectorAll('.nm-card').length`), graph.screens.length + graph.actions.length + graph.unused.length);
       assert.deepEqual(await overlaps(page), []);
@@ -335,15 +337,17 @@ describe('the navigation map in a browser', { skip }, () => {
     await press(page, 'Home');
     await press(page, 'Enter');
     assert.deepEqual([await inView(page), await focused(page)], [CART, CART]);
-    await press(page, 'Tab');
-    assert.match(await focused(page), /↗/);
+    // The buttons to its sources: two of the screen, and two of its view.
+    for (const origin of ['model', 'zdl', 'model', 'zdl']) {
+      await press(page, 'Tab');
+      assert.equal(await page.evaluate('document.activeElement.dataset.origin'), origin);
+    }
     await press(page, 'Tab');
     assert.match(await focused(page), /Place order/);
     assert.notEqual(await page.evaluate(`getComputedStyle(document.activeElement).outlineStyle`), 'none');
     await press(page, 'Enter');
     assert.deepEqual([await inView(page), await focused(page)], [PLACE, PLACE]);
-    await press(page, 'Tab');
-    await press(page, 'Tab');
+    for (let tabs = 0; tabs < 3; tabs += 1) await press(page, 'Tab');
     await press(page, ' ');
     assert.deepEqual([await inView(page), await focused(page)], [ORDERS, ORDERS]);
     await press(page, 'Backspace');
@@ -429,15 +433,136 @@ describe('the navigation map in a browser', { skip }, () => {
     assert.deepEqual([await inView(page), await focused(page)], [PLACE, PLACE]);
     // The panel is of the card in view.
     assert.match(await page.evaluate(`${panel}.textContent`), /Form on Cart, Buyer.*Asks the bank first.*Comes from.*Leads to.*My orders after: Order placed.*Cart after the error: Out of stock.*Orders\.OrderService\.placeOrder/);
-    await click(page, `${card(PLACE)}.querySelector('.nm-source')`);
+    await click(page, `${from(PLACE, 'model')}`);
     assert.deepEqual((await sent(page, 'openSource')).at(-1).payload, { file: 'models/buy.md', line: 9, column: 5 });
     await click(page, source('orders.zdl:40'));
     assert.deepEqual((await sent(page, 'openSource')).at(-1).payload, { file: 'models/orders.zdl', line: 40, column: 5 });
     // The detail of a list has no place in an event model: that of its view.
     await click(page, tool('See all'));
     await click(page, card(ORDER));
-    await click(page, `${card(ORDER)}.querySelector('.nm-source')`);
+    await click(page, `${from(ORDER, 'zdl')}`);
     assert.deepEqual((await sent(page, 'openSource')).at(-1).payload, { file: 'models/orders.zdl', line: 50, column: 5 });
+    await assertClean(page);
+  });
+
+  test('the card in view says where it comes from: the event model and the ZDL', async () => {
+    const page = await openPage(shop);
+    assert.equal(await page.evaluate(`document.querySelectorAll('.nm-source').length`), 0, 'only the one in view');
+    const height = `${card(CART)}.offsetHeight`;
+    const before = await page.evaluate(height);
+    await click(page, card(CART));
+    assert.equal(await page.evaluate(height), before);
+    const buttons = (id) => page.evaluate(`[...${card(id)}.querySelectorAll('.nm-source')].map((one) => [one.title, one.getAttribute('aria-label'), one.querySelectorAll('svg').length])`);
+    assert.deepEqual(await buttons(CART), [
+      ['Event model: buy.md:5', 'Open the event model of Cart, buy.md:5', 1],
+      ['ZDL: orders.zdl:50', 'Open the ZDL of Cart, orders.zdl:50', 1],
+      ['Event model: buy.md:7', 'Open the event model of Cart, buy.md:7', 1],
+      ['ZDL: orders.zdl:50', 'Open the ZDL of Cart, orders.zdl:50', 1],
+    ]);
+    const opened = async () => (await sent(page, 'openSource')).map(({ payload }) => `${payload.file}:${payload.line}`);
+    const place = await box(page, card(CART));
+    await click(page, from(CART, 'model', '.nm-view'));
+    await click(page, from(CART, 'zdl', '.nm-view'));
+    assert.deepEqual(await opened(), ['models/buy.md:7', 'models/orders.zdl:50']);
+    // It is no handle of the map either.
+    const { left, top } = await box(page, from(CART, 'zdl'));
+    await mouse(page, 'mousePressed', { x: Math.round(left) + 8, y: Math.round(top) + 8 });
+    await mouse(page, 'mouseMoved', { x: Math.round(left) + 90, y: Math.round(top) + 90 });
+    await mouse(page, 'mouseReleased', { x: Math.round(left) + 90, y: Math.round(top) + 90 });
+    await page.evaluate(FRAME);
+    assert.deepEqual([await box(page, card(CART)), await inView(page), await crumbs(page)], [place, CART, ['Cart']]);
+    // No place, no button.
+    await send(page, { revision: 2, focus: NOTE, graph: replaced(shop, NOTE, (one) => ({ ...one, sources: [], zdl: null })) });
+    assert.deepEqual([await inView(page), await buttons(NOTE)], [NOTE, []]);
+    await send(page, { revision: 3, focus: ORDER });
+    assert.deepEqual((await buttons(ORDER)).map(([title]) => title), ['ZDL: orders.zdl:50', 'Event model: buy.md:7', 'ZDL: orders.zdl:50']);
+    await assertClean(page);
+  });
+
+  test('several places are a menu, with the mouse and with the keyboard', async () => {
+    const page = await openPage(clinic, { focus: 'Owner.Agenda' });
+    const trigger = from('Owner.Agenda', 'model');
+    const items = () => page.evaluate(`[...document.querySelectorAll('[role=menu] [role=menuitem]')].map((one) => one.textContent)`);
+    const opened = async () => (await sent(page, 'openSource')).map(({ payload }) => payload.line);
+    assert.deepEqual(await page.evaluate(`[${trigger}.getAttribute('aria-haspopup'), ${trigger}.getAttribute('aria-expanded'), ${trigger}.title]`), ['menu', 'false', 'Event model: visit.em.yaml:4, visit.em.yaml:31, visit.em.yaml:52']);
+    const place = await box(page, card('Owner.Agenda'));
+    await click(page, trigger);
+    assert.deepEqual([await items(), await opened()], [['visit.em.yaml:4', 'visit.em.yaml:31', 'visit.em.yaml:52'], []]);
+    await shot(page, 'menu');
+    await click(page, `document.querySelectorAll('[role=menuitem]')[1]`);
+    assert.deepEqual([await items(), await opened(), await box(page, card('Owner.Agenda'))], [[], [31], place]);
+    await click(page, trigger);
+    await click(page, trigger);
+    assert.deepEqual(await items(), [], 'its button closes it');
+    await click(page, trigger);
+    await click(page, `document.querySelector('.nm-panel h2')`);
+    assert.deepEqual([await items(), await inView(page)], [[], 'Owner.Agenda'], 'a click outside closes it');
+
+    await page.evaluate(`${card('Owner.Agenda')}.focus()`);
+    await press(page, 'Tab');
+    await press(page, 'Enter');
+    assert.equal(await focused(page), 'visit.em.yaml:4');
+    for (const [key, line] of [['ArrowDown', 31], ['End', 52], ['ArrowDown', 4], ['ArrowUp', 52], ['Home', 4]]) {
+      await press(page, key);
+      assert.equal(await focused(page), `visit.em.yaml:${line}`, key);
+    }
+    assert.notEqual(await page.evaluate(`getComputedStyle(document.activeElement).outlineStyle`), 'none');
+    await press(page, 'Escape');
+    const onTrigger = () => page.evaluate(`document.activeElement === ${trigger}`);
+    assert.deepEqual([await items(), await onTrigger(), await inView(page)], [[], true, 'Owner.Agenda'], 'Escape closes only the menu');
+    await press(page, 'Enter');
+    await press(page, 'End');
+    await press(page, 'Enter');
+    assert.deepEqual([await opened(), await items(), await onTrigger()], [[31, 52], [], true]);
+    // The card goes away with its menu open.
+    await press(page, 'Enter');
+    await send(page, { revision: 2, focus: 'Owner.Visit' });
+    assert.deepEqual([await items(), await inView(page), await focused(page)], [[], 'Owner.Visit', 'Owner.Visit']);
+    // The same place twice is one.
+    await send(page, { revision: 3, focus: 'Owner.Agenda/bookVisit' });
+    assert.equal(await page.evaluate(`${from('Owner.Agenda/bookVisit', 'model')}.title`), 'Event model: visit.em.yaml:12, visit.em.yaml:40');
+    await assertClean(page);
+  });
+
+  test('without ZDLs a card has the data that the event model writes, and its lists are tables', async () => {
+    const page = await openPage(clinic, { focus: 'Owner.Agenda' });
+    const views = await page.evaluate(`[...${card('Owner.Agenda')}.querySelectorAll('.nm-view')].map((view) => ({
+      data: [...view.querySelectorAll('dl > div')].map((one) => one.textContent),
+      tables: [...view.querySelectorAll('.nm-table')].map((one) => [one.querySelector('h5').textContent, ...[...one.querySelectorAll('th')].map((th) => th.textContent), one.querySelector('.nm-more')?.textContent]),
+      says: [...view.querySelectorAll('.nm-empty, .nm-said-by')].map((one) => one.textContent),
+    }))`);
+    assert.deepEqual(views, [
+      { data: ['Total', 'HolidaysLocalDate[]'], tables: [['Visits', 'Starts at', 'Status', 'Pet name', 'Vet name', 'and 1 more']], says: ['data as the event model writes them'] },
+      { data: [], tables: [], says: ['Its data are not written.'] },
+    ]);
+    await shot(page, 'clinic-screen');
+    await click(page, button('Owner.Agenda', 'Open one'));
+    assert.equal(await inView(page), 'Owner.Visit');
+    await send(page, { revision: 2, focus: 'Owner.Agenda/bookVisit' });
+    const form = card('Owner.Agenda/bookVisit');
+    assert.deepEqual(await page.evaluate(`[...${form}.querySelectorAll('.nm-field')].map((one) => [one.querySelector('.nm-label').textContent, one.querySelector('.nm-box')?.textContent, [...one.querySelectorAll('th')].map((th) => th.textContent)])`), [
+      ['Starts at', '✓ from what was shown before', []], ['Reason', 'text', []], ['Pets', null, ['Name', 'Age']], ['Photos optional', 'a list', []],
+    ]);
+    assert.match(await page.evaluate(`${form}.textContent`), /as the event model writes them/);
+    await shot(page, 'clinic-form');
+    assert.match(await page.evaluate(`${card('Owner.Visit/cancelVisit')}.textContent`), /Its data are not written/);
+    await assertClean(page);
+  });
+
+  test('a finding between the event model and the ZDL has both places, and the text that corrects it', async () => {
+    const [finding] = shop.findings;
+    const zdl = { file: 'models/orders.zdl', line: 40, column: 3 };
+    const fix = { title: 'Write the destination in the ZDL', file: zdl.file, edits: [{ line: 40, column: 1, endLine: 40, endColumn: 1, newText: '    @ui(onSuccess: <b>OrderList</b>)\n' }] };
+    const page = await openPage({ ...shop, findings: [{ ...finding, zdl, fix }, { ...finding, message: 'same', zdl: { file: finding.file, line: finding.line, column: 1 } }] });
+    const rows = await page.evaluate(`[...document.querySelectorAll('.nm-findings[data-severity=warning] li')].map((one) => [[...one.querySelectorAll('.nm-place')].map((place) => [place.textContent, place.getAttribute('aria-label')]), one.querySelector('.nm-fix p')?.textContent, one.querySelector('.nm-fix pre')?.textContent, one.querySelectorAll('.nm-fix :is(button, input, b)').length])`);
+    assert.deepEqual(rows, [
+      [[['buy.md:9', 'Open the source, Event model, buy.md:9'], ['orders.zdl:40', 'Open the source, ZDL, orders.zdl:40']], fix.title, '    @ui(onSuccess: <b>OrderList</b>)', 0],
+      [[['buy.md:9', 'Open the source, buy.md:9']], null, null, 0],
+    ]);
+    await click(page, `document.querySelectorAll('.nm-both .nm-place')[1]`);
+    assert.deepEqual((await sent(page, 'openSource')).map(({ payload }) => payload), [zdl]);
+    assert.equal(await inView(page), undefined);
+    await shot(page, 'fix');
     await assertClean(page);
   });
 

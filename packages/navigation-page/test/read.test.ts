@@ -30,6 +30,28 @@ test('what is not known is ignored, and what is related to nothing is left out',
   assert.deepEqual([read.views, read.unused, read.files], [[], [], []]);
 });
 
+test('who says the fields, the fields of a list, and the place and the text of a correction', () => {
+  const clinic = graph('clinic');
+  assert.deepEqual([...clinic.views, ...clinic.actions].map((one) => one.fieldsFrom), ['model', null, 'model', 'model', null]);
+  assert.deepEqual(clinic.views[0]!.output.map((field) => [field.name, field.fields.length]), [['total', 0], ['visits', 5], ['holidays', 0]]);
+  const zdl = { file: 'a.zdl', line: 3, column: 1 };
+  const inner = { name: 'b', isList: true, fields: [{ name: 'c' }] };
+  const read = readGraph({
+    views: [{ id: 'v', fieldsFrom: 'dream', output: [{ name: 'a', isList: true, fields: [inner, {}, null] }, { name: 'x', fields: 'none' }] }],
+    findings: [
+      { message: 'one', zdl, fix: { title: 'Write it', file: 'a.zdl', edits: [{ line: 3, newText: '@ui\n' }, { newText: '' }, null, { newText: 7 }] } },
+      { message: 'two', zdl: null, fix: null }, { message: 'three', zdl: { line: 1 }, fix: 'x' }, { message: 'four', fix: {} },
+    ],
+  });
+  assert.equal(read.views[0]!.fieldsFrom, undefined);
+  // One level deep.
+  assert.deepEqual(read.views[0]!.output.map((field) => field.fields.map((one) => [one.name, one.fields])), [[['b', []]], []]);
+  assert.deepEqual(read.findings.map((finding) => [finding.zdl, finding.fix]), [[zdl, { title: 'Write it', texts: ['@ui\n'] }], [undefined, undefined], [undefined, undefined], [undefined, { title: 'A correction', texts: [] }]]);
+  // An older server says none of it.
+  const old = graph('shop');
+  assert.ok([...old.views, ...old.actions].every((one) => one.fieldsFrom === undefined) && old.findings.every((finding) => !finding.zdl && !finding.fix));
+});
+
 test('a state needs its revision, and says only what it has', () => {
   assert.equal(readState({ title: 'x' }), undefined);
   assert.equal(readState(null), undefined);

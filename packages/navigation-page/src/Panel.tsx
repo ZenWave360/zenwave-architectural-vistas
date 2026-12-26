@@ -1,4 +1,5 @@
 import type { Edge, EdgeKind, Finding, Graph, Place } from './types.ts';
+import { ORIGIN_NAMES, OriginIcon, type Origin } from './Sources.tsx';
 import { cardOf, placeName, SEVERITIES } from './words.ts';
 
 export interface PanelProps {
@@ -40,7 +41,13 @@ function Findings({ findings, graph, onGo, onOpenSource }: { findings: Finding[]
                 return (
                   <li key={`${index} ${finding.message}`} title={finding.ruleId}>
                     {card ? <button type="button" className="nm-finding" onClick={() => onGo(card)}>{text}</button> : <span className="nm-finding">{text}</span>}
-                    {finding.place && <SourceLink place={finding.place} onOpenSource={onOpenSource} />}
+                    <Places finding={finding} onOpenSource={onOpenSource} />
+                    {finding.fix && (
+                      <div className="nm-fix">
+                        <p>{finding.fix.title}</p>
+                        {finding.fix.texts.length > 0 && <pre><code>{finding.fix.texts.map((one) => one.replace(/^\s*\n|\s+$/g, '')).join('\n')}</code></pre>}
+                      </div>
+                    )}
                   </li>
                 );
               })}
@@ -49,6 +56,17 @@ function Findings({ findings, graph, onGo, onOpenSource }: { findings: Finding[]
         );
       })}
     </>
+  );
+}
+
+/** With one in the ZDL too, both, each one with its icon. */
+function Places({ finding: { place, zdl }, onOpenSource }: { finding: Finding } & Pick<PanelProps, 'onOpenSource'>) {
+  if (!zdl || (place?.file === zdl.file && place.line === zdl.line)) return place ? <SourceLink place={place} onOpenSource={onOpenSource} /> : null;
+  const both: [Origin, Place | undefined][] = [['model', place], ['zdl', zdl]];
+  return (
+    <span className="nm-both">
+      {both.map(([origin, one]) => one && <span key={origin}><OriginIcon origin={origin} /> <SourceLink place={one} what={ORIGIN_NAMES[origin]} onOpenSource={onOpenSource} /></span>)}
+    </span>
   );
 }
 
