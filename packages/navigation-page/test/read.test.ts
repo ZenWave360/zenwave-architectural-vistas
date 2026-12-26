@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readError, readGraph, readState } from '../src/read.ts';
-import { cardOf, hintOf, placeName, shownFields } from '../src/words.ts';
+import { fittingName, cardOf, hintOf, placeName, shownFields } from '../src/words.ts';
 import { graph, json, PLACE } from './fixtures.ts';
 
 test('a graph of dsl-kotlin is read whole', () => {
@@ -71,6 +71,16 @@ test('a hint says the type, a list has four columns, and a place is the name of 
   assert.equal(shownFields(list, 4).rest.length, 3);
   assert.equal(placeName({ file: 'file:///c%3A/a/caf%C3%A9.md', line: 3 }), 'café.md:3');
   assert.equal(placeName({ file: 'a/100%.md' }), '100%.md');
+});
+
+test('a name from afar is as large as the others when it fits, and smaller when it does not', () => {
+  const fit = (name: string) => fittingName(name, 290, 202);
+  assert.deepEqual([fit('Note'), fit('Slot template'), fit('Mark booking no show')], [{ size: 60, height: 68 }, { size: 60, height: 135 }, { size: 60, height: 202 }]);
+  const long = fit('Activate the slot template of a facility for the next season');
+  assert.ok(long.size < 45 && long.size > 16 && long.height <= 202, JSON.stringify(long));
+  // Nothing smaller: it is higher.
+  assert.ok(fit('word '.repeat(200)).height > 202 && fit('x'.repeat(400)).height > 202);
+  assert.equal(fit('').height, 68);
 });
 
 test('a finding goes to its action, its screen, or the service that is in no journey', () => {

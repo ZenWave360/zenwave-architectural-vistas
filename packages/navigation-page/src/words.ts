@@ -63,8 +63,41 @@ function widthOf(text: string): number {
   return width;
 }
 
-/** The largest letters with which the longest word of a name is in one line of `room`. A word that nobody could read then is broken. */
-export function fittingSize(name: string, room: number): number {
-  const longest = Math.max(...name.split(/\s+/).flatMap(piecesOf).map(widthOf));
-  return Math.max(16, Math.floor(room / Math.max(1, longest)));
+/** The largest letters of a name from afar, and the least that can be read. */
+export const LARGEST = 60;
+const SMALLEST = 16;
+/** Of a line, in the size of its letters. As in `.nm-far` of page.css. */
+const LINE = 1.12;
+
+/** The lines of a name in a room as wide as so many letters. */
+function linesOf(name: string, room: number): number {
+  let lines = 1;
+  let used = 0;
+  for (const word of name.trim().split(/\s+/)) {
+    piecesOf(word).forEach((piece, index) => {
+      const width = widthOf(piece);
+      const gap = index === 0 && used > 0 ? 0.3 : 0;
+      if (used > 0 && used + gap + width > room) {
+        lines += 1;
+        used = 0;
+      }
+      // One wider than the room goes on below, wherever it is.
+      const own = Math.ceil(width / room - 0.001);
+      lines += Math.max(0, own - 1);
+      used = own > 1 ? room : used + (used > 0 ? gap : 0) + width;
+    });
+  }
+  return lines;
+}
+
+/**
+ * How a name is whole from afar: the largest letters with which its longest word is in one line of `room`, and its lines in `most`, and how
+ * high they are then. Only a name for which nothing can be read that way is higher, or has a word in two lines.
+ */
+export function fittingName(name: string, room: number, most: number): { size: number; height: number } {
+  const longest = Math.max(1, ...name.split(/\s+/).flatMap(piecesOf).map(widthOf));
+  let size = Math.max(SMALLEST, Math.min(LARGEST, Math.floor(room / longest)));
+  const height = () => Math.ceil(linesOf(name, room / size) * size * LINE);
+  while (size > SMALLEST && height() > most) size -= 1;
+  return { size, height: height() };
 }

@@ -2,7 +2,7 @@ import { Fragment, memo, useMemo, type CSSProperties, type ReactNode } from 'rea
 import type { Action, Edge, Field, Place, Result, Screen, Unused, View } from './types.ts';
 import { CARD } from './layout.ts';
 import { SourceButtons, type Source } from './Sources.tsx';
-import { fittingSize, hintOf, listType, piecesOf, shownFields } from './words.ts';
+import { fittingName, hintOf, listType, piecesOf, shownFields } from './words.ts';
 
 /** What a card can do. They never change, so a card is drawn again only when it is another one. */
 export interface CardActions {
@@ -39,14 +39,20 @@ const placesOf = (places: (Place | undefined)[]): Source[] => places.flatMap((pl
 
 /** The room of a name in a card from afar, inside its border and its padding. */
 const NAME_ROOM = CARD - 30;
+/** Three lines of the largest letters: a card with nothing else is not higher than that for its name. */
+const NAME_HEIGHT = 202;
+/** The border and the padding above and below it. */
+const AROUND_NAME = 20;
+const LEAST = 130;
 
 function Card({ id, kind, origin, label, note, title, model, zdl, current, tabbable, position, actions, children }: CardProps) {
-  const far = useMemo(() => ({ '--nm-fitting': `${fittingSize(title, NAME_ROOM)}px` }) as CSSProperties, [title]);
+  const name = useMemo(() => fittingName(title, NAME_ROOM, NAME_HEIGHT), [title]);
+  const minHeight = Math.max(LEAST, name.height + AROUND_NAME);
   return (
     <article
       className="nm-card" data-id={id} data-kind={kind} data-origin={origin} data-current={current || undefined}
       role="group" aria-label={`${label}: ${title}`} aria-current={current || undefined} tabIndex={tabbable ? 0 : -1}
-      style={position ? { left: position.x, top: position.y } : { visibility: 'hidden' }}
+      style={position ? { left: position.x, top: position.y, minHeight } : { visibility: 'hidden', minHeight }}
     >
       <header className="nm-bar">
         <span className="nm-kind">{label}{note && <span className="nm-note"> · {note}</span>}</span>
@@ -54,7 +60,7 @@ function Card({ id, kind, origin, label, note, title, model, zdl, current, tabba
         {current && <SourceButtons title={title} model={model} zdl={zdl} onOpen={actions.openSource} />}
       </header>
       <div className="nm-body">{children}</div>
-      <div className="nm-far" style={far} aria-hidden="true"><span><Name text={title} /></span></div>
+      <div className="nm-far" style={{ '--nm-fitting': `${name.size}px` } as CSSProperties} aria-hidden="true"><span><Name text={title} /></span></div>
     </article>
   );
 }

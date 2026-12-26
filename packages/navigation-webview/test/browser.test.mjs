@@ -310,6 +310,24 @@ describe('the navigation map in a browser', { skip }, () => {
     await assertClean(page);
   });
 
+  test('from afar the names are whole, also in a card with nothing else', async () => {
+    const titles = ['Slot template', 'Mark booking no show', 'Activate the slot template of a facility for the next season', 'Note', 'WWW MMM WWW MMM WWW'];
+    const named = (all, offset) => all.map((one, index) => ({ ...one, title: titles[(index + offset) % titles.length], views: Array.isArray(one.views) ? [] : one.views, input: [], results: [] }));
+    const many = copiesOf(clinic, 5);
+    const graph = { ...many, screens: named(many.screens, 0).map((one) => ({ ...one, views: [], isEntry: false })), actions: named(many.actions, 2), edges: [], unused: [{ ...shop.unused[0], service: 'FacilityCatalogMaintenanceService', operations: [] }] };
+    for (const [width, height] of [[850, 700], [1600, 950], [480, 800]]) {
+      const page = await openPage(graph, { width, height });
+      assert.ok(await zoom(page) < 0.5);
+      const names = await page.evaluate(`[...document.querySelectorAll('.nm-far')].map((far) => ({ name: far.textContent, size: parseFloat(getComputedStyle(far).fontSize), cut: far.scrollHeight > far.clientHeight || far.scrollWidth > far.clientWidth || far.firstChild.getBoundingClientRect().bottom > far.getBoundingClientRect().bottom }))`);
+      assert.deepEqual(names.filter((one) => one.cut), [], `${width}`);
+      // One size for the ones that are not too long for it.
+      assert.equal(new Set(names.filter(({ name }) => ['Slot template', 'Mark booking no show', 'Note'].includes(name)).map(({ size }) => size)).size, 1);
+      assert.deepEqual(await overlaps(page), []);
+      await shot(page, `names-${width}`);
+      await assertClean(page);
+    }
+  });
+
   test('from afar a click on a button goes to its card, and the names can be read', async () => {
     const page = await openPage(shop, { width: 900, height: 420 });
     assert.ok(await zoom(page) < 0.5);

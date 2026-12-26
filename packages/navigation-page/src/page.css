@@ -121,7 +121,7 @@ marker:is([data-kind='open'], [data-kind='next']) path[data-hollow] { fill: none
 .nm-zoom .nm-tool { width: 30px; height: 30px; padding: 0; font-size: 16px; }
 
 /* A card */
-.nm-card { position: absolute; width: 320px; min-height: 130px; border: 2px solid var(--nm-screen); border-radius: 10px; background: var(--nm-card); overflow-wrap: anywhere; cursor: pointer; }
+.nm-card { position: absolute; width: 320px; border: 2px solid var(--nm-screen); border-radius: 10px; background: var(--nm-card); overflow-wrap: anywhere; cursor: pointer; }
 .nm-card[data-kind='form'] { border-color: var(--nm-form); }
 .nm-card[data-kind='unused'], .nm-card[data-origin='zdl'] { border-color: var(--nm-muted); border-style: dashed; }
 .nm-card[data-origin='unnamed'] { border-color: var(--nm-gap); border-style: dashed; }
@@ -191,8 +191,6 @@ marker:is([data-kind='open'], [data-kind='next']) path[data-hollow] { fill: none
 .nm-world[data-far] :is(.nm-bar, .nm-body) { opacity: .38; }
 .nm-world[data-far] .nm-far { position: absolute; inset: 0; display: grid; place-items: start; padding: 8px 12px; overflow: hidden; border-radius: 8px; font-size: min(var(--nm-far-size), var(--nm-fitting)); font-weight: 600; line-height: 1.12; }
 .nm-far span { max-width: 100%; border-radius: 6px; background: color-mix(in srgb, var(--nm-card) 86%, transparent); overflow-wrap: anywhere; }
-/* Room for three lines of its name from afar. */
-.nm-card[data-kind='unused'] { min-height: 218px; }
 
 /* The places to choose from */
 .nm-menu { position: fixed; z-index: 3; display: flex; flex-direction: column; max-width: calc(100vw - 8px); max-height: calc(100vh - 8px); padding: 4px; overflow: auto; border: 1px solid var(--nm-border); border-radius: 5px; color: var(--vscode-menu-foreground, var(--nm-fg)); background: var(--vscode-menu-background, var(--nm-card)); box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }

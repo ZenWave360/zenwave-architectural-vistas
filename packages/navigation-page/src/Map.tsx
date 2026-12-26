@@ -3,6 +3,7 @@ import { useKeptFocus } from '@zenwave360/vistas-webview-bridge/react';
 import { FormCard, ScreenCard, UnusedCard, type CardActions } from './Cards.tsx';
 import { DASHES } from './Panel.tsx';
 import { fit, fitCard, layoutOf, neighbour, pathOf, reveal, routesOf, zoomAt, type Box, type Camera, type MapLayout } from './layout.ts';
+import { LARGEST } from './words.ts';
 import { EDGE_KINDS, type Edge, type Graph } from './types.ts';
 
 export interface MapProps {
@@ -75,7 +76,7 @@ export function MapView({ graph, current, aim, followed, showErrors, actions, on
     const flies = isFlight && !calm() && count.current <= JUMPS;
     const isLight = flies && farthest < FAR && count.current > LIGHT;
     const lookFrom = (k: number) => {
-      style.setProperty('--nm-far-size', `${Math.min(60, 13 / k)}px`);
+      style.setProperty('--nm-far-size', `${Math.min(LARGEST, 13 / k)}px`);
       style.setProperty('--nm-line', String(Math.min(7, Math.max(2.2, 1.5 / k))));
       dataset.far = '';
       if (k >= FAR) delete dataset.far;
