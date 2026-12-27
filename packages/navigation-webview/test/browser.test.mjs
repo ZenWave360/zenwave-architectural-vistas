@@ -645,6 +645,20 @@ describe('the navigation map in a browser', { skip }, () => {
     await assertClean(page);
   });
 
+  test('a button says the aggregate, and a result whether its screen shows the answer or loads its data', async () => {
+    const page = await openPage(replaced(shop, PLACE, (one) => ({
+      ...one, aggregate: 'Order', states: ['OPEN', 'PAID'],
+      results: [['response', 'Order'], ['redirect', 'my orders'], [null, 'Order placed']].map(([arrival, title]) => ({ kind: 'view', name: title, title, to: ORDERS, staysOnForm: false, arrival })),
+    })));
+    const from = shop.actions.find((one) => one.id === PLACE).screen;
+    const small = await page.evaluate(`[...${card(from)}.querySelectorAll('.nm-buttons small')].map((one) => one.textContent)`);
+    assert.ok(small.includes('Order, if OPEN or PAID'), small.join(' | '));
+    assert.match(await page.evaluate(`${card(PLACE)}.querySelector('.nm-note').textContent`), / · Order$/);
+    const results = await page.evaluate(`[...${card(PLACE)}.querySelectorAll('.nm-buttons button')].slice(0, 3).map((one) => [one.dataset.kind, one.querySelector('.nm-mark').textContent, one.querySelector('small').textContent.replace(/^→ [^,]*/, ''), one.title.split(':')[0]])`);
+    assert.deepEqual(results, [['success', '✓', ', shows the answer', 'The command returns what the screen shows'], ['success', '✓', ', loads its data', 'A redirect'], ['success', '✓', '', '']]);
+    await assertClean(page);
+  });
+
   test('values that are names of an object are not known values, and a map that cannot be drawn does not end the page', async () => {
     const odd = replaced(shop, CART, (one) => ({ ...one, origin: '__proto__' }));
     const page = await openPage(replaced(replaced(odd, ORDERS, (one) => ({ ...one, origin: 'constructor' })), PLACE, (one) => ({ ...one, results: one.results.map((result, index) => (index === 0 ? { ...result, kind: 'timeout' } : result)) })), { focus: ORDERS });

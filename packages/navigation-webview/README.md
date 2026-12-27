@@ -7,6 +7,8 @@ page has no runtime dependencies. It is built from `packages/navigation-page` (t
   From afar the cards show their names. Nothing is decided here: the screens, where each result leads and the findings are those of the graph.
 - **Walking through**: a click on a card goes to it, and its buttons go on: an action to its form, a result to its screen, *Cancel* back. *Back* and the breadcrumbs go over
   what was walked. A result that leads nowhere is disabled, and says so.
+- **What comes back**: a result says whether its screen shows the answer of the command or loads its data, and a form says the aggregate that it changes
+  (spec:flows/navigation-map#nav-r18). A server that does not say it is not a problem.
 - **Where it comes from**: the card in view has small buttons to the event model and to the ZDL, on its heading, on each view and on a form. With several places they offer
   them in a menu. Without a place there is no button.
 - **Data**: a list is a table, and so is a field that is a list, with the fields of its type. The card says when its data are only in the event model, and when nobody writes

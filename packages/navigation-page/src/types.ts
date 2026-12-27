@@ -39,7 +39,7 @@ export interface Screen {
 }
 
 export interface Result {
-  /** `event`, `error`. Another one is drawn as neither. */
+  /** `event`, `error`, or `view` for what comes back without an event. Another one is drawn as neither. */
   kind: string;
   name: string;
   title: string;
@@ -47,6 +47,8 @@ export interface Result {
   to?: string;
   staysOnForm: boolean;
   page?: string;
+  /** `response` when the command returns what the screen shows, `redirect` when a query loads it. */
+  arrival?: string;
 }
 
 export interface Action {
@@ -54,6 +56,8 @@ export interface Action {
   screen: string;
   module?: string;
   service?: string;
+  /** The one that the command changes. */
+  aggregate?: string;
   name: string;
   title: string;
   description?: string;

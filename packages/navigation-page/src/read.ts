@@ -62,6 +62,7 @@ function readResult(value: Json): Result | undefined {
     to: text(value.to),
     staysOnForm: value.staysOnForm === true,
     page: text(value.page),
+    arrival: text(value.arrival),
   };
 }
 
@@ -74,6 +75,7 @@ function readAction(value: Json): Action | undefined {
     screen,
     module: text(value.module),
     service: text(value.service),
+    aggregate: text(value.aggregate),
     name,
     title: text(value.title) ?? name,
     description: text(value.description),

@@ -162,7 +162,7 @@ export const ScreenCard = memo(function ScreenCard({ screen, views, own, onwards
         <div className="nm-buttons">
           {own.map((action) => (
             <button key={action.id} type="button" className="nm-button" tabIndex={tab} onClick={() => actions.walk(screen.id, action.id)}>
-              {action.title}{action.states.length > 0 && <small>if {action.states.join(' or ')}</small>}
+              {action.title}{(action.aggregate || action.states.length > 0) && <small>{[action.aggregate, action.states.length > 0 && `if ${action.states.join(' or ')}`].filter(Boolean).join(', ')}</small>}
             </button>
           ))}
           {onwards.map(({ edge, title }) => (
@@ -202,10 +202,19 @@ function nothingAsked({ fieldsFrom, isInZdl }: Action): string {
 }
 
 /** One of a kind that the page does not know is neither good nor bad. */
-const RESULTS: ReadonlyMap<string, { look: string; mark: string }> = new Map([['event', { look: 'success', mark: '✓' }], ['error', { look: 'failure', mark: '✕' }]]);
+const RESULTS: ReadonlyMap<string, { look: string; mark: string }> = new Map([['event', { look: 'success', mark: '✓' }], ['view', { look: 'success', mark: '✓' }], ['error', { look: 'failure', mark: '✕' }]]);
+
+/** How the screen after a result has its data (spec:flows/navigation-map#nav-r18). */
+const ARRIVALS: ReadonlyMap<string | undefined, { text: string; title: string }> = new Map([
+  ['response', { text: 'shows the answer', title: 'The command returns what the screen shows: there is no other call.' }],
+  ['redirect', { text: 'loads its data', title: 'A redirect: the screen loads its data with a query.' }],
+]);
 
 function leads(result: Result, title: string | undefined): { text: string; does: 'go' | 'stay' | 'nothing' } {
-  if (result.to !== undefined && title !== undefined) return { text: `→ ${title}`, does: 'go' };
+  if (result.to !== undefined && title !== undefined) {
+    const arrival = ARRIVALS.get(result.arrival);
+    return { text: `→ ${title}${arrival ? `, ${arrival.text}` : ''}`, does: 'go' };
+  }
   if (result.staysOnForm) return { text: 'stays on this form', does: 'stay' };
   if (result.page) return { text: `to ${result.page}, on no screen`, does: 'nothing' };
   return { text: 'leads to no screen', does: 'nothing' };
@@ -226,7 +235,7 @@ export interface FormCardProps {
 export const FormCard = memo(function FormCard({ action, screenTitle, titles, current, tabbable, x, y, actions }: FormCardProps) {
   const tab = current ? 0 : -1;
   return (
-    <Card id={action.id} kind="form" label="Form" note={`on ${screenTitle}`} title={action.title} model={placesOf(action.sources)} zdl={placesOf([action.zdl])} current={current} tabbable={tabbable} position={positionOf(x, y)} actions={actions}>
+    <Card id={action.id} kind="form" label="Form" note={[`on ${screenTitle}`, action.aggregate].filter(Boolean).join(' · ')} title={action.title} model={placesOf(action.sources)} zdl={placesOf([action.zdl])} current={current} tabbable={tabbable} position={positionOf(x, y)} actions={actions}>
       {action.states.length > 0 && <p className="nm-empty">Only if {action.states.join(' or ')}.</p>}
       {action.input.map((field) => <Datum key={field.name} field={field} />)}
       {action.input.length === 0 && <p className="nm-empty">{nothingAsked(action)}</p>}
@@ -237,7 +246,7 @@ export const FormCard = memo(function FormCard({ action, screenTitle, titles, cu
           const known = RESULTS.get(result.kind);
           return (
             <button
-              key={`${result.kind} ${result.name}`} type="button" className="nm-button" data-kind={known?.look ?? 'other'} aria-disabled={does === 'nothing' || undefined} tabIndex={tab} title={result.description}
+              key={`${result.kind} ${result.name}`} type="button" className="nm-button" data-kind={known?.look ?? 'other'} aria-disabled={does === 'nothing' || undefined} tabIndex={tab} title={result.description ?? ARRIVALS.get(result.arrival)?.title}
               onClick={() => { if (does === 'go') actions.walk(action.id, result.to!); else if (does === 'stay') actions.stay(result); }}
             >
               {known && <span className="nm-mark" aria-hidden="true">{known.mark}</span>}{result.title}<small>{text}</small>

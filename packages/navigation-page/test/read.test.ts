@@ -52,6 +52,12 @@ test('who says the fields, the fields of a list, and the place and the text of a
   assert.ok([...old.views, ...old.actions].every((one) => one.fieldsFrom === undefined) && old.findings.every((finding) => !finding.zdl && !finding.fix));
 });
 
+test('the aggregate of an action, and how what comes after it has its data', () => {
+  const read = readGraph({ screens: [{ id: 'A.B' }], actions: [{ id: 'a', screen: 'A.B', aggregate: 'Customer', results: [{ name: 'Out', kind: 'view', arrival: 'response' }, { name: 'Late', arrival: null }] }, { id: 'b', screen: 'A.B', aggregate: null }] });
+  assert.deepEqual(read.actions.map((action) => action.aggregate), ['Customer', undefined]);
+  assert.deepEqual(read.actions[0]!.results.map((result) => [result.kind, result.arrival]), [['view', 'response'], ['event', undefined]]);
+});
+
 test('a state needs its revision, and says only what it has', () => {
   assert.equal(readState({ title: 'x' }), undefined);
   assert.equal(readState(null), undefined);

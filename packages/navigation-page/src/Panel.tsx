@@ -16,7 +16,7 @@ const ORIGIN_TEXTS: ReadonlyMap<string, string> = new Map([
 
 const LEGEND: { kind: EdgeKind; text: string }[] = [
   { kind: 'action', text: 'opens a form' },
-  { kind: 'success', text: 'an event leads to a screen' },
+  { kind: 'success', text: 'a result leads to a screen' },
   { kind: 'failure', text: 'an error leads to a screen' },
   { kind: 'open', text: 'opens one of a list' },
   { kind: 'next', text: 'the journey goes on' },
@@ -154,7 +154,7 @@ export function Panel(props: PanelProps) {
           <ul className="nm-ways">{views.map((view) => <li key={view.id}><code>{view.id}</code>{view.description && <span className="nm-muted"> {view.description}</span>} {view.zdl && <SourceLink place={view.zdl} what={view.title} onOpenSource={onOpenSource} />}</li>)}</ul>
         </section>
       )}
-      {action?.service && <section><h3>Command</h3><p><code>{[action.module, action.service, action.name].filter(Boolean).join('.')}</code></p></section>}
+      {action?.service && <section><h3>Command</h3><p><code>{[action.module, action.service, action.name].filter(Boolean).join('.')}</code>{action.aggregate && <span className="nm-muted"> changes {action.aggregate}</span>}</p></section>}
       {journeys.length > 0 && <section><h3>Journeys</h3><ul className="nm-ways">{journeys.map((journey) => <li key={journey}>{journey}</li>)}</ul></section>}
       {(sources.length > 0 || action?.zdl || unused?.zdl) && (
         <section>
