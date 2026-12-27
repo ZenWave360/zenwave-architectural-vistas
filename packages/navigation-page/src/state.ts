@@ -1,4 +1,4 @@
-/* What the page has and what the user walked (spec:flows/navigation-map#nav-r10, #nav-r12). Pure. */
+/* What the page has, the card that is marked on the map and what was walked over it (spec:flows/navigation-map#nav-r12, #nav-r19). Pure. */
 import type { Graph, StatePayload } from './types.ts';
 
 export interface PageState {
@@ -6,85 +6,77 @@ export interface PageState {
   title: string;
   graph: Graph | undefined;
   error: string | undefined;
-  /** The cards that were walked: the last one is in view. Empty when the whole map is. */
+  /** What was walked since the overlay was opened: the last one is in it. Empty when it is closed. */
   trail: string[];
+  /** The card that is marked on the map: with the overlay open, the one that is in it. */
+  marked: string | undefined;
   /** The last `focus` of the host. It may not be in the graph yet. */
   wanted: string | null | undefined;
   /** The last one that was in the graph, so that the page went there. */
   asked: string | null | undefined;
-  /** Grows each time the camera has to go somewhere: to the card in view, or to the whole map. */
+  /** Grows each time the map has to show something: the marked card, or all of it when there is none. */
   aim: number;
-  /** The aim that the keyboard follows: the last one the user walked to. What the host asks for does not take the focus. */
+  /** The aim that the keyboard follows: the last one of the user. What the host asks for does not take the focus. */
   followed: number;
 }
 
-export const INITIAL: PageState = { revision: -Infinity, title: '', graph: undefined, error: undefined, trail: [], wanted: undefined, asked: undefined, aim: 0, followed: -1 };
+export const INITIAL: PageState = { revision: -Infinity, title: '', graph: undefined, error: undefined, trail: [], marked: undefined, wanted: undefined, asked: undefined, aim: 0, followed: -1 };
 
 /** The cards of a graph: its screens, their actions, and what no journey uses. */
 export function cardsOf(graph: Graph | undefined): Set<string> {
   return new Set(graph ? [...graph.screens, ...graph.actions, ...graph.unused].map((card) => card.id) : []);
 }
 
-export const inView = (page: Pick<PageState, 'trail'>): string | undefined => page.trail.at(-1);
-
 const withoutRepeats = (ids: string[]) => ids.filter((id, index) => id !== ids[index - 1]);
+/** The overlay with another trail that is not empty. */
+const over = (page: PageState, trail: string[]): PageState => ({ ...page, trail, marked: trail.at(-1) });
+
+/** Marks a card and brings it into sight, without opening it. */
+export function mark(page: PageState, id: string, isFollowed = true): PageState {
+  if (!cardsOf(page.graph).has(id)) return page;
+  const aim = page.aim + 1;
+  return { ...page, marked: id, aim, followed: isFollowed ? aim : page.followed };
+}
 
 export function receive(page: PageState, state: StatePayload): PageState {
   if (state.revision < page.revision) return page;
   const graph = state.graph ?? page.graph;
   const cards = cardsOf(graph);
-  let trail = withoutRepeats(page.trail.filter((id) => cards.has(id)));
-  // The same trail is the same object: nothing to draw again.
-  if (trail.length === page.trail.length) trail = page.trail;
-  let { aim } = page;
-  if (inView(page) !== trail.at(-1)) aim += 1;
+  let next: PageState = { ...page, revision: state.revision, title: state.title ?? page.title, graph, error: state.revision > page.revision ? undefined : page.error };
+  const trail = withoutRepeats(page.trail.filter((id) => cards.has(id)));
+  if (trail.length > 0) next = over(next, trail.length === page.trail.length ? page.trail : trail);
+  else next = { ...next, trail, marked: page.trail.length === 0 && page.marked !== undefined && cards.has(page.marked) ? page.marked : undefined };
   const wanted = state.focus === undefined ? page.wanted : state.focus;
-  let { asked } = page;
-  if (wanted === null) asked = null;
-  else if (wanted !== undefined && wanted !== asked && cards.has(wanted)) {
-    asked = wanted;
-    trail = trail.at(-1) === asked ? trail : [...trail, asked];
-    aim += 1;
-  }
-  return {
-    ...page,
-    revision: state.revision,
-    title: state.title ?? page.title,
-    graph,
-    error: state.revision > page.revision ? undefined : page.error,
-    trail,
-    wanted,
-    asked,
-    aim,
-  };
+  if (wanted === null) return { ...next, wanted, asked: null };
+  if (wanted === undefined || wanted === page.asked || !cards.has(wanted)) return { ...next, wanted };
+  return { ...(next.trail.length > 0 ? go(next, wanted) : mark(next, wanted, false)), wanted, asked: wanted };
 }
 
-/** Goes to a card. From another one than the card in view, that one was walked too. */
-export function go(page: PageState, id: string, from?: string): PageState {
-  const cards = cardsOf(page.graph);
-  if (!cards.has(id)) return page;
-  return { ...page, trail: withoutRepeats([...page.trail, ...(from && cards.has(from) ? [from] : []), id]), aim: page.aim + 1 };
+/** Opens a card over the map: another walk. */
+export function open(page: PageState, id: string): PageState {
+  return cardsOf(page.graph).has(id) ? over(page, [id]) : page;
 }
 
-/** To the card before, or to the whole map from the first one. */
-export function back(page: PageState): PageState {
-  return page.trail.length === 0 ? page : backTo(page, page.trail.length - 2);
+/** To another card, in the overlay. */
+export function go(page: PageState, id: string): PageState {
+  return cardsOf(page.graph).has(id) ? over(page, withoutRepeats([...page.trail, id])) : page;
 }
 
-/** To one of the trail, by its place in it. Before the first one is the whole map. */
-export function backTo(page: PageState, index: number): PageState {
-  return { ...page, trail: page.trail.slice(0, index + 1), aim: page.aim + 1 };
+/** To the map, with the last card marked. */
+export function close(page: PageState): PageState {
+  return page.trail.length === 0 ? page : mark({ ...page, trail: [] }, page.trail.at(-1)!);
 }
 
-/** A step of the user, with the keyboard behind it or not. One that goes nowhere has nothing to follow. */
-export function walk(page: PageState, step: (page: PageState) => PageState, isFollowed: boolean): PageState {
-  const next = step(page);
-  return isFollowed && next !== page ? { ...next, followed: next.aim } : next;
-}
+/** To one of the trail, by its place in it. */
+export const backTo = (page: PageState, index: number): PageState => (index < 0 ? close(page) : over(page, page.trail.slice(0, index + 1)));
 
-export const seeAll = (page: PageState): PageState => backTo(page, -1);
+/** To the card before, or to the map from the first one. */
+export const back = (page: PageState): PageState => backTo(page, page.trail.length - 2);
+
+/** The whole map, with nothing marked. */
+export const seeAll = (page: PageState): PageState => ({ ...page, trail: [], marked: undefined, aim: page.aim + 1 });
 
 /** Cancel of a form: back when the user came from its screen, else to its screen. */
 export function cancel(page: PageState, action: string, screen: string): PageState {
-  return inView(page) === action && page.trail.at(-2) === screen ? back(page) : go(page, screen, action);
+  return page.trail.at(-1) === action && page.trail.at(-2) === screen ? back(page) : go(page, screen);
 }

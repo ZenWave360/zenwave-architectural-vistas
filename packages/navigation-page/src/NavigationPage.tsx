@@ -1,30 +1,28 @@
 import { Component, useCallback, useEffect, useMemo, useReducer, useRef, useState, type Dispatch, type KeyboardEvent, type ReactNode } from 'react';
 import { detectTheme, useKeptFocus, useTheme } from '@zenwave360/vistas-webview-bridge/react';
 import { listenToHost, openSourceMessage, postToHost } from './bootstrap.ts';
-import type { CardActions } from './Cards.tsx';
 import { ArrowTips, MapView } from './Map.tsx';
-import { Panel } from './Panel.tsx';
-import { back, backTo, cancel, go, INITIAL, inView, receive, seeAll, walk, type PageState } from './state.ts';
+import { Overlay } from './Overlay.tsx';
+import { NARROW, Panel } from './Panel.tsx';
+import type { SheetActions } from './Sheet.tsx';
+import { back, backTo, cancel, close, go, INITIAL, mark, open, receive, seeAll, type PageState } from './state.ts';
 import type { Place, StatePayload } from './types.ts';
 
 type Event =
   | { type: 'state'; state: StatePayload }
   | { type: 'error'; message: string }
   | { type: 'dismiss' }
-  | { type: 'walk'; step(page: PageState): PageState; isFollowed: boolean };
+  | { type: 'walk'; step(page: PageState): PageState };
 
 function reduce(page: PageState, event: Event): PageState {
   switch (event.type) {
     case 'state': return receive(page, event.state);
     case 'error': return { ...page, error: event.message };
     case 'dismiss': return { ...page, error: undefined };
-    case 'walk': return walk(page, event.step, event.isFollowed);
+    case 'walk': return event.step(page);
   }
 }
 
-const NARROW = '(max-width: 760px)';
-/** The most of the trail that is written. The rest is behind Back. */
-const CRUMBS = 6;
 
 function useNarrow(): boolean {
   const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches);
@@ -75,40 +73,37 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
   const [asked, setAsked] = useState<{ narrow: boolean; open: boolean }>();
   const isOpen = asked?.narrow === narrow ? asked.open : !narrow;
 
-  const { graph, trail, aim } = page;
-  const current = inView(page);
+  const { graph, trail, marked } = page;
   const whole = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
 
-  const take = useCallback((step: (page: PageState) => PageState, isFollowed = true) => {
+  const take = useCallback((step: (page: PageState) => PageState) => {
     setSaid('');
-    dispatch({ type: 'walk', step, isFollowed });
+    dispatch({ type: 'walk', step });
   }, [dispatch]);
   const openSource = useCallback((place: Place) => postToHost(openSourceMessage(place)), []);
-  const actions = useMemo<CardActions>(() => ({
-    walk: (from, to) => take((now) => go(now, to, from)),
+  const actions = useMemo<SheetActions>(() => ({
+    walk: (to) => take((now) => go(now, to)),
     cancel: (action, screen) => take((now) => cancel(now, action, screen)),
     stay: (result) => setSaid(`${result.title}: the person stays on this form.`),
     openSource,
   }), [take, openSource]);
+  const openCard = useCallback((id: string) => take((now) => open(now, id)), [take]);
   const goTo = useCallback((id: string) => {
     if (narrow) setAsked({ narrow, open: false });
-    take((now) => go(now, id));
+    take((now) => mark(now, id));
   }, [narrow, take]);
-  const goAll = useCallback(() => take(seeAll, false), [take]);
+  const goAll = useCallback(() => take(seeAll), [take]);
 
   const titles = useMemo(() => new Map([...(graph?.screens ?? []), ...(graph?.actions ?? []), ...(graph?.unused ?? []).map(({ id, service }) => ({ id, title: service }))].map((card) => [card.id, card.title])), [graph]);
   useKeptFocus(whole, () => whole.current?.querySelector<HTMLElement>('.nm-card[tabindex="0"]') ?? toggle.current);
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      if (narrow && isOpen) {
-        setAsked({ narrow, open: false });
-        toggle.current?.focus();
-      } else goAll();
-    } else if ((event.key === 'Backspace' && !event.altKey && !event.ctrlKey && !event.metaKey) || (event.key === 'ArrowLeft' && event.altKey)) {
-      take(back, event.target instanceof Element && event.target.closest('.nm-card') !== null);
-    } else return;
+    if (event.key !== 'Escape') return;
+    if (narrow && isOpen) {
+      setAsked({ narrow, open: false });
+      toggle.current?.focus();
+    } else goAll();
     event.preventDefault();
   };
 
@@ -120,7 +115,6 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
   );
   if (!graph) return <div className={`nm-page nm-page--${theme}`}>{error || <p className="nm-loading" role="status">Reading the event models…</p>}</div>;
 
-  const hidden = Math.max(0, trail.length - (narrow ? 2 : CRUMBS));
   const count = graph.findings.length + graph.files.filter((file) => file.state === 'failed').length;
   const isEmpty = graph.screens.length + graph.unused.length === 0;
   return (
@@ -129,29 +123,24 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
       <header className="nm-header">
         <h1>{page.title || 'Navigation map'}</h1>
         <button type="button" className="nm-tool" title="See all (Esc)" onClick={goAll}>See all</button>
-        <button type="button" className="nm-tool" title="Back (Backspace)" aria-disabled={trail.length === 0 || undefined} onClick={() => take(back, false)}>Back</button>
         <label className="nm-check"><input type="checkbox" checked={showErrors} onChange={(event) => setShowErrors(event.target.checked)} /> Errors</label>
-        <nav className="nm-crumbs" aria-label="What was walked">
-          <ol>
-            {hidden > 0 && <li aria-hidden="true">…</li>}
-            {trail.slice(hidden).map((id, index) => {
-              const at = hidden + index;
-              return <li key={`${at} ${id}`}><button type="button" className="nm-link" aria-current={at === trail.length - 1 ? 'step' : undefined} title={titles.get(id)} onClick={() => take((now) => backTo(now, at))}>{titles.get(id)}</button></li>;
-            })}
-          </ol>
-        </nav>
         <button ref={toggle} type="button" className="nm-tool nm-toggle" aria-expanded={isOpen} aria-controls="nm-panel" onClick={() => setAsked({ narrow, open: !isOpen })}>Details{count > 0 && <span className="nm-count" title={`${count} to look at`}>{count}</span>}</button>
       </header>
-      {error}
-      <p className="nm-said" role="status">{said}</p>
+      {trail.length === 0 && error}
       <div className="nm-columns">
         {isEmpty
           ? <p className="nm-loading">There is no screen in these event models.</p>
-          : <MapView graph={graph} current={current} aim={aim} followed={page.followed} showErrors={showErrors} actions={actions} onGo={goTo} onSeeAll={goAll} />}
+          : <MapView graph={graph} marked={marked} aim={page.aim} followed={page.followed} showErrors={showErrors} onOpen={openCard} onSeeAll={goAll} />}
         <aside id="nm-panel" className="nm-panel" aria-label="Details" hidden={!isOpen}>
-          <Panel key={current ?? ''} graph={graph} current={current} onGo={goTo} onOpenSource={openSource} />
+          <Panel key={marked ?? ''} graph={graph} current={marked} onGo={goTo} onOpenSource={openSource} />
         </aside>
       </div>
+      {trail.length > 0 && (
+        <Overlay
+          graph={graph} trail={trail} titles={titles} crumbs={narrow ? 2 : 4} said={said} error={error} actions={actions}
+          onBack={() => take(back)} onBackTo={(index) => take((now) => backTo(now, index))} onClose={() => take(close)}
+        />
+      )}
     </div>
   );
 }

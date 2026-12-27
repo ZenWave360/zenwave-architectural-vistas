@@ -56,48 +56,11 @@ export function cardOf(finding: Finding, graph: Graph): string | undefined {
 /** The pieces of a name that go on the same line: `FacilityCatalogService` goes on below at one of its words. */
 export const piecesOf = (name: string): string[] => name.split(/(?<=[\p{Ll}\d])(?=\p{Lu})|(?<=[._/])/u);
 
-/** About how wide a text is, in the size of its letters. Rather more than less: the font is the one of the host. */
-function widthOf(text: string): number {
-  let width = 0;
-  for (const letter of text) width += /[fijlrt.,:;'|!()I]/.test(letter) ? 0.38 : /[mwMW@]/.test(letter) ? 0.95 : /[\p{Lu}_%&]/u.test(letter) ? 0.72 : 0.61;
-  return width;
-}
+/** One of a kind that the page does not know is neither good nor bad. */
+export const RESULTS: ReadonlyMap<string, { look: string; mark: string }> = new Map([['event', { look: 'success', mark: '✓' }], ['view', { look: 'success', mark: '✓' }], ['error', { look: 'failure', mark: '✕' }]]);
 
-/** The largest letters of a name from afar, and the least that can be read. */
-export const LARGEST = 60;
-const SMALLEST = 16;
-/** Of a line, in the size of its letters. As in `.nm-far` of page.css. */
-const LINE = 1.12;
+/** The ways on from a screen that are no action. */
+export const ONWARDS: ReadonlyMap<string, string> = new Map([['open', 'Open one'], ['next', 'Go on']]);
 
-/** The lines of a name in a room as wide as so many letters. */
-function linesOf(name: string, room: number): number {
-  let lines = 1;
-  let used = 0;
-  for (const word of name.trim().split(/\s+/)) {
-    piecesOf(word).forEach((piece, index) => {
-      const width = widthOf(piece);
-      const gap = index === 0 && used > 0 ? 0.3 : 0;
-      if (used > 0 && used + gap + width > room) {
-        lines += 1;
-        used = 0;
-      }
-      // One wider than the room goes on below, wherever it is.
-      const own = Math.ceil(width / room - 0.001);
-      lines += Math.max(0, own - 1);
-      used = own > 1 ? room : used + (used > 0 ? gap : 0) + width;
-    });
-  }
-  return lines;
-}
-
-/**
- * How a name is whole from afar: the largest letters with which its longest word is in one line of `room`, and its lines in `most`, and how
- * high they are then. Only a name for which nothing can be read that way is higher, or has a word in two lines.
- */
-export function fittingName(name: string, room: number, most: number): { size: number; height: number } {
-  const longest = Math.max(1, ...name.split(/\s+/).flatMap(piecesOf).map(widthOf));
-  let size = Math.max(SMALLEST, Math.min(LARGEST, Math.floor(room / longest)));
-  const height = () => Math.ceil(linesOf(name, room / size) * size * LINE);
-  while (size > SMALLEST && height() > most) size -= 1;
-  return { size, height: height() };
-}
+/** What is said of an origin. A newer one is a screen like another: the page says nothing of it that it does not know. */
+export const ORIGIN_NOTES: ReadonlyMap<string, string> = new Map([['unnamed', 'without a name'], ['zdl', 'only in the ZDL']]);

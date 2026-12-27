@@ -1,25 +1,32 @@
 /*
- * Where each card goes and by where each arrow runs. Pure, and from the graph and the heights only: the same map is always drawn the same,
- * in any window (spec:flows/navigation-map#nav-r10).
+ * Where each card goes and by where each arrow runs. Pure, and from the graph and the shape of the window only: the same map is always drawn
+ * the same (spec:flows/navigation-map#nav-r10).
  *
- * All the cards are as wide and are in the columns of one grid, so the gaps between columns run free from top to bottom, and the one above
+ * All the cards have one size and are in the columns of one grid, so the gaps between columns run free from top to bottom, and the one above
  * each row from side to side. The arrows go by those gaps and never behind a card.
  */
 import type { Edge, Graph } from './types.ts';
 
-export const CARD = 320;
-const GAP = 110;
-const PITCH = CARD + GAP;
+/** The size of every card, whatever is in it. */
+export const CARD = { w: 360, h: 392 };
+const GAP = 100;
+const PITCH = CARD.w + GAP;
 /** Room at the left for the arrows that come from another row. */
 const PAD = 80;
-const BAND_TITLE = 58;
+const BAND_TITLE = 62;
 /** The gap above each row, for the arrows. */
 const CHANNEL = 64;
 const BAND_GAP = 56;
 const FORM_GAP = 30;
 const BAND_END = 34;
-/** Wide enough for a panel beside: the shape the whole map tries to have. */
-const SHAPE = 1.6;
+
+/** The shapes that the whole map tries to have. A few, so that the cards do not move with each pixel of a window that changes its size. */
+const SHAPES = [0.6, 0.9, 1.25, 1.6];
+
+export const shapeFor = ({ w, h }: Size): number => {
+  const shape = h > 0 ? w / h : SHAPES.at(-1)!;
+  return SHAPES.reduce((best, one) => (Math.abs(one - shape) < Math.abs(best - shape) ? one : best));
+};
 
 export interface Box {
   x: number;
@@ -100,7 +107,7 @@ function rowsOf(blocks: Block[], columns: number): Block[][] {
   return rows;
 }
 
-function arrange(sections: Section[], columns: number, heightOf: (id: string) => number): MapLayout {
+function arrange(sections: Section[], columns: number): MapLayout {
   const layout: MapLayout = { bands: [], boxes: new Map(), channels: [], width: 0, height: 0 };
   let y = 0;
   for (const section of sections) {
@@ -112,24 +119,16 @@ function arrange(sections: Section[], columns: number, heightOf: (id: string) =>
       layout.channels.push(y + CHANNEL / 2 - 6);
       y += CHANNEL;
       let column = 0;
-      let bottom = y;
-      const place = (id: string, at: number) => {
-        const h = heightOf(id);
-        layout.boxes.set(id, { x: PAD + column * PITCH, y: at, w: CARD, h, column, row });
-        bottom = Math.max(bottom, at + h);
-        return at + h + FORM_GAP;
-      };
+      const place = (id: string, below: number) => layout.boxes.set(id, { x: PAD + column * PITCH, y: y + below * (CARD.h + FORM_GAP), ...CARD, column, row });
       for (const block of blocks) {
-        place(block.card, y);
+        place(block.card, 0);
         column += 1;
-        if (block.forms.length > 0) {
-          let at = y;
-          for (const form of block.forms) at = place(form, at);
-          column += 1;
-        }
+        block.forms.forEach(place);
+        if (block.forms.length > 0) column += 1;
       }
       right = Math.max(right, PAD + column * PITCH);
-      y = bottom;
+      const most = Math.max(1, ...blocks.map(({ forms }) => forms.length));
+      y += most * (CARD.h + FORM_GAP) - FORM_GAP;
     }
     y += BAND_END;
     layout.bands.push({ key: section.key, kind: section.kind, title: section.title, x: 0, y: top, w: right, h: y - top });
@@ -143,17 +142,17 @@ function arrange(sections: Section[], columns: number, heightOf: (id: string) =>
 }
 
 /** A row goes on below when that makes the whole map easier to see: one actor with a hundred screens would be a line. */
-export function layoutOf(graph: Graph, heightOf: (id: string) => number): MapLayout {
+export function layoutOf(graph: Graph, shape: number): MapLayout {
   const sections = sectionsOf(graph);
   const longest = Math.max(1, ...sections.map((section) => section.blocks.reduce((sum, block) => sum + columnsOf(block), 0)));
   let best: MapLayout | undefined;
   let size = Infinity;
-  for (let columns = Math.min(4, longest); columns <= longest; columns += 1) {
-    const layout = arrange(sections, columns, heightOf);
-    const now = Math.max(layout.width / SHAPE, layout.height);
+  for (let columns = Math.min(2, longest); columns <= longest; columns += 1) {
+    const layout = arrange(sections, columns);
+    const now = Math.max(layout.width / shape, layout.height);
     if (now < size) [best, size] = [layout, now];
     // From here on it only gets wider.
-    if (layout.width / SHAPE > layout.height) break;
+    if (layout.width / shape > layout.height) break;
   }
   return best!;
 }
@@ -196,7 +195,7 @@ const ARRIVES = { action: 20, success: 20, failure: 36, open: 52, next: 68 } as 
 const LEAVES = { success: 32, failure: 16 } as const;
 
 /** The gap at the right of a column. The one at its left is that of the column before; before the first there is -1. */
-const gutter = (column: number) => PAD + column * PITCH + CARD + GAP / 2;
+const gutter = (column: number) => PAD + column * PITCH + CARD.w + GAP / 2;
 const FIRST_GUTTER = PAD / 2;
 const gutterX = (column: number) => (column < 0 ? FIRST_GUTTER : gutter(column));
 
@@ -285,24 +284,22 @@ export interface Size { w: number; h: number }
 export const CLOSEST = 3;
 export const FARTHEST = 0.03;
 
-/** The whole of something in the window, in the middle. */
-export function fit(box: { x: number; y: number; w: number; h: number }, view: Size, { closest = 1, margin = 24 } = {}): Camera {
-  const k = Math.max(FARTHEST, Math.min(closest, (view.w - 2 * margin) / box.w, (view.h - 2 * margin) / box.h));
-  return { k, x: (view.w - box.w * k) / 2 - box.x * k, y: (view.h - box.h * k) / 2 - box.y * k };
-}
-
-/** A card: whole when it can still be read, and else its top. */
-export function fitCard(box: { x: number; y: number; w: number; h: number }, view: Size): Camera {
-  const camera = fit(box, view, { closest: 1.25, margin: Math.min(48, view.w / 20) });
-  const readable = Math.min(0.85, (view.w - 24) / box.w);
-  if (camera.k >= readable) return camera;
-  return { k: readable, x: (view.w - box.w * readable) / 2 - box.x * readable, y: 20 - box.y * readable };
+/** The whole map in the window, in the middle. */
+export function fit(map: { width: number; height: number }, view: Size, margin = 16): Camera {
+  const k = Math.max(FARTHEST, Math.min(1, (view.w - 2 * margin) / map.width, (view.h - 2 * margin) / map.height));
+  return { k, x: (view.w - map.width * k) / 2, y: (view.h - map.height * k) / 2 };
 }
 
 /** Another zoom, with the same point of the map under `at`. */
 export function zoomAt(camera: Camera, at: { x: number; y: number }, by: number): Camera {
   const k = Math.min(CLOSEST, Math.max(FARTHEST, camera.k * by));
   return { k, x: at.x - ((at.x - camera.x) * k) / camera.k, y: at.y - ((at.y - camera.y) * k) / camera.k };
+}
+
+/** Whether a box is seen: half of it, or it fills half of the window. */
+export function isInSight(camera: Camera, box: { x: number; y: number; w: number; h: number }, view: Size): boolean {
+  const seen = (start: number, size: number, room: number) => Math.min(start + size, room) - Math.max(start, 0) >= Math.min(size, room) / 2;
+  return seen(box.x * camera.k + camera.x, box.w * camera.k, view.w) && seen(box.y * camera.k + camera.y, box.h * camera.k, view.h);
 }
 
 /** The camera moved the least, so that a box is in the window. */

@@ -15,7 +15,7 @@ For the standalone visual ZFL editor harness, see [docs/dev-editor.md](./docs/de
 - `packages/eventflow-webview` — `@zenwave360/vistas-eventflow-webview`, the built EventFlow webview page as a package, for IDE hosts such as VS Code.
 - `packages/stategraph-webview` — `@zenwave360/vistas-stategraph-webview`, the state graph panel of the flow explorer (graph by member tuple, timeline, simulation, findings and the EventFlow diagram in one page) as a package for IDE hosts. See its README for the messages.
 - `packages/dossier-webview` — `@zenwave360/vistas-dossier-webview`, the page of a dossier (its outline with checks beside the preview of the document, and the HTML export) as a package for IDE hosts. See its README for the messages. `pnpm demo:dossier` makes a demo that opens without a server.
-- `packages/navigation-webview` — `@zenwave360/vistas-navigation-webview`, the navigation map of a system (its screens as wireframes, what a person can do on each one and where each result leads) as a package for IDE hosts. See its README for the messages.
+- `packages/navigation-webview` — `@zenwave360/vistas-navigation-webview`, the navigation map of a system (its screens and their wireframes, what a person can do on each one and where each result leads) as a package for IDE hosts. See its README for the messages.
 - `apps/eventflow-webview` — the standalone Vite/JCEF host for the EventFlow package. It builds the webview page.
 
 Packages are organized by visualization capability rather than by UI framework. A capability may expose framework-independent model, layout, SVG, React, or Astro entry points without forcing unrelated visualizations into the same runtime bundle.

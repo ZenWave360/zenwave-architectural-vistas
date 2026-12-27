@@ -32,7 +32,7 @@ pnpm install
 | `packages/dossier-page` | `@zenwave360/vistas-dossier-page` | No. Source-only: the outline, the preview, the HTML export and the host bridge. |
 | `packages/navigation-webview` | `@zenwave360/vistas-navigation-webview` | Yes. The navigation map (NAV-R10) built by `apps/navigation-webview`, packaged for IDE hosts. Its tests are the browser tests of the page. |
 | `apps/navigation-webview` | `@zenwave360/vistas-navigation-webview-app` | No. Private host that builds the navigation map. |
-| `packages/navigation-page` | `@zenwave360/vistas-navigation-page` | No. Source-only: the layout, the wireframes, the walk and the host bridge. |
+| `packages/navigation-page` | `@zenwave360/vistas-navigation-page` | No. Source-only: the layout, the cards, the wireframes, the walk and the host bridge. |
 | `packages/webview-bridge` | `@zenwave360/vistas-webview-bridge` | No. Source-only: what the dossier and the navigation map share, such as the channel to the host. |
 
 See [REPOSITORY_SCOPE.md](https://github.com/ZenWave360/zenwave-specs/blob/main/zenwave-architectural-vistas/REPOSITORY_SCOPE.md) for what belongs in this repository.

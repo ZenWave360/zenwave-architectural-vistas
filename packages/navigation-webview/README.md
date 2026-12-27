@@ -3,29 +3,33 @@
 The navigation map of a system (spec:flows/navigation-map#nav-r10) as a static web page, for IDE hosts: VS Code webviews, or any page that embeds it in an iframe. The
 page has no runtime dependencies. It is built from `packages/navigation-page` (the page) and `apps/navigation-webview` (the entry).
 
-- **The map**: one band for each actor. A screen is a card with its views, and beside it there is one card with the form of each action. What no journey uses is at the end.
-  From afar the cards show their names. Nothing is decided here: the screens, where each result leads and the findings are those of the graph.
-- **Walking through**: a click on a card goes to it, and its buttons go on: an action to its form, a result to its screen, *Cancel* back. *Back* and the breadcrumbs go over
-  what was walked. A result that leads nowhere is disabled, and says so.
+- **The map**: one band for each actor. A screen is a card, and beside it there is one card for the form of each action. What no journey uses is at the end. All the cards have
+  one size: a large title, the drawing and the word of what kind of screen it is (list, detail, several views, form, confirmation, service, or not known), and small buttons
+  to where it leads. From afar there are no buttons, which could not be read. Nothing is decided here but the drawing: the screens, where each result leads and the findings
+  are those of the graph.
+- **A screen opens over the map** (spec:flows/navigation-map#nav-r19): a click on a card opens its wireframe, and a button of a card the one it leads to. The buttons of a wireframe
+  walk there: an action to its form, a result to its screen, *Cancel* back. *Back* and the breadcrumbs go over what was walked. A result that leads nowhere is disabled, and
+  says so. It closes with its X, Escape or a click outside, and the map is as it was with the last card marked. The map moves only when that card is out of sight.
 - **What comes back**: a result says whether its screen shows the answer of the command or loads its data, and a form says the aggregate that it changes
   (spec:flows/navigation-map#nav-r18). A server that does not say it is not a problem.
-- **Where it comes from**: the card in view has small buttons to the event model and to the ZDL, on its heading, on each view and on a form. With several places they offer
+- **Where it comes from**: the wireframe has small buttons to the event model and to the ZDL, on its heading, on each view and on a form. With several places they offer
   them in a menu. Without a place there is no button.
-- **Data**: a list is a table, and so is a field that is a list, with the fields of its type. The card says when its data are only in the event model, and when nobody writes
+- **Data**: a list is a table, and so is a field that is a list, with the fields of its type. The wireframe says when its data are only in the event model, and when nobody writes
   them (spec:flows/navigation-map#nav-r15). A server that does not say it is not a problem.
-- **Arrows**: each kind has its dashes and its tip, besides its colour. The ones of errors are drawn on request, and always for the card in view. No arrow goes behind a card.
-- **Details**, at the right: what there is to look at, by severity. A finding goes to its card, and its file is another button. One between the event model and
-  the ZDL has both places. The text that would correct it is only shown: applying it is the work of the editor. With a card in view, what it is, where it
+- **Arrows**: each kind has its dashes and its tip, besides its colour. The ones of errors are drawn on request, and always for the card that is marked. No arrow goes behind a card.
+- **Details**, at the right: what there is to look at, by severity. A finding marks its card, and its file is another button. One between the event model and
+  the ZDL has both places. The text that would correct it is only shown: applying it is the work of the editor. With a card marked, what it is, where it
   comes from, where it leads and its sources. Under 760 px wide it is over the map, and only when it is asked for.
 
 | Key | Does |
 | --- | --- |
 | Arrows, Home, End | From one card to another |
-| Enter | Goes to the card |
-| Tab | The buttons of the card in view |
+| Enter | Opens the card |
+| Tab | The buttons of the card |
 | `+`, `-`, Shift and the arrows | Zoom, move |
-| Backspace, Alt+Left | Back |
-| Esc, `0` | See all. Esc closes the details first, when they are over the map |
+| Backspace, Alt+Left | Back, in the wireframe. From the first one, to the map |
+| Esc | Closes the wireframe, or the details when they are over the map. On the map, see all |
+| `0` | See all |
 
 ## Contents
 
@@ -53,7 +57,7 @@ default-src 'none'; script-src ${cspSource}; style-src ${cspSource}
 VS Code puts a `<style>` of its own in a webview, which needs `'unsafe-inline'` in `style-src`. The page does not.
 
 The page follows the theme of the host: VS Code's `--vscode-*` variables, and the classes `vscode-dark`, `vscode-light`, `vscode-high-contrast` and
-`vscode-high-contrast-light` of `body`, or the system preference without them. It fills the webview. With `prefers-reduced-motion` the camera does not fly,
+`vscode-high-contrast-light` of `body`, or the system preference without them. It fills the webview. With `prefers-reduced-motion` the map does not fly,
 nor on a map of more than 120 cards.
 
 ## Messages
@@ -72,11 +76,11 @@ The page sends on the first channel that exists: `window.__zenwaveHost.postMessa
 
 - `graph` is the one of `zenwave/navigationMap` (spec:flows/navigation-map#nav-r13), passed through unchanged. A field that is left out keeps what the page has.
 - `revision` grows with every new state. The page drops a state with a smaller one than it has.
-- A new state keeps the zoom, the card in view and what was walked. A card that is not in the graph any more drops out of the trail, and if it was the one in view the page
-  goes to the one before.
-- `focus` is the id of a screen, an action or an unused service. The page goes to its card the first time, and then only when it is another one, so a host can put it in every state. To go
-  again to the same one, send `focus: null` before. An id that is not in the graph
-  yet does nothing until a state has it, and then the page goes, unless there is another `focus` by then.
+- A new state keeps the place and the zoom, the card that is marked, and the wireframe that is open with what was walked. A card that is not in the graph any more drops out of
+  what was walked. If it was the one that is open, the page goes to the one before, and closes when none is left.
+- `focus` is the id of a screen, an action or an unused service. The page marks its card and brings it into sight, without opening it. With a wireframe open,
+  it shows that card there. It acts the first time, and then only when it is another one, so a host can put it in every state. To ask again for the same one, send `focus: null` before. An id that is not in the graph
+  yet does nothing until a state has it, and then it acts, unless there is another `focus` by then.
 - `error` shows the message over the map, which stays. A state with a greater `revision`, or the user, takes it away. Without a graph yet, it is all there is.
 - A graph that the page fails to draw leaves a message, and the next graph is drawn.
 - Until a state has a `graph` the page says that it is reading the event models.
@@ -92,4 +96,4 @@ The page sends on the first channel that exists: `window.__zenwaveHost.postMessa
 
 `pnpm test` runs the static checks of the package (`test/package.test.mjs`) and the browser tests (`test/browser.test.mjs`), which load the page under the policy above with
 the graphs of `test/fixtures`. They need a Chromium-based browser: set `ZENWAVE_TEST_BROWSER` (CI requires one). Set `ZENWAVE_SCREENSHOT_DIR` to also save screenshots.
-Reading the graph, the trail, the layout and the arrows have unit tests in `packages/navigation-page/test`.
+Reading the graph, the kinds of screen, what was walked, the layout and the arrows have unit tests in `packages/navigation-page/test`.

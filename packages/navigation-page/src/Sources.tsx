@@ -1,4 +1,4 @@
-/* Where does this come from? (spec:flows/navigation-map#nav-r10) The small buttons to the ZDL and to the event models. */
+/* Where does this come from? (spec:flows/navigation-map#nav-r19) The small buttons to the ZDL and to the event models. */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { Place } from './types.ts';
@@ -67,7 +67,7 @@ function SourceButton({ origin, title, sources, onOpen }: { origin: Origin; titl
 
 const stop = (event: SyntheticEvent) => event.stopPropagation();
 
-/** The places to choose from. It is out of the map, which would make it larger and smaller and cut it. */
+/** The places to choose from. It is out of what scrolls, which would cut it. */
 function SourceMenu({ button, label, sources, onOpen, onClose }: { button: HTMLElement; label: string; sources: Source[]; onOpen(place: Place): void; onClose(returnsFocus: boolean): void }) {
   const menu = useRef<HTMLDivElement>(null);
   const latest = useRef(onClose);
@@ -81,7 +81,6 @@ function SourceMenu({ button, label, sources, onOpen, onClose }: { button: HTMLE
     menu.current!.querySelector('button')?.focus({ preventScroll: true });
   }, [button]);
   useEffect(() => {
-    // What the map does with the pointer goes on: a click out of the menu only closes it on its way.
     const onOutside = (event: Event) => {
       if (event.target instanceof Node && (menu.current?.contains(event.target) || button.contains(event.target))) return;
       latest.current(false);
@@ -99,7 +98,7 @@ function SourceMenu({ button, label, sources, onOpen, onClose }: { button: HTMLE
     };
   }, [button]);
   const onKeyDown = (event: KeyboardEvent) => {
-    // Its keys are not those of the map: Escape here does not go to the whole of it.
+    // Its keys are not those of the overlay: Escape here does not close it.
     event.stopPropagation();
     const items = [...menu.current!.querySelectorAll('button')];
     const now = items.indexOf(document.activeElement as HTMLButtonElement);
@@ -120,6 +119,7 @@ function SourceMenu({ button, label, sources, onOpen, onClose }: { button: HTMLE
         </button>
       ))}
     </div>,
-    button.closest('.nm-page')!,
+    // Out of a modal dialog it could not be pressed.
+    button.closest('dialog, .nm-page')!,
   );
 }

@@ -2,6 +2,9 @@ import type { Edge, EdgeKind, Finding, Graph, Place } from './types.ts';
 import { ORIGIN_NAMES, OriginIcon, type Origin } from './Sources.tsx';
 import { cardOf, placeName, SEVERITIES } from './words.ts';
 
+/** No room for the panel beside the map. As in page.css. */
+export const NARROW = '(max-width: 760px)';
+
 export interface PanelProps {
   graph: Graph;
   current: string | undefined;
@@ -100,13 +103,13 @@ function Overview({ graph, onGo, onOpenSource }: PanelProps) {
         </ul>
         <p>A dashed card is not named in the event models.</p>
         <dl>
-          <div><dt>Click, <kbd>Enter</kbd></dt><dd>go to a card</dd></div>
+          <div><dt>Click, <kbd>Enter</kbd></dt><dd>open a card</dd></div>
           <div><dt><kbd>Tab</kbd></dt><dd>its buttons</dd></div>
           <div><dt>Arrows</dt><dd>the card beside</dd></div>
           <div><dt>Wheel, <kbd>+</kbd> <kbd>−</kbd></dt><dd>zoom</dd></div>
           <div><dt>Drag, <kbd>Shift</kbd> arrows</dt><dd>move</dd></div>
-          <div><dt><kbd>Backspace</kbd></dt><dd>back</dd></div>
-          <div><dt><kbd>Esc</kbd>, <kbd>0</kbd></dt><dd>see all</dd></div>
+          <div><dt><kbd>Backspace</kbd></dt><dd>back, in a card</dd></div>
+          <div><dt><kbd>Esc</kbd></dt><dd>close a card, see all</dd></div>
         </dl>
       </details>
     </>

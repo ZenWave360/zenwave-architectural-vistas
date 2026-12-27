@@ -38,8 +38,9 @@ export interface StateMessage {
     title?: string;
     graph?: NavigationGraph;
     /**
-     * The id of a screen, an action or an unused service, to go to its card. The page goes only when it is not the `focus` it had, so it
-     * can be in every state. One that is not in the graph yet waits for it. To go again to the same one, send `null` before.
+     * The id of a screen, an action or an unused service. The page marks its card and brings it into sight, without opening it. With a
+     * screen open over the map, it shows that card there. It acts only when it is not the `focus` it had, so it can be in every state.
+     * One that is not in the graph yet waits for it. To ask again for the same one, send `null` before.
      */
     focus?: string | null;
   };
@@ -59,7 +60,7 @@ export interface ReadyMessage {
   payload: { protocol: typeof NAVIGATION_WEBVIEW_PROTOCOL; protocolVersion: number };
 }
 
-/** The user wants to see where a card or a finding comes from. */
+/** The user wants to see where what a screen has, or a finding, comes from. */
 export interface OpenSourceMessage { type: 'openSource'; payload: NavigationPlace }
 
 export type NavigationWebviewOutboundMessage = ReadyMessage | OpenSourceMessage;
