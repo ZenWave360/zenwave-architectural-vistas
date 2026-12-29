@@ -1,3 +1,5 @@
+import { cardAbove, hasBehind, noteOf } from './behind.ts';
+import type { Arrow } from './layout.ts';
 import type { Edge, EdgeKind, Finding, Graph, Place } from './types.ts';
 import { ORIGIN_NAMES, OriginIcon, type Origin } from './Sources.tsx';
 import { cardOf, placeName, SEVERITIES } from './words.ts';
@@ -17,7 +19,7 @@ const ORIGIN_TEXTS: ReadonlyMap<string, string> = new Map([
   ['zdl', 'The detail of a list. It is in the ZDL and on no screen of the event models.'],
 ]);
 
-const LEGEND: { kind: EdgeKind; text: string }[] = [
+const LEGEND: { kind: Arrow['kind']; text: string }[] = [
   { kind: 'action', text: 'opens a form' },
   { kind: 'success', text: 'a result leads to a screen' },
   { kind: 'failure', text: 'an error leads to a screen' },
@@ -25,7 +27,12 @@ const LEGEND: { kind: EdgeKind; text: string }[] = [
   { kind: 'next', text: 'the journey goes on' },
 ];
 
-export const DASHES: Record<EdgeKind, string | undefined> = { action: undefined, success: undefined, failure: '9 6', open: '1 7', next: '16 6 2 6' };
+const LEGEND_BEHIND: typeof LEGEND = [
+  { kind: 'shows', text: 'a command to a read model' },
+  { kind: 'updates', text: 'an event to a read model' },
+];
+
+export const DASHES: Record<Arrow['kind'], string | undefined> = { shows: undefined, updates: undefined, action: undefined, success: undefined, failure: '9 6', open: '1 7', next: '16 6 2 6' };
 
 function Findings({ findings, graph, onGo, onOpenSource }: { findings: Finding[]; graph: Graph } & Pick<PanelProps, 'onGo' | 'onOpenSource'>) {
   // One the page does not know is information.
@@ -94,7 +101,7 @@ function Overview({ graph, onGo, onOpenSource }: PanelProps) {
       <details className="nm-help" open>
         <summary>How to read it</summary>
         <ul className="nm-legend">
-          {LEGEND.map(({ kind, text }) => (
+          {[...LEGEND, ...(hasBehind(graph) ? LEGEND_BEHIND : [])].map(({ kind, text }) => (
             <li key={kind}>
               <svg width="54" height="14" aria-hidden="true" data-kind={kind}><path d="M2 7H42" strokeDasharray={DASHES[kind]} strokeWidth="2.5" markerEnd={`url(#nm-${kind})`} /></svg>
               {text}
@@ -102,6 +109,7 @@ function Overview({ graph, onGo, onOpenSource }: PanelProps) {
           ))}
         </ul>
         <p>A dashed card is not named in the event models.</p>
+        {hasBehind(graph) && <p>The button beside the title of a lane opens what is behind its screens.</p>}
         <dl>
           <div><dt>Click, <kbd>Enter</kbd></dt><dd>open a card</dd></div>
           <div><dt><kbd>Tab</kbd></dt><dd>its buttons</dd></div>
@@ -119,7 +127,9 @@ function Overview({ graph, onGo, onOpenSource }: PanelProps) {
 const TO: Record<EdgeKind, string> = { action: 'form', success: 'after', failure: 'after the error', open: 'opens one', next: 'goes on' };
 
 export function Panel(props: PanelProps) {
-  const { graph, current, onGo, onOpenSource } = props;
+  const { graph, onGo, onOpenSource } = props;
+  // Of what is behind a card, the panel says what it says of the card.
+  const current = props.current !== undefined && noteOf(props.current) ? cardAbove(graph, props.current) : props.current;
   const screen = graph.screens.find((one) => one.id === current);
   const action = graph.actions.find((one) => one.id === current);
   const unused = graph.unused.find((one) => one.id === current);

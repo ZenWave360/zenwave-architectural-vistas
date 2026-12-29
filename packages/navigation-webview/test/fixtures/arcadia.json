@@ -169,12 +169,15 @@
         {
             "id": "Customer.Checkout/OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
             "screen": "Customer.Checkout",
+            "command": "OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
             "module": "OrdersCheckout",
             "service": "OrdersCheckoutService",
+            "aggregate": "Order",
             "name": "startOrderCheckout",
             "title": "Start order checkout",
             "description": "Persists the Order only on OrderCreated; StockUnavailable answers 409 and persists nothing (P-03 A).",
             "isInZdl": true,
+            "fieldsFrom": "zdl",
             "states": [],
             "input": [
                 {
@@ -185,6 +188,7 @@
                     "required": true,
                     "values": [],
                     "description": null,
+                    "fields": [],
                     "origin": "missing"
                 },
                 {
@@ -195,6 +199,7 @@
                     "required": true,
                     "values": [],
                     "description": null,
+                    "fields": [],
                     "origin": "typed"
                 },
                 {
@@ -205,6 +210,7 @@
                     "required": true,
                     "values": [],
                     "description": null,
+                    "fields": [],
                     "origin": "missing"
                 },
                 {
@@ -215,6 +221,7 @@
                     "required": true,
                     "values": [],
                     "description": null,
+                    "fields": [],
                     "origin": "shown"
                 },
                 {
@@ -225,6 +232,38 @@
                     "required": true,
                     "values": [],
                     "description": null,
+                    "fields": [
+                        {
+                            "name": "sku",
+                            "title": "Sku",
+                            "type": "String",
+                            "isList": false,
+                            "required": true,
+                            "values": [],
+                            "description": null,
+                            "fields": []
+                        },
+                        {
+                            "name": "quantity",
+                            "title": "Quantity",
+                            "type": "Integer",
+                            "isList": false,
+                            "required": true,
+                            "values": [],
+                            "description": null,
+                            "fields": []
+                        },
+                        {
+                            "name": "unitPrice",
+                            "title": "Unit price",
+                            "type": "BigDecimal",
+                            "isList": false,
+                            "required": true,
+                            "values": [],
+                            "description": null,
+                            "fields": []
+                        }
+                    ],
                     "origin": "typed"
                 },
                 {
@@ -235,6 +274,7 @@
                     "required": true,
                     "values": [],
                     "description": null,
+                    "fields": [],
                     "origin": "typed"
                 }
             ],
@@ -246,7 +286,8 @@
                     "description": null,
                     "to": "Customer.?OrdersCheckout.OrdersCheckoutService.getOrder",
                     "staysOnForm": false,
-                    "page": null
+                    "page": null,
+                    "arrival": "redirect"
                 },
                 {
                     "kind": "event",
@@ -255,7 +296,8 @@
                     "description": null,
                     "to": "Customer.Checkout",
                     "staysOnForm": false,
-                    "page": null
+                    "page": null,
+                    "arrival": "redirect"
                 },
                 {
                     "kind": "event",
@@ -264,7 +306,8 @@
                     "description": null,
                     "to": "Customer.?OrdersCheckout.OrdersCheckoutService.getOrder",
                     "staysOnForm": false,
-                    "page": null
+                    "page": null,
+                    "arrival": "redirect"
                 }
             ],
             "journeys": [
@@ -309,12 +352,15 @@
         {
             "id": "WarehouseOperator.OrdersToPrepare/FulfillmentShipping.WarehouseService.createPickingWave",
             "screen": "WarehouseOperator.OrdersToPrepare",
+            "command": "FulfillmentShipping.WarehouseService.createPickingWave",
             "module": "FulfillmentShipping",
             "service": "WarehouseService",
+            "aggregate": "PickingWave",
             "name": "createPickingWave",
             "title": "Create picking wave",
             "description": null,
             "isInZdl": true,
+            "fieldsFrom": "zdl",
             "states": [],
             "input": [
                 {
@@ -325,6 +371,7 @@
                     "required": true,
                     "values": [],
                     "description": null,
+                    "fields": [],
                     "origin": "shown"
                 }
             ],
@@ -336,7 +383,8 @@
                     "description": null,
                     "to": "WarehouseOperator.PickingList",
                     "staysOnForm": false,
-                    "page": null
+                    "page": null,
+                    "arrival": "redirect"
                 }
             ],
             "journeys": [
@@ -360,12 +408,15 @@
         {
             "id": "WarehouseOperator.PickingList/FulfillmentShipping.WarehouseService.completePickingWave",
             "screen": "WarehouseOperator.PickingList",
+            "command": "FulfillmentShipping.WarehouseService.completePickingWave",
             "module": "FulfillmentShipping",
             "service": "WarehouseService",
+            "aggregate": "PickingWave",
             "name": "completePickingWave",
             "title": "Complete picking wave",
             "description": "Everything on the list is in the packing area.",
             "isInZdl": true,
+            "fieldsFrom": "zdl",
             "states": [
                 "OPEN"
             ],
@@ -378,6 +429,7 @@
                     "required": true,
                     "values": [],
                     "description": null,
+                    "fields": [],
                     "origin": "shown"
                 }
             ],
@@ -389,7 +441,8 @@
                     "description": null,
                     "to": "WarehouseOperator.PackingTable",
                     "staysOnForm": false,
-                    "page": null
+                    "page": null,
+                    "arrival": "redirect"
                 }
             ],
             "journeys": [
@@ -413,12 +466,15 @@
         {
             "id": "WarehouseOperator.PackingTable/FulfillmentShipping.WarehouseService.markReadyToShip",
             "screen": "WarehouseOperator.PackingTable",
+            "command": "FulfillmentShipping.WarehouseService.markReadyToShip",
             "module": "FulfillmentShipping",
             "service": "WarehouseService",
+            "aggregate": "Fulfillment",
             "name": "markReadyToShip",
             "title": "Mark ready to ship",
             "description": "The parcel is closed and labelled.",
             "isInZdl": true,
+            "fieldsFrom": "zdl",
             "states": [
                 "RELEASED"
             ],
@@ -431,6 +487,7 @@
                     "required": true,
                     "values": [],
                     "description": null,
+                    "fields": [],
                     "origin": "shown"
                 },
                 {
@@ -441,6 +498,7 @@
                     "required": true,
                     "values": [],
                     "description": null,
+                    "fields": [],
                     "origin": "shown"
                 },
                 {
@@ -451,6 +509,7 @@
                     "required": true,
                     "values": [],
                     "description": null,
+                    "fields": [],
                     "origin": "shown"
                 }
             ],
@@ -462,7 +521,8 @@
                     "description": null,
                     "to": "WarehouseOperator.PackingTable",
                     "staysOnForm": false,
-                    "page": null
+                    "page": null,
+                    "arrival": "redirect"
                 }
             ],
             "journeys": [
@@ -493,6 +553,7 @@
             "title": "Products on sale",
             "description": "PUBLISHED products whose launchAt has passed.",
             "kind": "list",
+            "fieldsFrom": "zdl",
             "type": "ProductOnSale",
             "input": [],
             "output": [
@@ -503,7 +564,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "sku",
@@ -512,7 +574,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "name",
@@ -521,7 +584,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "description",
@@ -530,7 +594,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "price",
@@ -539,7 +604,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "currency",
@@ -548,7 +614,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "editionSize",
@@ -557,7 +624,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "launchAt",
@@ -566,7 +634,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 }
             ],
             "sources": [
@@ -612,7 +681,8 @@
                 "line": 94,
                 "column": 5,
                 "endColumn": 23
-            }
+            },
+            "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class service[\"ProductCatalogService\"]\n    class service {\n        <<service>>\n        @get#40;\"/on-sale\"#41;\n        listProductsOnSale() ProductOnSale#91;#93;\n    }\n    class output[\"ProductOnSale\"]\n    class output {\n        <<output>>\n        productId String\n        sku String\n        name String\n        description String\n        price BigDecimal\n        currency String\n        editionSize Integer\n        launchAt Instant\n    }\n    service --> output : returns\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n"
         },
         {
             "id": "OrdersCheckout.OrdersCheckoutService.getOrder",
@@ -622,6 +692,7 @@
             "title": "Order",
             "description": "The customer follows the order here: CREATED, CONFIRMED, or CANCELLED with its reason.",
             "kind": "detail",
+            "fieldsFrom": "zdl",
             "type": "Order",
             "input": [
                 {
@@ -631,7 +702,8 @@
                     "isList": false,
                     "required": true,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 }
             ],
             "output": [
@@ -642,7 +714,8 @@
                     "isList": false,
                     "required": true,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "status",
@@ -655,7 +728,8 @@
                         "CONFIRMED",
                         "CANCELLED"
                     ],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "customerId",
@@ -664,7 +738,8 @@
                     "isList": false,
                     "required": true,
                     "values": [],
-                    "description": "Customer snapshot taken at checkout (there is no customers bounded context yet)."
+                    "description": "Customer snapshot taken at checkout (there is no customers bounded context yet).",
+                    "fields": []
                 },
                 {
                     "name": "customerEmail",
@@ -673,7 +748,8 @@
                     "isList": false,
                     "required": true,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "paymentMethodId",
@@ -682,7 +758,8 @@
                     "isList": false,
                     "required": true,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "items",
@@ -691,7 +768,39 @@
                     "isList": true,
                     "required": true,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": [
+                        {
+                            "name": "sku",
+                            "title": "Sku",
+                            "type": "String",
+                            "isList": false,
+                            "required": true,
+                            "values": [],
+                            "description": null,
+                            "fields": []
+                        },
+                        {
+                            "name": "quantity",
+                            "title": "Quantity",
+                            "type": "Integer",
+                            "isList": false,
+                            "required": true,
+                            "values": [],
+                            "description": null,
+                            "fields": []
+                        },
+                        {
+                            "name": "unitPrice",
+                            "title": "Unit price",
+                            "type": "BigDecimal",
+                            "isList": false,
+                            "required": true,
+                            "values": [],
+                            "description": null,
+                            "fields": []
+                        }
+                    ]
                 },
                 {
                     "name": "shippingAddress",
@@ -700,7 +809,8 @@
                     "isList": false,
                     "required": true,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "totalAmount",
@@ -709,7 +819,8 @@
                     "isList": false,
                     "required": true,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "currency",
@@ -718,7 +829,8 @@
                     "isList": false,
                     "required": true,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "createdAt",
@@ -727,7 +839,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "confirmedAt",
@@ -736,7 +849,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "cancelledAt",
@@ -745,7 +859,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "cancellationReason",
@@ -754,7 +869,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 }
             ],
             "sources": [
@@ -788,7 +904,8 @@
                 "line": 155,
                 "column": 5,
                 "endColumn": 13
-            }
+            },
+            "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class service[\"OrdersCheckoutService\"]\n    class service {\n        <<service>>\n        @get#40;\"/#123;id#125;\"#41;\n        getOrder(id) Order?\n    }\n    class output[\"Order\"]\n    class output {\n        <<output>>\n        orderId String\n        status OrderStatus\n        customerId String\n        customerEmail String\n        paymentMethodId String\n        items OrderItem#91;#93;\n        shippingAddress ShippingAddress\n        totalAmount BigDecimal\n        currency String\n        createdAt Instant\n        confirmedAt Instant\n        cancelledAt Instant\n        cancellationReason String\n    }\n    class type_1[\"OrderStatus\"]\n    class type_1 {\n        <<enumeration>>\n        CREATED\n        CONFIRMED\n        CANCELLED\n    }\n    class type_2[\"OrderItem\"]\n    class type_2 {\n        <<embedded>>\n        sku String\n        quantity Integer\n        unitPrice BigDecimal\n    }\n    class type_3[\"ShippingAddress\"]\n    class type_3 {\n        <<embedded>>\n        name String\n        line1 String\n        line2 String\n        city String\n        region String\n        postalCode String\n        country String\n    }\n    service --> output : returns\n    output --> type_1 : status\n    output --> \"*\" type_2 : items\n    output --> type_3 : shippingAddress\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style type_1 fill:#f2f2f2,stroke:#333333,color:#111111\n    style type_2 fill:#ffffff,stroke:#333333,color:#111111\n    style type_3 fill:#ffffff,stroke:#333333,color:#111111\n"
         },
         {
             "id": "FulfillmentShipping.WarehouseService.listFulfillmentsToPick",
@@ -798,6 +915,7 @@
             "title": "Fulfillments to pick",
             "description": "RELEASED and in no wave, the oldest first.",
             "kind": "list",
+            "fieldsFrom": "zdl",
             "type": "FulfillmentToPrepare",
             "input": [],
             "output": [
@@ -808,7 +926,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "orderId",
@@ -817,7 +936,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "items",
@@ -826,7 +946,29 @@
                     "isList": true,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": [
+                        {
+                            "name": "sku",
+                            "title": "Sku",
+                            "type": "String",
+                            "isList": false,
+                            "required": true,
+                            "values": [],
+                            "description": null,
+                            "fields": []
+                        },
+                        {
+                            "name": "quantity",
+                            "title": "Quantity",
+                            "type": "Integer",
+                            "isList": false,
+                            "required": true,
+                            "values": [],
+                            "description": null,
+                            "fields": []
+                        }
+                    ]
                 },
                 {
                     "name": "paymentCapturedAt",
@@ -835,7 +977,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 }
             ],
             "sources": [
@@ -851,7 +994,8 @@
                 "line": 186,
                 "column": 5,
                 "endColumn": 27
-            }
+            },
+            "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class service[\"WarehouseService\"]\n    class service {\n        <<service>>\n        listFulfillmentsToPick() FulfillmentToPrepare#91;#93;\n    }\n    class output[\"FulfillmentToPrepare\"]\n    class output {\n        <<output>>\n        fulfillmentId String\n        orderId String\n        items FulfillmentItem#91;#93;\n        paymentCapturedAt Instant\n    }\n    class type_1[\"FulfillmentItem\"]\n    class type_1 {\n        <<embedded>>\n        sku String\n        quantity Integer\n    }\n    service --> output : returns\n    output --> \"*\" type_1 : items\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style type_1 fill:#ffffff,stroke:#333333,color:#111111\n"
         },
         {
             "id": "FulfillmentShipping.WarehouseService.getPickingWave",
@@ -861,6 +1005,7 @@
             "title": "Picking wave",
             "description": "The list to walk the shelves with.",
             "kind": "detail",
+            "fieldsFrom": "zdl",
             "type": "PickingWave",
             "input": [
                 {
@@ -870,7 +1015,8 @@
                     "isList": false,
                     "required": true,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 }
             ],
             "output": [
@@ -881,7 +1027,8 @@
                     "isList": false,
                     "required": true,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "status",
@@ -893,7 +1040,8 @@
                         "OPEN",
                         "COMPLETED"
                     ],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "fulfillmentIds",
@@ -902,7 +1050,8 @@
                     "isList": true,
                     "required": true,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "items",
@@ -911,7 +1060,29 @@
                     "isList": true,
                     "required": true,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": [
+                        {
+                            "name": "sku",
+                            "title": "Sku",
+                            "type": "String",
+                            "isList": false,
+                            "required": true,
+                            "values": [],
+                            "description": null,
+                            "fields": []
+                        },
+                        {
+                            "name": "quantity",
+                            "title": "Quantity",
+                            "type": "Integer",
+                            "isList": false,
+                            "required": true,
+                            "values": [],
+                            "description": null,
+                            "fields": []
+                        }
+                    ]
                 },
                 {
                     "name": "createdAt",
@@ -920,7 +1091,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "completedAt",
@@ -929,7 +1101,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 }
             ],
             "sources": [
@@ -945,7 +1118,8 @@
                 "line": 192,
                 "column": 5,
                 "endColumn": 19
-            }
+            },
+            "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class service[\"WarehouseService\"]\n    class service {\n        <<service>>\n        getPickingWave(id) PickingWave?\n    }\n    class output[\"PickingWave\"]\n    class output {\n        <<output>>\n        pickingWaveId String\n        status PickingWaveStatus\n        fulfillmentIds String#91;#93;\n        items PickingItem#91;#93;\n        createdAt Instant\n        completedAt Instant\n    }\n    class type_1[\"PickingWaveStatus\"]\n    class type_1 {\n        <<enumeration>>\n        OPEN\n        COMPLETED\n    }\n    class type_2[\"PickingItem\"]\n    class type_2 {\n        <<embedded>>\n        sku String\n        quantity Integer\n    }\n    service --> output : returns\n    output --> type_1 : status\n    output --> \"*\" type_2 : items\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style type_1 fill:#f2f2f2,stroke:#333333,color:#111111\n    style type_2 fill:#ffffff,stroke:#333333,color:#111111\n"
         },
         {
             "id": "FulfillmentShipping.WarehouseService.listFulfillmentsToPack",
@@ -955,6 +1129,7 @@
             "title": "Fulfillments to pack",
             "description": "RELEASED, and its wave is COMPLETED.",
             "kind": "list",
+            "fieldsFrom": "zdl",
             "type": "Fulfillment",
             "input": [],
             "output": [
@@ -965,7 +1140,8 @@
                     "isList": false,
                     "required": true,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "orderId",
@@ -974,7 +1150,8 @@
                     "isList": false,
                     "required": true,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "customerId",
@@ -983,7 +1160,8 @@
                     "isList": false,
                     "required": true,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "status",
@@ -998,7 +1176,8 @@
                         "CANCELLED",
                         "RELEASED"
                     ],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "shippingAddress",
@@ -1007,7 +1186,8 @@
                     "isList": false,
                     "required": true,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "items",
@@ -1016,7 +1196,29 @@
                     "isList": true,
                     "required": true,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": [
+                        {
+                            "name": "sku",
+                            "title": "Sku",
+                            "type": "String",
+                            "isList": false,
+                            "required": true,
+                            "values": [],
+                            "description": null,
+                            "fields": []
+                        },
+                        {
+                            "name": "quantity",
+                            "title": "Quantity",
+                            "type": "Integer",
+                            "isList": false,
+                            "required": true,
+                            "values": [],
+                            "description": null,
+                            "fields": []
+                        }
+                    ]
                 },
                 {
                     "name": "carrierCode",
@@ -1025,7 +1227,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "trackingNumber",
@@ -1034,7 +1237,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "scheduledAt",
@@ -1043,7 +1247,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "readyAt",
@@ -1052,7 +1257,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "failedAt",
@@ -1061,7 +1267,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "failureReason",
@@ -1070,7 +1277,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "paymentCapturedAt",
@@ -1079,7 +1287,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": "Set from PaymentCaptured, when the Fulfillment is RELEASED to the warehouse."
+                    "description": "Set from PaymentCaptured, when the Fulfillment is RELEASED to the warehouse.",
+                    "fields": []
                 },
                 {
                     "name": "pickingWaveId",
@@ -1088,7 +1297,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": "The wave it is or was collected in."
+                    "description": "The wave it is or was collected in.",
+                    "fields": []
                 },
                 {
                     "name": "cancelledAt",
@@ -1097,7 +1307,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 },
                 {
                     "name": "cancellationReason",
@@ -1106,7 +1317,8 @@
                     "isList": false,
                     "required": false,
                     "values": [],
-                    "description": null
+                    "description": null,
+                    "fields": []
                 }
             ],
             "sources": [
@@ -1128,7 +1340,1193 @@
                 "line": 199,
                 "column": 5,
                 "endColumn": 27
-            }
+            },
+            "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class service[\"WarehouseService\"]\n    class service {\n        <<service>>\n        listFulfillmentsToPack() Fulfillment#91;#93;\n    }\n    class output[\"Fulfillment\"]\n    class output {\n        <<output>>\n        fulfillmentId String\n        orderId String\n        customerId String\n        status FulfillmentStatus\n        shippingAddress ShippingAddress\n        items FulfillmentItem#91;#93;\n        carrierCode String\n        trackingNumber String\n        scheduledAt Instant\n        readyAt Instant\n        failedAt Instant\n        failureReason String\n        paymentCapturedAt Instant\n        pickingWaveId String\n        cancelledAt Instant\n        cancellationReason String\n    }\n    class type_1[\"FulfillmentStatus\"]\n    class type_1 {\n        <<enumeration>>\n        SCHEDULED\n        READY_TO_SHIP\n        FAILED\n        CANCELLED\n        RELEASED\n    }\n    class type_2[\"ShippingAddress\"]\n    class type_2 {\n        <<embedded>>\n        name String\n        line1 String\n        line2 String\n        city String\n        region String\n        postalCode String\n        country String\n    }\n    class type_3[\"FulfillmentItem\"]\n    class type_3 {\n        <<embedded>>\n        sku String\n        quantity Integer\n    }\n    service --> output : returns\n    output --> type_1 : status\n    output --> type_2 : shippingAddress\n    output --> \"*\" type_3 : items\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style type_1 fill:#f2f2f2,stroke:#333333,color:#111111\n    style type_2 fill:#ffffff,stroke:#333333,color:#111111\n    style type_3 fill:#ffffff,stroke:#333333,color:#111111\n"
+        }
+    ],
+    "commands": [
+        {
+            "id": "OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+            "module": "OrdersCheckout",
+            "service": "OrdersCheckoutService",
+            "aggregate": "Order",
+            "name": "startOrderCheckout",
+            "title": "Start order checkout",
+            "description": "Persists the Order only on OrderCreated; StockUnavailable answers 409 and persists nothing (P-03 A).",
+            "isInZdl": true,
+            "fieldsFrom": "zdl",
+            "input": [
+                {
+                    "name": "customerId",
+                    "title": "Customer id",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "customerEmail",
+                    "title": "Customer email",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "paymentMethodId",
+                    "title": "Payment method id",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "currency",
+                    "title": "Currency",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "items",
+                    "title": "Items",
+                    "type": "OrderItemInput",
+                    "isList": true,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "fields": [
+                        {
+                            "name": "sku",
+                            "title": "Sku",
+                            "type": "String",
+                            "isList": false,
+                            "required": true,
+                            "values": [],
+                            "description": null,
+                            "fields": []
+                        },
+                        {
+                            "name": "quantity",
+                            "title": "Quantity",
+                            "type": "Integer",
+                            "isList": false,
+                            "required": true,
+                            "values": [],
+                            "description": null,
+                            "fields": []
+                        },
+                        {
+                            "name": "unitPrice",
+                            "title": "Unit price",
+                            "type": "BigDecimal",
+                            "isList": false,
+                            "required": true,
+                            "values": [],
+                            "description": null,
+                            "fields": []
+                        }
+                    ]
+                },
+                {
+                    "name": "shippingAddress",
+                    "title": "Shipping address",
+                    "type": "ShippingAddressInput",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                }
+            ],
+            "actions": [
+                "Customer.Checkout/OrdersCheckout.OrdersCheckoutService.startOrderCheckout"
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/customer-order-all-endings.mmd",
+                    "line": 6,
+                    "column": 11,
+                    "endColumn": 44
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 13,
+                    "column": 11,
+                    "endColumn": 44
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 26,
+                    "column": 11,
+                    "endColumn": 44
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 39,
+                    "column": 11,
+                    "endColumn": 44
+                }
+            ],
+            "zdl": {
+                "file": "models/orders-checkout-domain-model.zdl",
+                "line": 117,
+                "column": 5,
+                "endColumn": 23
+            },
+            "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class input[\"StartOrderCheckoutInput\"]\n    class input {\n        <<input>>\n        customerId String\n        customerEmail String\n        paymentMethodId String\n        currency String\n        items OrderItemInput#91;#93;\n        shippingAddress ShippingAddressInput\n    }\n    class service[\"OrdersCheckoutService\"]\n    class service {\n        <<service>>\n        @post#40;\"/start-checkout\"#41;\n        @success#40;to: CREATED, returns: Order, events: OrderCreated#41;\n        @failure#40;events: StockUnavailable#41;\n        @transition#40;to: CREATED#41;\n        startOrderCheckout(StartOrderCheckoutInput) Order\n    }\n    class called_0[\"InventoryService\"]\n    class called_0 {\n        <<inventory>>\n        reserveStock(ReserveStockInput) ReserveStockResult\n    }\n    class output[\"Order\"]\n    class output {\n        <<output>>\n        orderId String\n        status OrderStatus\n        customerId String\n        customerEmail String\n        paymentMethodId String\n        items OrderItem#91;#93;\n        shippingAddress ShippingAddress\n        totalAmount BigDecimal\n        currency String\n        createdAt Instant\n        confirmedAt Instant\n        cancelledAt Instant\n        cancellationReason String\n    }\n    class event_0[\"OrderCreated\"]\n    class event_0 {\n        <<event>>\n        orderId String\n        version Integer\n        customerId String\n        customerEmail String\n        paymentMethodId String\n        amount BigDecimal\n        currency String\n    }\n    class event_1[\"StockUnavailable\"]\n    class event_1 {\n        <<event>>\n        orderId String\n        customerId String\n        customerEmail String\n        unavailableItems StockUnavailableItem#91;#93;\n    }\n    class type_4[\"OrderItemInput\"]\n    class type_4 {\n        <<embedded>>\n        sku String\n        quantity Integer\n        unitPrice BigDecimal\n    }\n    class type_5[\"ShippingAddressInput\"]\n    class type_5 {\n        <<embedded>>\n        name String\n        line1 String\n        line2 String\n        city String\n        region String\n        postalCode String\n        country String\n    }\n    class type_6[\"OrderStatus\"]\n    class type_6 {\n        <<enumeration>>\n        CREATED\n        CONFIRMED\n        CANCELLED\n    }\n    class type_7[\"OrderItem\"]\n    class type_7 {\n        <<embedded>>\n        sku String\n        quantity Integer\n        unitPrice BigDecimal\n    }\n    class type_8[\"ShippingAddress\"]\n    class type_8 {\n        <<embedded>>\n        name String\n        line1 String\n        line2 String\n        city String\n        region String\n        postalCode String\n        country String\n    }\n    class type_9[\"StockUnavailableItem\"]\n    class type_9 {\n        <<embedded>>\n        sku String\n        requestedQuantity Integer\n        availableQuantity Integer\n    }\n    input --> service\n    service ..> called_0 : 1. calls\n    service --> output : returns\n    service --> event_0 : publishes\n    service --> event_1 : publishes\n    type_4 \"*\" <-- input : items\n    type_5 <-- input : shippingAddress\n    output --> type_6 : status\n    output --> \"*\" type_7 : items\n    output --> type_8 : shippingAddress\n    event_1 --> \"*\" type_9 : unavailableItems\n    style input fill:#dcfce7,stroke:#15803d,color:#111111\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style called_0 fill:#f3f4f6,stroke:#888888,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style event_0 fill:#ffedd5,stroke:#c2410c,color:#111111\n    style event_1 fill:#ffedd5,stroke:#c2410c,color:#111111\n    style type_4 fill:#ffffff,stroke:#333333,color:#111111\n    style type_5 fill:#ffffff,stroke:#333333,color:#111111\n    style type_6 fill:#f2f2f2,stroke:#333333,color:#111111\n    style type_7 fill:#ffffff,stroke:#333333,color:#111111\n    style type_8 fill:#ffffff,stroke:#333333,color:#111111\n    style type_9 fill:#ffffff,stroke:#333333,color:#111111\n"
+        },
+        {
+            "id": "FulfillmentShipping.WarehouseService.createPickingWave",
+            "module": "FulfillmentShipping",
+            "service": "WarehouseService",
+            "aggregate": "PickingWave",
+            "name": "createPickingWave",
+            "title": "Create picking wave",
+            "description": null,
+            "isInZdl": true,
+            "fieldsFrom": "zdl",
+            "input": [
+                {
+                    "name": "fulfillmentIds",
+                    "title": "Fulfillment ids",
+                    "type": "String",
+                    "isList": true,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                }
+            ],
+            "actions": [
+                "WarehouseOperator.OrdersToPrepare/FulfillmentShipping.WarehouseService.createPickingWave"
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/warehouse.mmd",
+                    "line": 8,
+                    "column": 11,
+                    "endColumn": 48
+                }
+            ],
+            "zdl": {
+                "file": "models/fulfillment-shipping-domain-model.zdl",
+                "line": 189,
+                "column": 5,
+                "endColumn": 22
+            },
+            "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class input[\"CreatePickingWaveInput\"]\n    class input {\n        <<input>>\n        fulfillmentIds String#91;#93;\n    }\n    class service[\"WarehouseService\"]\n    class service {\n        <<service>>\n        @transition#40;to: OPEN#41;\n        createPickingWave(CreatePickingWaveInput) PickingWave\n    }\n    class output[\"PickingWave\"]\n    class output {\n        <<output>>\n        pickingWaveId String\n        status PickingWaveStatus\n        fulfillmentIds String#91;#93;\n        items PickingItem#91;#93;\n        createdAt Instant\n        completedAt Instant\n    }\n    class event_0[\"PickingWaveCreated\"]\n    class event_0 {\n        <<event>>\n        pickingWaveId String\n        fulfillmentIds String#91;#93;\n        createdAt Instant\n    }\n    class type_3[\"PickingWaveStatus\"]\n    class type_3 {\n        <<enumeration>>\n        OPEN\n        COMPLETED\n    }\n    class type_4[\"PickingItem\"]\n    class type_4 {\n        <<embedded>>\n        sku String\n        quantity Integer\n    }\n    input --> service\n    service --> output : returns\n    service --> event_0 : publishes\n    output --> type_3 : status\n    output --> \"*\" type_4 : items\n    style input fill:#dcfce7,stroke:#15803d,color:#111111\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style event_0 fill:#ffedd5,stroke:#c2410c,color:#111111\n    style type_3 fill:#f2f2f2,stroke:#333333,color:#111111\n    style type_4 fill:#ffffff,stroke:#333333,color:#111111\n"
+        },
+        {
+            "id": "FulfillmentShipping.WarehouseService.completePickingWave",
+            "module": "FulfillmentShipping",
+            "service": "WarehouseService",
+            "aggregate": "PickingWave",
+            "name": "completePickingWave",
+            "title": "Complete picking wave",
+            "description": "Everything on the list is in the packing area.",
+            "isInZdl": true,
+            "fieldsFrom": "zdl",
+            "input": [
+                {
+                    "name": "id",
+                    "title": "Id",
+                    "type": null,
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                }
+            ],
+            "actions": [
+                "WarehouseOperator.PickingList/FulfillmentShipping.WarehouseService.completePickingWave"
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/warehouse.mmd",
+                    "line": 13,
+                    "column": 11,
+                    "endColumn": 50
+                }
+            ],
+            "zdl": {
+                "file": "models/fulfillment-shipping-domain-model.zdl",
+                "line": 196,
+                "column": 5,
+                "endColumn": 24
+            },
+            "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class service[\"WarehouseService\"]\n    class service {\n        <<service>>\n        @transition#40;from: OPEN, to: COMPLETED#41;\n        completePickingWave(id) PickingWave\n    }\n    class output[\"PickingWave\"]\n    class output {\n        <<output>>\n        pickingWaveId String\n        status PickingWaveStatus\n        fulfillmentIds String#91;#93;\n        items PickingItem#91;#93;\n        createdAt Instant\n        completedAt Instant\n    }\n    class event_0[\"PickingWaveCompleted\"]\n    class event_0 {\n        <<event>>\n        pickingWaveId String\n        fulfillmentIds String#91;#93;\n        completedAt Instant\n    }\n    class type_2[\"PickingWaveStatus\"]\n    class type_2 {\n        <<enumeration>>\n        OPEN\n        COMPLETED\n    }\n    class type_3[\"PickingItem\"]\n    class type_3 {\n        <<embedded>>\n        sku String\n        quantity Integer\n    }\n    service --> output : returns\n    service --> event_0 : publishes\n    output --> type_2 : status\n    output --> \"*\" type_3 : items\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style event_0 fill:#ffedd5,stroke:#c2410c,color:#111111\n    style type_2 fill:#f2f2f2,stroke:#333333,color:#111111\n    style type_3 fill:#ffffff,stroke:#333333,color:#111111\n"
+        },
+        {
+            "id": "FulfillmentShipping.WarehouseService.markReadyToShip",
+            "module": "FulfillmentShipping",
+            "service": "WarehouseService",
+            "aggregate": "Fulfillment",
+            "name": "markReadyToShip",
+            "title": "Mark ready to ship",
+            "description": "The parcel is closed and labelled.",
+            "isInZdl": true,
+            "fieldsFrom": "zdl",
+            "input": [
+                {
+                    "name": "id",
+                    "title": "Id",
+                    "type": null,
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "carrierCode",
+                    "title": "Carrier code",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "trackingNumber",
+                    "title": "Tracking number",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                }
+            ],
+            "actions": [
+                "WarehouseOperator.PackingTable/FulfillmentShipping.WarehouseService.markReadyToShip"
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/warehouse.mmd",
+                    "line": 18,
+                    "column": 11,
+                    "endColumn": 46
+                }
+            ],
+            "zdl": {
+                "file": "models/fulfillment-shipping-domain-model.zdl",
+                "line": 203,
+                "column": 5,
+                "endColumn": 20
+            },
+            "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class input[\"MarkReadyToShipInput\"]\n    class input {\n        <<input>>\n        carrierCode String\n        trackingNumber String\n    }\n    class service[\"WarehouseService\"]\n    class service {\n        <<service>>\n        @transition#40;from: RELEASED, to: READY_TO_SHIP#41;\n        markReadyToShip(id, MarkReadyToShipInput) Fulfillment\n    }\n    class output[\"Fulfillment\"]\n    class output {\n        <<output>>\n        fulfillmentId String\n        orderId String\n        customerId String\n        status FulfillmentStatus\n        shippingAddress ShippingAddress\n        items FulfillmentItem#91;#93;\n        carrierCode String\n        trackingNumber String\n        scheduledAt Instant\n        readyAt Instant\n        failedAt Instant\n        failureReason String\n        paymentCapturedAt Instant\n        pickingWaveId String\n        cancelledAt Instant\n        cancellationReason String\n    }\n    class event_0[\"FulfillmentReadyToShip\"]\n    class event_0 {\n        <<event>>\n        fulfillmentId String\n        orderId String\n        customerId String\n        carrierCode String\n        trackingNumber String\n        readyAt Instant\n    }\n    class type_3[\"FulfillmentStatus\"]\n    class type_3 {\n        <<enumeration>>\n        SCHEDULED\n        READY_TO_SHIP\n        FAILED\n        CANCELLED\n        RELEASED\n    }\n    class type_4[\"ShippingAddress\"]\n    class type_4 {\n        <<embedded>>\n        name String\n        line1 String\n        line2 String\n        city String\n        region String\n        postalCode String\n        country String\n    }\n    class type_5[\"FulfillmentItem\"]\n    class type_5 {\n        <<embedded>>\n        sku String\n        quantity Integer\n    }\n    input --> service\n    service --> output : returns\n    service --> event_0 : publishes\n    output --> type_3 : status\n    output --> type_4 : shippingAddress\n    output --> \"*\" type_5 : items\n    style input fill:#dcfce7,stroke:#15803d,color:#111111\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style event_0 fill:#ffedd5,stroke:#c2410c,color:#111111\n    style type_3 fill:#f2f2f2,stroke:#333333,color:#111111\n    style type_4 fill:#ffffff,stroke:#333333,color:#111111\n    style type_5 fill:#ffffff,stroke:#333333,color:#111111\n"
+        }
+    ],
+    "events": [
+        {
+            "id": "CatalogProducts.ProductPublished",
+            "module": "CatalogProducts",
+            "name": "ProductPublished",
+            "title": "Product published",
+            "description": null,
+            "isInZdl": true,
+            "fieldsFrom": "zdl",
+            "fields": [
+                {
+                    "name": "productId",
+                    "title": "Product id",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "sku",
+                    "title": "Sku",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "name",
+                    "title": "Name",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "price",
+                    "title": "Price",
+                    "type": "BigDecimal",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "currency",
+                    "title": "Currency",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "editionSize",
+                    "title": "Edition size",
+                    "type": "Integer",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "trackingMode",
+                    "title": "Tracking mode",
+                    "type": "InventoryTrackingMode",
+                    "isList": false,
+                    "required": false,
+                    "values": [
+                        "QUANTITY",
+                        "SERIALIZED"
+                    ],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "launchAt",
+                    "title": "Launch at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "publishedAt",
+                    "title": "Published at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                }
+            ],
+            "reactions": [],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/customer-order-all-endings.mmd",
+                    "line": 3,
+                    "column": 11,
+                    "endColumn": 43
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 10,
+                    "column": 11,
+                    "endColumn": 43
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 23,
+                    "column": 11,
+                    "endColumn": 43
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 36,
+                    "column": 11,
+                    "endColumn": 43
+                }
+            ],
+            "zdl": {
+                "file": "models/catalog-products-domain-model.zdl",
+                "line": 119,
+                "column": 7,
+                "endColumn": 23
+            },
+            "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    class ProductPublished {\n        <<event>>\n        String productId\n        String sku\n        String name\n        BigDecimal price\n        String currency\n        Integer editionSize\n        InventoryTrackingMode trackingMode\n        Instant launchAt\n        Instant publishedAt\n    }\n    class InventoryTrackingMode {\n        <<enumeration>>\n        QUANTITY\n        SERIALIZED\n    }\n    ProductPublished --> InventoryTrackingMode : trackingMode\n    style ProductPublished fill:#ffe0bf,stroke:#333333,color:#111111\n    style InventoryTrackingMode fill:#f2f2f2,stroke:#333333,color:#111111\n"
+        },
+        {
+            "id": "PaymentsProcessing.PaymentCaptured",
+            "module": "PaymentsProcessing",
+            "name": "PaymentCaptured",
+            "title": "Payment captured",
+            "description": null,
+            "isInZdl": true,
+            "fieldsFrom": "zdl",
+            "fields": [
+                {
+                    "name": "orderId",
+                    "title": "Order id",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "customerId",
+                    "title": "Customer id",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "customerEmail",
+                    "title": "Customer email",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "amount",
+                    "title": "Amount",
+                    "type": "BigDecimal",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "currency",
+                    "title": "Currency",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "providerReference",
+                    "title": "Provider reference",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "capturedAt",
+                    "title": "Captured at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                }
+            ],
+            "reactions": [
+                {
+                    "kind": "when",
+                    "flow": "PlaceOrderFlow",
+                    "module": null,
+                    "service": null,
+                    "command": "recordPaymentCaptured",
+                    "place": {
+                        "file": "business-flows/place-order-flow.zfl",
+                        "line": 227,
+                        "column": 5,
+                        "endColumn": 5
+                    }
+                },
+                {
+                    "kind": "listener",
+                    "flow": null,
+                    "module": "FulfillmentShipping",
+                    "service": "FulfillmentShippingService",
+                    "command": "recordPaymentCaptured",
+                    "place": {
+                        "file": "models/fulfillment-shipping-domain-model.zdl",
+                        "line": 172,
+                        "column": 5,
+                        "endColumn": 26
+                    }
+                },
+                {
+                    "kind": "listener",
+                    "flow": null,
+                    "module": "Consumer",
+                    "service": "NotificationsConsumerService",
+                    "command": "sendOrderConfirmation",
+                    "place": {
+                        "file": "models/notifications-consumer-domain-model.zdl",
+                        "line": 100,
+                        "column": 5,
+                        "endColumn": 26
+                    }
+                }
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/customer-order-all-endings.mmd",
+                    "line": 9,
+                    "column": 11,
+                    "endColumn": 45
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 14,
+                    "column": 11,
+                    "endColumn": 45
+                }
+            ],
+            "zdl": {
+                "file": "models/payments-processing-domain-model.zdl",
+                "line": 261,
+                "column": 7,
+                "endColumn": 22
+            },
+            "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    class PaymentCaptured {\n        <<event>>\n        String orderId\n        String customerId\n        String customerEmail\n        BigDecimal amount\n        String currency\n        String providerReference\n        Instant capturedAt\n    }\n    style PaymentCaptured fill:#ffe0bf,stroke:#333333,color:#111111\n"
+        },
+        {
+            "id": "OrdersCheckout.StockUnavailable",
+            "module": "OrdersCheckout",
+            "name": "StockUnavailable",
+            "title": "Stock unavailable",
+            "description": null,
+            "isInZdl": true,
+            "fieldsFrom": "zdl",
+            "fields": [
+                {
+                    "name": "orderId",
+                    "title": "Order id",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "customerId",
+                    "title": "Customer id",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "customerEmail",
+                    "title": "Customer email",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "unavailableItems",
+                    "title": "Unavailable items",
+                    "type": "StockUnavailableItem",
+                    "isList": true,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": [
+                        {
+                            "name": "sku",
+                            "title": "Sku",
+                            "type": "String",
+                            "isList": false,
+                            "required": false,
+                            "values": [],
+                            "description": null,
+                            "fields": []
+                        },
+                        {
+                            "name": "requestedQuantity",
+                            "title": "Requested quantity",
+                            "type": "Integer",
+                            "isList": false,
+                            "required": false,
+                            "values": [],
+                            "description": null,
+                            "fields": []
+                        },
+                        {
+                            "name": "availableQuantity",
+                            "title": "Available quantity",
+                            "type": "Integer",
+                            "isList": false,
+                            "required": false,
+                            "values": [],
+                            "description": null,
+                            "fields": []
+                        }
+                    ]
+                }
+            ],
+            "reactions": [
+                {
+                    "kind": "listener",
+                    "flow": null,
+                    "module": "Consumer",
+                    "service": "NotificationsConsumerService",
+                    "command": "sendStockUnavailableNotification",
+                    "place": {
+                        "file": "models/notifications-consumer-domain-model.zdl",
+                        "line": 104,
+                        "column": 5,
+                        "endColumn": 37
+                    }
+                }
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/customer-order-all-endings.mmd",
+                    "line": 13,
+                    "column": 11,
+                    "endColumn": 42
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 27,
+                    "column": 11,
+                    "endColumn": 42
+                }
+            ],
+            "zdl": {
+                "file": "models/orders-checkout-domain-model.zdl",
+                "line": 180,
+                "column": 7,
+                "endColumn": 23
+            },
+            "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    class StockUnavailable {\n        <<event>>\n        String orderId\n        String customerId\n        String customerEmail\n        StockUnavailableItem[] unavailableItems\n    }\n    class StockUnavailableItem {\n        <<embedded>>\n        String sku\n        Integer requestedQuantity\n        Integer availableQuantity\n    }\n    StockUnavailable *-- \"*\" StockUnavailableItem : unavailableItems\n    style StockUnavailable fill:#ffe0bf,stroke:#333333,color:#111111\n    style StockUnavailableItem fill:#ffffff,stroke:#333333,color:#111111\n"
+        },
+        {
+            "id": "OrdersCheckout.OrderCancelled",
+            "module": "OrdersCheckout",
+            "name": "OrderCancelled",
+            "title": "Order cancelled",
+            "description": null,
+            "isInZdl": true,
+            "fieldsFrom": "zdl",
+            "fields": [
+                {
+                    "name": "orderId",
+                    "title": "Order id",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "version",
+                    "title": "Version",
+                    "type": "Integer",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "customerId",
+                    "title": "Customer id",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "customerEmail",
+                    "title": "Customer email",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "reason",
+                    "title": "Reason",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": "Order.cancellationReason",
+                    "fields": []
+                },
+                {
+                    "name": "cancelledAt",
+                    "title": "Cancelled at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                }
+            ],
+            "reactions": [
+                {
+                    "kind": "when",
+                    "flow": "PlaceOrderFlow",
+                    "module": null,
+                    "service": null,
+                    "command": "releaseStock",
+                    "place": {
+                        "file": "business-flows/place-order-flow.zfl",
+                        "line": 258,
+                        "column": 5,
+                        "endColumn": 5
+                    }
+                },
+                {
+                    "kind": "when",
+                    "flow": "PlaceOrderFlow",
+                    "module": null,
+                    "service": null,
+                    "command": "cancelFulfillment",
+                    "place": {
+                        "file": "business-flows/place-order-flow.zfl",
+                        "line": 301,
+                        "column": 5,
+                        "endColumn": 5
+                    }
+                },
+                {
+                    "kind": "listener",
+                    "flow": null,
+                    "module": "Inventory",
+                    "service": "InventoryService",
+                    "command": "releaseStock",
+                    "place": {
+                        "file": "models/catalog-inventory-domain-model.zdl",
+                        "line": 160,
+                        "column": 5,
+                        "endColumn": 17
+                    }
+                },
+                {
+                    "kind": "listener",
+                    "flow": null,
+                    "module": "FulfillmentShipping",
+                    "service": "FulfillmentShippingService",
+                    "command": "cancelFulfillment",
+                    "place": {
+                        "file": "models/fulfillment-shipping-domain-model.zdl",
+                        "line": 179,
+                        "column": 5,
+                        "endColumn": 22
+                    }
+                },
+                {
+                    "kind": "listener",
+                    "flow": null,
+                    "module": "Consumer",
+                    "service": "NotificationsConsumerService",
+                    "command": "sendOrderCancelledNotification",
+                    "place": {
+                        "file": "models/notifications-consumer-domain-model.zdl",
+                        "line": 108,
+                        "column": 5,
+                        "endColumn": 35
+                    }
+                }
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/customer-order-all-endings.mmd",
+                    "line": 17,
+                    "column": 11,
+                    "endColumn": 40
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 40,
+                    "column": 11,
+                    "endColumn": 40
+                }
+            ],
+            "zdl": {
+                "file": "models/orders-checkout-domain-model.zdl",
+                "line": 213,
+                "column": 7,
+                "endColumn": 21
+            },
+            "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    class OrderCancelled {\n        <<event>>\n        String orderId\n        Integer version\n        String customerId\n        String customerEmail\n        String reason\n        Instant cancelledAt\n    }\n    style OrderCancelled fill:#ffe0bf,stroke:#333333,color:#111111\n"
+        },
+        {
+            "id": "FulfillmentShipping.FulfillmentReleased",
+            "module": "FulfillmentShipping",
+            "name": "FulfillmentReleased",
+            "title": "Fulfillment released",
+            "description": "The place-order saga ends here and the work of the warehouse starts.",
+            "isInZdl": true,
+            "fieldsFrom": "zdl",
+            "fields": [
+                {
+                    "name": "fulfillmentId",
+                    "title": "Fulfillment id",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "orderId",
+                    "title": "Order id",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "customerId",
+                    "title": "Customer id",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "releasedAt",
+                    "title": "Released at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                }
+            ],
+            "reactions": [],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/warehouse.mmd",
+                    "line": 4,
+                    "column": 11,
+                    "endColumn": 50
+                }
+            ],
+            "zdl": {
+                "file": "models/fulfillment-shipping-domain-model.zdl",
+                "line": 231,
+                "column": 7,
+                "endColumn": 26
+            },
+            "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    class FulfillmentReleased {\n        <<event>>\n        String fulfillmentId\n        String orderId\n        String customerId\n        Instant releasedAt\n    }\n    style FulfillmentReleased fill:#ffe0bf,stroke:#333333,color:#111111\n"
+        },
+        {
+            "id": "FulfillmentShipping.PickingWaveCreated",
+            "module": "FulfillmentShipping",
+            "name": "PickingWaveCreated",
+            "title": "Picking wave created",
+            "description": null,
+            "isInZdl": true,
+            "fieldsFrom": "zdl",
+            "fields": [
+                {
+                    "name": "pickingWaveId",
+                    "title": "Picking wave id",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "fulfillmentIds",
+                    "title": "Fulfillment ids",
+                    "type": "String",
+                    "isList": true,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "createdAt",
+                    "title": "Created at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                }
+            ],
+            "reactions": [],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/warehouse.mmd",
+                    "line": 9,
+                    "column": 11,
+                    "endColumn": 49
+                }
+            ],
+            "zdl": {
+                "file": "models/fulfillment-shipping-domain-model.zdl",
+                "line": 238,
+                "column": 7,
+                "endColumn": 25
+            },
+            "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    class PickingWaveCreated {\n        <<event>>\n        String pickingWaveId\n        String[] fulfillmentIds\n        Instant createdAt\n    }\n    style PickingWaveCreated fill:#ffe0bf,stroke:#333333,color:#111111\n"
+        },
+        {
+            "id": "FulfillmentShipping.PickingWaveCompleted",
+            "module": "FulfillmentShipping",
+            "name": "PickingWaveCompleted",
+            "title": "Picking wave completed",
+            "description": null,
+            "isInZdl": true,
+            "fieldsFrom": "zdl",
+            "fields": [
+                {
+                    "name": "pickingWaveId",
+                    "title": "Picking wave id",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "fulfillmentIds",
+                    "title": "Fulfillment ids",
+                    "type": "String",
+                    "isList": true,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "completedAt",
+                    "title": "Completed at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                }
+            ],
+            "reactions": [],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/warehouse.mmd",
+                    "line": 14,
+                    "column": 11,
+                    "endColumn": 51
+                }
+            ],
+            "zdl": {
+                "file": "models/fulfillment-shipping-domain-model.zdl",
+                "line": 244,
+                "column": 7,
+                "endColumn": 27
+            },
+            "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    class PickingWaveCompleted {\n        <<event>>\n        String pickingWaveId\n        String[] fulfillmentIds\n        Instant completedAt\n    }\n    style PickingWaveCompleted fill:#ffe0bf,stroke:#333333,color:#111111\n"
+        },
+        {
+            "id": "FulfillmentShipping.FulfillmentReadyToShip",
+            "module": "FulfillmentShipping",
+            "name": "FulfillmentReadyToShip",
+            "title": "Fulfillment ready to ship",
+            "description": null,
+            "isInZdl": true,
+            "fieldsFrom": "zdl",
+            "fields": [
+                {
+                    "name": "fulfillmentId",
+                    "title": "Fulfillment id",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "orderId",
+                    "title": "Order id",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "customerId",
+                    "title": "Customer id",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "carrierCode",
+                    "title": "Carrier code",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "trackingNumber",
+                    "title": "Tracking number",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                },
+                {
+                    "name": "readyAt",
+                    "title": "Ready at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null,
+                    "fields": []
+                }
+            ],
+            "reactions": [],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/warehouse.mmd",
+                    "line": 19,
+                    "column": 11,
+                    "endColumn": 53
+                }
+            ],
+            "zdl": {
+                "file": "models/fulfillment-shipping-domain-model.zdl",
+                "line": 251,
+                "column": 7,
+                "endColumn": 29
+            },
+            "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    class FulfillmentReadyToShip {\n        <<event>>\n        String fulfillmentId\n        String orderId\n        String customerId\n        String carrierCode\n        String trackingNumber\n        Instant readyAt\n    }\n    style FulfillmentReadyToShip fill:#ffe0bf,stroke:#333333,color:#111111\n"
+        }
+    ],
+    "flows": [
+        {
+            "from": "CatalogProducts.ProductPublished",
+            "to": "CatalogProducts.ProductCatalogService.listProductsOnSale",
+            "kind": "updates"
+        },
+        {
+            "from": "OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+            "to": "PaymentsProcessing.PaymentCaptured",
+            "kind": "publishes"
+        },
+        {
+            "from": "OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+            "to": "OrdersCheckout.StockUnavailable",
+            "kind": "publishes"
+        },
+        {
+            "from": "OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+            "to": "OrdersCheckout.OrderCancelled",
+            "kind": "publishes"
+        },
+        {
+            "from": "PaymentsProcessing.PaymentCaptured",
+            "to": "OrdersCheckout.OrdersCheckoutService.getOrder",
+            "kind": "updates"
+        },
+        {
+            "from": "OrdersCheckout.StockUnavailable",
+            "to": "CatalogProducts.ProductCatalogService.listProductsOnSale",
+            "kind": "updates"
+        },
+        {
+            "from": "OrdersCheckout.OrderCancelled",
+            "to": "OrdersCheckout.OrdersCheckoutService.getOrder",
+            "kind": "updates"
+        },
+        {
+            "from": "FulfillmentShipping.FulfillmentReleased",
+            "to": "FulfillmentShipping.WarehouseService.listFulfillmentsToPick",
+            "kind": "updates"
+        },
+        {
+            "from": "FulfillmentShipping.WarehouseService.createPickingWave",
+            "to": "FulfillmentShipping.PickingWaveCreated",
+            "kind": "publishes"
+        },
+        {
+            "from": "FulfillmentShipping.PickingWaveCreated",
+            "to": "FulfillmentShipping.WarehouseService.getPickingWave",
+            "kind": "updates"
+        },
+        {
+            "from": "FulfillmentShipping.WarehouseService.completePickingWave",
+            "to": "FulfillmentShipping.PickingWaveCompleted",
+            "kind": "publishes"
+        },
+        {
+            "from": "FulfillmentShipping.PickingWaveCompleted",
+            "to": "FulfillmentShipping.WarehouseService.listFulfillmentsToPack",
+            "kind": "updates"
+        },
+        {
+            "from": "FulfillmentShipping.WarehouseService.markReadyToShip",
+            "to": "FulfillmentShipping.FulfillmentReadyToShip",
+            "kind": "publishes"
+        },
+        {
+            "from": "FulfillmentShipping.FulfillmentReadyToShip",
+            "to": "FulfillmentShipping.WarehouseService.listFulfillmentsToPack",
+            "kind": "updates"
         }
     ],
     "edges": [
@@ -1210,7 +2608,9 @@
             "file": "eventmodeling/mermaid/customer-order-all-endings.mmd",
             "line": 6,
             "column": 11,
-            "endColumn": 44
+            "endColumn": 44,
+            "zdl": null,
+            "fix": null
         },
         {
             "ruleId": "nav.view-without-screen",
@@ -1222,7 +2622,9 @@
             "file": "eventmodeling/mermaid/customer-order-all-endings.mmd",
             "line": 10,
             "column": 11,
-            "endColumn": 34
+            "endColumn": 34,
+            "zdl": null,
+            "fix": null
         }
     ],
     "files": [

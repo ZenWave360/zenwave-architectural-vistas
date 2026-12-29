@@ -9,6 +9,7 @@
     "./bootstrap": "./src/bootstrap.ts",
     "./protocol": "./src/protocol.ts",
     "./page.css": "./src/page.css",
+    "./diagrams": "./src/diagrams.ts",
     "./vite": "./src/vite.ts"
   },
   "scripts": {

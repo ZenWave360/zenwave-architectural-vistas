@@ -1,10 +1,11 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { useKeptFocus } from '@zenwave360/vistas-webview-bridge/react';
 import { actionArchetype, blockOf, screenArchetype } from './archetype.ts';
-import { Card, type CardFacts } from './Cards.tsx';
+import { cardAbove, linksOf, noteOf } from './behind.ts';
+import { Card, NoteCard, type CardFacts } from './Cards.tsx';
 import { DASHES, NARROW } from './Panel.tsx';
-import { fit, isInSight, layoutOf, neighbour, pathOf, reveal, routesOf, shapeFor, zoomAt, type Camera, type MapLayout } from './layout.ts';
-import { EDGE_KINDS, type Edge, type Graph } from './types.ts';
+import { dropsOf, fit, isInSight, layoutOf, neighbour, pathOf, reveal, routesOf, shapeFor, zoomAt, type Arrow, type Box, type Camera, type MapLayout, type Open } from './layout.ts';
+import { EDGE_KINDS, type Graph } from './types.ts';
 import { waysOf } from './ways.ts';
 import { ORIGIN_NOTES } from './words.ts';
 
@@ -16,6 +17,9 @@ export interface MapProps {
   /** The last aim that the user asked for: the keyboard goes to the card too. */
   followed: number;
   showErrors: boolean;
+  /** The bands with what is behind their screens. */
+  open: Open;
+  onToggle(band: string): void;
   onOpen(id: string): void;
   onSeeAll(): void;
 }
@@ -45,10 +49,23 @@ function factsOf(graph: Graph): CardFacts[] {
   ];
 }
 
+interface Places extends MapLayout {
+  /** The cards and the notes, by the id of each one on the map. */
+  all: Map<string, Box>;
+}
+
+/** Where something is drawn: a card, or the first note of what is behind the screens. When its band is closed, the card above it. */
+function drawnAt(id: string | undefined, graph: Graph, { all, notes }: Places, last?: string): string | undefined {
+  if (id === undefined || all.has(id)) return id;
+  if (!noteOf(id)) return undefined;
+  if (last !== undefined && notes.get(last)?.id === id) return last;
+  return [...notes.values()].find((note) => note.id === id)?.key ?? cardAbove(graph, id);
+}
+
 /** Of the window with its panel, which is beside the map where there is room: opening it or not moves no card. */
 const windowShape = () => shapeFor({ w: window.innerWidth - (window.matchMedia(NARROW).matches ? 0 : 330), h: window.innerHeight });
 
-export function MapView({ graph, marked, aim, followed, showErrors, onOpen, onSeeAll }: MapProps) {
+export function MapView({ graph, marked: wanted, aim, followed, showErrors, open, onToggle, onOpen, onSeeAll }: MapProps) {
   const view = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   /** The last card that had the focus, and where the camera was going then. */
@@ -61,7 +78,16 @@ export function MapView({ graph, marked, aim, followed, showErrors, onOpen, onSe
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
   }, []);
-  const layout = useMemo(() => layoutOf(graph, shape), [graph, shape]);
+  const layout = useMemo<Places>(() => {
+    const drawn = layoutOf(graph, shape, open);
+    return { ...drawn, all: new Map([...drawn.boxes, ...drawn.notes]) };
+  }, [graph, shape, open]);
+  const names = useMemo(() => new Map<string, { name: string; of: string | undefined }>([
+    ...graph.commands.map(({ id, name, module, service }) => [`command:${id}`, { name, of: service ?? module }] as const),
+    ...graph.views.map(({ id, name }) => [`view:${id}`, { name, of: id.endsWith(`.${name}`) ? id.slice(0, -name.length - 1).split('.').at(-1) : undefined }] as const),
+    ...graph.events.map(({ id, name, module }) => [`event:${id}`, { name, of: module }] as const),
+  ]), [graph]);
+  const marked = drawnAt(wanted, graph, layout, last?.id);
 
   // ---- the camera. It is out of React: a frame of a drag changes two numbers
 
@@ -100,7 +126,9 @@ export function MapView({ graph, marked, aim, followed, showErrors, onOpen, onSe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paint]);
 
-  const drawn = useRef<{ layout: MapLayout; aim: number }>();
+  const drawn = useRef<{ layout: Places; aim: number; open: Open }>();
+  /** The band that was opened or closed just now: the camera goes to it. */
+  const toggled = useRef<string>();
   const showAll = (isFlight = false) => {
     holds.current = true;
     paint(fit(drawn.current!.layout, size()), isFlight);
@@ -109,14 +137,26 @@ export function MapView({ graph, marked, aim, followed, showErrors, onOpen, onSe
   const aiming = useRef(false);
   useLayoutEffect(() => {
     const before = drawn.current;
-    drawn.current = { layout, aim };
-    const box = marked === undefined ? undefined : layout.boxes.get(marked);
+    drawn.current = { layout, aim, open };
+    const box = marked === undefined ? undefined : layout.all.get(marked);
     if (!before) showAll();
     else if (before.layout !== layout) {
       // The map changed. The marked card stays where it was in the window, and so does the zoom.
-      const was = marked === undefined ? undefined : before.layout.boxes.get(marked);
+      const was = marked === undefined ? undefined : before.layout.all.get(marked);
       const now = camera.current;
-      if (holds.current) showAll();
+      const band = layout.bands.find(({ key }) => key === toggled.current);
+      toggled.current = undefined;
+      if (band?.isOpen) {
+        const old = before.layout.bands.find(({ key }) => key === band.key);
+        // Who is near enough to read stays there. Else the camera goes to the band, and to its beginning when it is not whole at a size that is read.
+        if (!holds.current && now.k >= FAR && old) paint({ ...now, y: now.y + (old.y - band.y) * now.k });
+        else {
+          const { w, h } = size();
+          const k = Math.max(FAR, fit({ width: band.w, height: band.h }, { w, h }).k);
+          holds.current = false;
+          paint({ k, x: Math.max(16, (w - band.w * k) / 2) - band.x * k, y: 16 - band.y * k }, true);
+        }
+      } else if (holds.current || band || (before.open !== open && !was)) showAll();
       else if (was && box) paint({ ...now, x: now.x + (was.x - box.x) * now.k, y: now.y + (was.y - box.y) * now.k });
     }
     if (before?.aim === aim) return;
@@ -194,19 +234,19 @@ export function MapView({ graph, marked, aim, followed, showErrors, onOpen, onSe
       window.removeEventListener('pointercancel', onPointerEnd);
     };
   }, []);
-  const cardOf = (element: EventTarget) => (element instanceof Element ? element.closest<HTMLElement>('.nm-card') ?? undefined : undefined);
+  const cardOf = (element: EventTarget) => (element instanceof Element ? element.closest<HTMLElement>('.nm-card, .nm-piece') ?? undefined : undefined);
   const onClickCapture = (event: MouseEvent) => { if (wasDrag.current) { wasDrag.current = false; event.stopPropagation(); event.preventDefault(); } };
   const onClick = (event: MouseEvent) => {
     if (event.target instanceof Element && event.target.closest('button')) return;
     const id = cardOf(event.target)?.dataset.id;
-    if (id) onOpen(id);
+    if (id) onOpen(layout.notes.get(id)?.id ?? id);
   };
 
   // ---- the keyboard. One card is in the order of the tab key, and the arrows go to the ones beside
 
-  const cardElement = (id: string) => world.current?.querySelector<HTMLElement>(`.nm-card[data-id="${CSS.escape(id)}"]`) ?? undefined;
+  const cardElement = (id: string) => world.current?.querySelector<HTMLElement>(`:is(.nm-card, .nm-piece)[data-id="${CSS.escape(id)}"]`) ?? undefined;
   const first = cards[0]?.id;
-  const roving = last && layout.boxes.has(last.id) ? last : undefined;
+  const roving = last && layout.all.has(last.id) ? last : undefined;
   // What was marked after it goes before the one that had the focus.
   const tabbable = roving?.aim === aim ? roving.id : marked ?? roving?.id ?? first;
   useKeptFocus(world, () => (tabbable === undefined ? undefined : cardElement(tabbable)));
@@ -219,11 +259,16 @@ export function MapView({ graph, marked, aim, followed, showErrors, onOpen, onSe
   };
   const onFocus = (event: FocusEvent) => {
     const card = cardOf(event.target);
+    if (!card && event.target.matches('.nm-drill:focus-visible')) {
+      const [own, whole] = [event.target.getBoundingClientRect(), world.current!.getBoundingClientRect()];
+      const { k } = camera.current;
+      show({ x: (own.left - whole.left) / k, y: (own.top - whole.top) / k, w: own.width / k, h: own.height / k });
+    }
     if (!card) return;
     setLast({ id: card.dataset.id!, aim });
     // Only with the keyboard: what was clicked is already in sight.
     if (aiming.current || !event.target.matches(':focus-visible')) return;
-    const box = layout.boxes.get(card.dataset.id!);
+    const box = layout.all.get(card.dataset.id!);
     if (event.target === card) return void (box && show(box));
     const [own, whole] = [event.target.getBoundingClientRect(), card.getBoundingClientRect()];
     const k = whole.width / card.offsetWidth;
@@ -239,13 +284,13 @@ export function MapView({ graph, marked, aim, followed, showErrors, onOpen, onSe
       cardElement(id)?.focus({ preventScroll: true });
     };
     if (isArrow && event.shiftKey) pan(key === 'ArrowLeft' ? 120 : key === 'ArrowRight' ? -120 : 0, key === 'ArrowUp' ? 120 : key === 'ArrowDown' ? -120 : 0);
-    else if (isArrow && card) focus(neighbour(layout.boxes, card.dataset.id!, key));
+    else if (isArrow && card) focus(neighbour(layout.all, card.dataset.id!, key));
     else if (key === 'Home') focus(first);
     else if (key === 'End') focus(cards.at(-1)?.id);
     else if (key === '+' || key === '=') zoom(1.3);
     else if (key === '-') zoom(1 / 1.3);
     else if (key === '0') onSeeAll();
-    else if ((key === 'Enter' || key === ' ') && event.target === card) onOpen(card!.dataset.id!);
+    else if ((key === 'Enter' || key === ' ') && event.target === card) onOpen(layout.notes.get(card!.dataset.id!)?.id ?? card!.dataset.id!);
     else return;
     event.preventDefault();
   };
@@ -260,13 +305,22 @@ export function MapView({ graph, marked, aim, followed, showErrors, onOpen, onSe
     >
       <div ref={world} className="nm-world" data-walking={marked !== undefined || undefined}>
         {layout.bands.map((band) => (
-          <div key={band.key} className="nm-band" data-kind={band.kind} style={{ left: band.x, top: band.y, width: band.w, height: band.h }}><h2>{band.title}</h2></div>
+          <div key={band.key} className="nm-band" data-kind={band.kind} style={{ left: band.x, top: band.y, width: band.w, height: band.h }}>
+            <h2><span>{band.title}</span>{band.isOpen !== undefined && (
+              <button type="button" className="nm-drill" data-band={band.key} aria-expanded={band.isOpen} aria-label={`What is behind the screens of ${band.title}`} title={`${band.isOpen ? 'Hide' : 'Show'} the commands, the read models and the events`} onClick={() => { toggled.current = band.key; onToggle(band.key); }}>
+                <span aria-hidden="true">{band.isOpen ? '▾' : '▸'}</span> Commands and events
+              </button>
+            )}</h2>
+          </div>
         ))}
         <Arrows graph={graph} layout={layout} current={marked} showErrors={showErrors} />
         {cards.map((facts) => {
           const { x, y } = layout.boxes.get(facts.id)!;
           return <Card key={facts.id} facts={facts} isMarked={facts.id === marked} tabbable={facts.id === tabbable} x={x} y={y} onOpen={onOpen} />;
         })}
+        {[...layout.notes.values()].map(({ key, id, kind, x, y, w }) => (
+          <NoteCard key={key} noteKey={key} kind={kind} name={names.get(id)?.name ?? id} of={names.get(id)?.of} isMarked={key === marked} tabbable={key === tabbable} x={x} y={y} w={w} />
+        ))}
       </div>
       <div className="nm-zoom" onPointerDown={(event) => event.stopPropagation()}>
         <button type="button" className="nm-tool" aria-label="Zoom out" title="Zoom out (−)" onClick={() => zoom(1 / 1.3)}><span aria-hidden="true">−</span></button>
@@ -276,14 +330,19 @@ export function MapView({ graph, marked, aim, followed, showErrors, onOpen, onSe
   );
 }
 
+/** Those of the short arrows, which have no kind. */
+const DOWN = 'down';
+const TIPS: string[] = [...EDGE_KINDS, 'shows', 'updates', DOWN];
+const HOLLOW = new Set(['open', 'next', 'failure']);
+
 /** The tip of each kind is another too, so that no arrow is told by its colour alone. */
 export function ArrowTips() {
   return (
     <svg className="nm-tips" width="0" height="0" aria-hidden="true">
       <defs>
-        {EDGE_KINDS.map((kind) => (
+        {TIPS.map((kind) => (
           <marker key={kind} id={`nm-${kind}`} data-kind={kind} viewBox="-1 -1 12 12" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
-            <path d={kind === 'open' || kind === 'next' ? 'M1 0.5L9 5L1 9.5' : 'M0 0L10 5L0 10z'} data-hollow={kind === 'open' || kind === 'next' || kind === 'failure' || undefined} />
+            <path d={kind === 'open' || kind === 'next' ? 'M1 0.5L9 5L1 9.5' : 'M0 0L10 5L0 10z'} data-hollow={HOLLOW.has(kind) || undefined} />
           </marker>
         ))}
       </defs>
@@ -291,15 +350,22 @@ export function ArrowTips() {
   );
 }
 
-const Arrows = memo(function Arrows({ graph, layout, current, showErrors }: { graph: Graph; layout: MapLayout; current: string | undefined; showErrors: boolean }) {
+const Arrows = memo(function Arrows({ graph, layout, current, showErrors }: { graph: Graph; layout: Places; current: string | undefined; showErrors: boolean }) {
   // The hidden ones keep their lane, so showing them moves no other.
-  const routes = useMemo(() => routesOf(graph.edges, layout), [graph, layout]);
-  const near = (edge: Edge) => edge.from === current || edge.to === current;
+  const { routes, drops, replaced } = useMemo(() => {
+    const links = linksOf(graph, [...layout.notes.values()]);
+    // A result whose way is drawn behind the screens, from the form to the screen it leads to, is not drawn twice.
+    const replaced = new Set(links.map(({ from, to }) => `${layout.notes.get(from)!.card} ${layout.notes.get(to)!.card}`));
+    return { routes: routesOf(graph.edges, layout, links), drops: dropsOf(layout), replaced };
+  }, [graph, layout]);
+  const near = ({ from, to }: { from: string; to: string }) => from === current || to === current;
+  const isDrawn = (edge: Arrow) => near(edge) || (edge.kind === 'failure' ? showErrors : edge.kind !== 'success' || !replaced.has(`${edge.from} ${edge.to}`));
   return (
     <svg className="nm-arrows" width={layout.width} height={layout.height} aria-hidden="true">
-      {routes.filter(({ edge }) => edge.kind !== 'failure' || showErrors || near(edge)).map(({ edge, points }) => (
+      {routes.filter(({ edge }) => isDrawn(edge)).map(({ edge, points }) => (
         <path key={`${edge.kind} ${edge.from} ${edge.to}`} d={pathOf(points)} data-kind={edge.kind} data-near={near(edge) || undefined} strokeDasharray={DASHES[edge.kind]} markerEnd={`url(#nm-${edge.kind})`} />
       ))}
+      {drops.map((drop) => <path key={`${drop.from} ${drop.to}`} d={pathOf(drop.points)} data-kind={DOWN} data-near={near(drop) || undefined} markerEnd={`url(#nm-${DOWN})`} />)}
     </svg>
   );
 });

@@ -2,7 +2,7 @@
 // is the host.
 //
 // Every scenario fails on an uncaught exception, a content security policy violation or a request out of the local test server. The policy
-// allows no inline style. Set ZENWAVE_SCREENSHOT_DIR to also save screenshots there.
+// allows no inline style, but for the diagrams. Set ZENWAVE_SCREENSHOT_DIR to also save screenshots there.
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -19,6 +19,7 @@ const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.js
 const shop = fixture('shop');
 const arcadia = fixture('arcadia');
 const clinic = fixture('clinic');
+const lanes = fixture('lanes');
 
 const CART = 'Buyer.Cart';
 const ORDERS = 'Buyer.MyOrders';
@@ -65,25 +66,29 @@ function copiesOf(graph, count) {
 
 describe('the navigation map in a browser', { skip }, () => {
   let server;
+  /** With the policy that a host has to give: Mermaid measures text with styles of its own. */
+  let drawing;
   let browser;
 
   before(async () => {
     server = await startServer(path.join(packageDirectory, 'webview'), { allowsInlineStyles: false });
+    drawing = await startServer(path.join(packageDirectory, 'webview'));
     browser = await launchBrowser(executable);
   });
 
   after(async () => {
     await browser?.close();
     await server?.close();
+    await drawing?.close();
   });
 
-  async function openPage(graph, { theme = 'vscode-light', width = 1400, height = 900, url = '/webview/index.html', calm = true, font, open, ...state } = {}) {
+  async function openPage(graph, { theme = 'vscode-light', width = 1400, height = 900, url = '/webview/index.html', calm = true, font, open, host = server, ...state } = {}) {
     const page = await browser.newPage();
     await page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     // Without the flights of the camera there is nothing to wait for. Said both ways: the machine has its own setting.
     await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: calm ? 'reduce' : 'no-preference' }] });
     await page.addInitScript(FAKE_VSCODE_API);
-    await page.goto(server.origin + url);
+    await page.goto(host.origin + url);
     await page.waitFor(`window.__sent.length > 0`);
     await page.evaluate(`document.body.className = '${theme}'`);
     if (font) await page.evaluate(`document.documentElement.style.setProperty('--vscode-font-family', ${JSON.stringify(font)})`);
@@ -134,7 +139,7 @@ describe('the navigation map in a browser', { skip }, () => {
     assert.deepEqual(await page.evaluate('window.__cspViolations ?? []'), [], 'CSP violations seen by the page');
     assert.deepEqual(page.failedRequests, [], 'failed requests');
     assert.deepEqual(page.logEntries.map((entry) => entry.text), [], 'the console');
-    for (const url of page.requests) assert.ok(server.localOrigins.some((origin) => url.startsWith(origin)) || /^(?:data|about):/.test(url), `request to ${url}`);
+    for (const url of page.requests) assert.ok([server, drawing].flatMap((one) => one.localOrigins).some((origin) => url.startsWith(origin)) || /^(?:data|about):/.test(url), `request to ${url}`);
   }
 
   async function shot(page, name) {
@@ -145,7 +150,7 @@ describe('the navigation map in a browser', { skip }, () => {
 
   /** The cards that are one over another. */
   const overlaps = (page) => page.evaluate(`(() => {
-    const all = [...document.querySelectorAll('.nm-card')].map((one) => [one.dataset.id, one.getBoundingClientRect()]);
+    const all = [...document.querySelectorAll('.nm-card, .nm-piece')].map((one) => [one.dataset.id, one.getBoundingClientRect()]);
     return all.flatMap(([a, one], index) => all.slice(index + 1).filter(([, two]) => one.left < two.right && two.left < one.right && one.top < two.bottom && two.top < one.bottom).map(([b]) => a + ' ' + b));
   })()`);
 
@@ -909,6 +914,128 @@ describe('the navigation map in a browser', { skip }, () => {
     await assertClean(page);
     assert.equal(await flies(await openPage(shop), zoomIn), false);
     assert.equal(await flies(await openPage(copiesOf(shop, 14), { calm: false }), zoomIn), false);
+  });
+
+  // ---- what is behind the screens
+
+  const O = 'Orders.OrderService';
+  const piece = (id) => `document.querySelector('.nm-piece[data-id^="${id}@"]')`;
+  const drill = (title) => `document.querySelector('.nm-drill[aria-label$=${JSON.stringify(title)}]')`;
+  const pieces = (page) => page.evaluate(`[...document.querySelectorAll('.nm-piece')].map((one) => one.dataset.id)`);
+  const EVERY = `[...document.querySelectorAll('.nm-check')].find((one) => one.textContent.includes('Commands')).querySelector('input')`;
+  const isDrawn = (page) => page.waitFor(`document.querySelector('.nm-overlay[open] .nm-diagram[data-drawn] svg')`);
+  const sheetTitle = (page) => page.evaluate(`document.querySelector('.nm-overlay[open] .nm-sheet h2')?.textContent`);
+
+  test('a lane opens what is behind its screens, alone, and closes it', async () => {
+    const page = await openPage(lanes);
+    assert.deepEqual(await pieces(page), [], 'closed to begin with');
+    assert.equal(await page.evaluate(`document.querySelectorAll('.nm-drill').length`), 3, 'none for what no journey uses');
+    const before = await arrows(page);
+    await click(page, drill('Buyer'));
+    assert.equal(await page.evaluate(`${drill('Buyer')}.getAttribute('aria-expanded')`), 'true');
+    const open = await pieces(page);
+    assert.ok(open.length >= 9 && open.every((id) => !id.includes('@Clerk') && !id.endsWith('@loose')), open.join());
+    const view = await box(page, `document.querySelector('.nm-view-port')`);
+    const title = await box(page, drill('Buyer'));
+    assert.ok(title.top >= view.top && title.left >= view.left && title.right <= view.right, 'the camera goes to the lane');
+    assert.ok(await zoom(page) >= 0.4, 'at a size that is read');
+    // Both ways to a read model: from the command, and from the event.
+    const now = await arrows(page);
+    assert.deepEqual(['shows', 'updates'].map((kind) => now.filter((one) => one === kind).length), [1, 2]);
+    assert.ok(now.includes('down') && !before.includes('down'));
+    assert.equal(now.filter((one) => one === 'success').length, before.filter((one) => one === 'success').length - 1, 'a result is not drawn twice');
+    assert.deepEqual(await overlaps(page), []);
+    await shot(page, 'lanes-buyer');
+    await click(page, drill('Buyer'));
+    assert.deepEqual([await pieces(page), await arrows(page)], [[], before]);
+    await page.evaluate(`${EVERY}.click()`);
+    assert.ok((await pieces(page)).some((id) => id.endsWith('@loose')));
+    assert.equal(await page.evaluate(`[...document.querySelectorAll('.nm-drill')].every((one) => one.getAttribute('aria-expanded') === 'true')`), true);
+    await shot(page, 'lanes-all');
+    await page.evaluate(`${EVERY}.click()`);
+    assert.deepEqual(await pieces(page), []);
+    await assertClean(page);
+  });
+
+  test('a map from a server that says nothing of commands and events has no lane to open', async () => {
+    const page = await openPage(shop);
+    assert.deepEqual(await page.evaluate(`[document.querySelectorAll('.nm-drill').length, document.querySelectorAll('.nm-check').length]`), [0, 1]);
+    await assertClean(page);
+  });
+
+  test('a command, a read model and an event have their diagram, where they come from and where they lead', async () => {
+    for (const theme of ['vscode-light', 'vscode-dark']) {
+      const page = await openPage(lanes, { theme, host: drawing });
+      await page.evaluate(`${EVERY}.click()`);
+      await page.evaluate(`${piece(`command:${O}.placeOrder`)}.click()`);
+      await isDrawn(page);
+      assert.equal(await sheetTitle(page), 'placeOrder');
+      assert.match(await page.evaluate(`${SHEET}.querySelector('.nm-diagram svg').textContent`), /OrderPlaced/);
+      await shot(page, `lanes-${theme}-command`);
+      const ways = `[...${SHEET}.querySelectorAll('.nm-onwards')].map((one) => [one.querySelector('h3').textContent, ...[...one.querySelectorAll('button')].map((each) => each.textContent)])`;
+      assert.deepEqual(await page.evaluate(ways), [['Asked for in', 'Place order, on Cart'], ['Publishes', 'OrderPlaced'], ['Then shows', 'listOrders']]);
+      await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-onwards button')].find((one) => one.textContent === 'OrderPlaced').click()`);
+      await isDrawn(page);
+      assert.deepEqual([await sheetTitle(page), await crumbs(page)], ['OrderPlaced', ['placeOrder', 'OrderPlaced']]);
+      assert.deepEqual(await page.evaluate(ways), [['Published by', 'placeOrder'], ['Sets off', 'reserveStock'], ['Flows that start with it', 'PlaceOrderFlow'], ['Flows that wait for it', 'ShipFlowdoes ship'], ['Flows with a timer from it', 'ShipFlowdoes giveUp'], ['Listeners', 'MailService.sendReceiptMail']]);
+      await shot(page, `lanes-${theme}-event`);
+      await page.evaluate(`${SHEET}.querySelector('[data-reaction=start] button').click()`);
+      assert.deepEqual((await sent(page, 'openSource')).at(-1).payload, { file: 'flows/place-order.zfl', line: 4, column: 3 });
+      await page.evaluate(`${from('zdl')}.click()`);
+      assert.equal((await sent(page, 'openSource')).at(-1).payload.file, 'models/orders.zdl');
+      await page.evaluate(`${CLOSE}.click()`);
+      assert.equal(await page.evaluate(`document.querySelector('.nm-piece[data-current]')?.dataset.id`), `event:Orders.OrderPlaced@${PLACE}`, 'the map marks where one was');
+      await page.evaluate(`${piece(`view:${O}.listOrders`)}.click()`);
+      await isDrawn(page);
+      assert.deepEqual((await page.evaluate(ways)).map(([title]) => title), ['Seen on', 'Comes from the command', 'Updated by the event']);
+      await shot(page, `lanes-${theme}-view`);
+      await assertClean(page);
+    }
+  });
+
+  test('without a ZDL there are the fields of the event model, and no diagram', async () => {
+    const page = await openPage(lanes);
+    await page.evaluate(`${EVERY}.click()`);
+    await page.evaluate(`${piece('event:Payments.PaymentRefunded')}.click()`);
+    assert.equal(await page.evaluate(`${SHEET}.querySelector('.nm-diagram')`), null);
+    assert.deepEqual(await page.evaluate(`[...${SHEET}.querySelectorAll('dt')].map((one) => one.textContent)`), ['orderId', 'lines']);
+    assert.equal(await page.evaluate(`${from('zdl')}`), null);
+    await assertClean(page);
+  });
+
+  test('a form goes to its command and a view to its read model, also with the lanes closed', async () => {
+    const page = await openPage(lanes, { host: drawing, open: PLACE });
+    await page.evaluate(`${SHEET}.querySelector('.nm-behind button').click()`);
+    await isDrawn(page);
+    assert.deepEqual([await sheetTitle(page), await crumbs(page)], ['placeOrder', ['Place order', 'placeOrder']]);
+    await page.evaluate(`${CLOSE}.click()`);
+    assert.equal(await marked(page), PLACE, 'the card above it, when it is not drawn');
+    await openCard(page, CART);
+    await page.evaluate(`${SHEET}.querySelector('.nm-behind button').click()`);
+    assert.equal(await sheetTitle(page), 'getCart');
+    await assertClean(page);
+  });
+
+  test('the keyboard goes down from a card to what is behind it, and opens it', async () => {
+    const page = await openPage(lanes, { host: drawing });
+    await page.evaluate(`document.querySelector('.nm-toggle').focus()`);
+    await press(page, 'Tab');
+    assert.equal(await page.evaluate(`document.activeElement.dataset.band`), 'actor:Buyer');
+    await press(page, 'Enter');
+    assert.equal(await page.evaluate(`document.activeElement.dataset.band`), 'actor:Buyer', 'the focus stays');
+    await page.evaluate(`${card(PLACE)}.focus()`);
+    await press(page, 'ArrowDown');
+    assert.equal(await focused(page), `command:${O}.placeOrder@${PLACE}`);
+    await press(page, 'ArrowDown');
+    assert.equal(await focused(page), `event:Orders.OrderPlaced@${PLACE}`);
+    await press(page, 'Enter');
+    assert.equal(await sheetTitle(page), 'OrderPlaced');
+    await press(page, 'Escape');
+    assert.equal(await focused(page), `event:Orders.OrderPlaced@${PLACE}`);
+    // It closes with the focus on something behind it.
+    await page.evaluate(`${drill('Buyer')}.click()`);
+    assert.notEqual(await page.evaluate('document.activeElement.tagName'), 'BODY');
+    await assertClean(page);
   });
 
   test('a map of more than a hundred screens answers', async (t) => {

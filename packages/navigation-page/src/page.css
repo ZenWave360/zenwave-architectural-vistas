@@ -27,6 +27,7 @@ body { padding: 0; overflow: hidden; font-family: var(--vscode-font-family, syst
   --nm-gap: #e2b340;
   --nm-gap-bg: rgba(226, 179, 64, .14);
   --nm-info: #75beff;
+  --nm-event: #f0a24b;
   color-scheme: dark;
   height: 100%;
   display: flex;
@@ -56,6 +57,7 @@ body { padding: 0; overflow: hidden; font-family: var(--vscode-font-family, syst
   --nm-gap: #8a5300;
   --nm-gap-bg: #fff3cf;
   --nm-info: #0063b1;
+  --nm-event: #b45309;
   color-scheme: light;
 }
 
@@ -101,13 +103,20 @@ body { padding: 0; overflow: hidden; font-family: var(--vscode-font-family, syst
 .nm-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .nm-flight { transition: transform .45s cubic-bezier(.3, .1, .2, 1); }
 .nm-band { position: absolute; border: 1px solid var(--nm-border); border-radius: 14px; background: var(--nm-band); }
-.nm-band h2 { position: absolute; left: 80px; right: 20px; top: 8px; overflow: hidden; text-overflow: ellipsis; font-size: 42px; line-height: 1.2; font-weight: 600; white-space: nowrap; }
+.nm-band h2 { position: absolute; left: 80px; right: 20px; top: 8px; display: flex; align-items: center; gap: 28px; font-size: 42px; line-height: 1.2; font-weight: 600; white-space: nowrap; }
+.nm-band h2 > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.nm-drill { flex: none; padding: 3px 18px; border: 2px solid var(--nm-muted); border-radius: 10px; color: var(--nm-fg); background: var(--nm-card); font: inherit; font-size: max(24px, calc(var(--nm-line, 2.2) * 8px)); font-weight: 400; cursor: pointer; }
+.nm-page .nm-drill:focus-visible { outline: calc(var(--nm-line) * 1.4px) solid var(--nm-focus); outline-offset: 4px; }
+.nm-drill:hover { background: var(--nm-head); }
 .nm-tips { position: absolute; }
 .nm-arrows { position: absolute; left: 0; top: 0; pointer-events: none; }
 .nm-page :is(path, marker)[data-kind='action'], .nm-page svg[data-kind='action'] { color: var(--nm-form); }
 .nm-page :is(path, marker)[data-kind='success'], .nm-page svg[data-kind='success'] { color: var(--nm-ok); }
 .nm-page :is(path, marker)[data-kind='failure'], .nm-page svg[data-kind='failure'] { color: var(--nm-bad); }
 .nm-page :is(path, marker):is([data-kind='open'], [data-kind='next']), .nm-page svg:is([data-kind='open'], [data-kind='next']) { color: var(--nm-muted); }
+.nm-page :is(path, marker)[data-kind='shows'], .nm-page svg[data-kind='shows'] { color: var(--nm-form); }
+.nm-page :is(path, marker)[data-kind='updates'], .nm-page svg[data-kind='updates'] { color: var(--nm-event); }
+.nm-page :is(path, marker)[data-kind='down'] { color: var(--nm-muted); }
 .nm-arrows path { fill: none; stroke: currentColor; stroke-width: var(--nm-line, 2.2); stroke-linecap: round; opacity: .85; }
 .nm-world[data-walking] .nm-arrows path { opacity: .22; }
 .nm-world[data-walking] .nm-arrows path[data-near] { opacity: 1; stroke-width: calc(var(--nm-line, 2.2) * 1.4); }
@@ -145,11 +154,26 @@ marker:is([data-kind='open'], [data-kind='next']) path[data-hollow] { fill: none
 .nm-world[data-far] .nm-word { font-size: 30px; }
 .nm-world[data-far] .nm-word small { font-size: 22px; }
 
+/* What is behind the screens, in the colours of Event Modeling whatever the theme. The size is NOTE in layout.ts */
+.nm-piece { position: absolute; height: 92px; padding: 9px 14px; overflow: hidden; border: 2px solid; border-radius: 6px; cursor: pointer; }
+.nm-page [data-kind='command']:is(.nm-piece), .nm-page [data-note='command'] { border-color: #1d4ed8; color: #0f2a5f; background: #bfdbfe; }
+.nm-page [data-kind='view']:is(.nm-piece), .nm-page [data-note='view'] { border-color: #15803d; color: #0b3d1e; background: #bbf7d0; }
+.nm-page [data-kind='event']:is(.nm-piece), .nm-page [data-note='event'] { border-color: #c2410c; color: #5a1f06; background: #fed7aa; }
+.nm-piece p { display: flex; align-items: baseline; gap: 10px; font-size: 18px; white-space: nowrap; }
+.nm-piece small { min-width: 0; overflow: hidden; font-size: 15px; text-overflow: ellipsis; }
+.nm-piece h4 { margin: 3px 0 0; overflow: hidden; font-size: 28px; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.nm-piece:hover { filter: brightness(1.06); }
+.nm-piece[data-current] { box-shadow: 0 0 0 calc(var(--nm-line) * 3px) color-mix(in srgb, var(--nm-focus) 55%, transparent); }
+.nm-page .nm-piece:focus-visible { outline: calc(var(--nm-line) * 1.4px) solid var(--nm-focus); outline-offset: 4px; }
+.nm-world[data-far] .nm-piece p { display: none; }
+.nm-world[data-far] .nm-piece h4 { margin-top: 12px; font-size: 34px; }
+
 /* A screen over the map. The dialog is as large as the window, so that it is what is behind the box. */
 .nm-overlay { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 16px; border: 0; color: inherit; background: rgba(0, 0, 0, .5); }
 .nm-overlay[open] { display: grid; place-items: center; }
 .nm-overlay::backdrop { background: none; }
 .nm-over { display: flex; flex-direction: column; width: min(560px, 100%); max-height: 100%; min-height: 0; border: 1px solid var(--nm-border); border-radius: 10px; background: var(--nm-card); box-shadow: 0 8px 30px rgba(0, 0, 0, .45); overflow: hidden; }
+.nm-over[data-wide] { width: min(1240px, 100%); }
 .nm-walk { flex: none; display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; border-bottom: 1px solid var(--nm-border); background: var(--nm-panel); }
 .nm-close { flex: none; width: 28px; padding: 0; }
 .nm-scroll { flex: 0 1 auto; min-height: 0; overflow: hidden auto; }
@@ -212,6 +236,18 @@ marker:is([data-kind='open'], [data-kind='next']) path[data-hollow] { fill: none
 .nm-button[aria-disabled] { border-color: var(--nm-border); color: var(--nm-muted); cursor: default; }
 .nm-mark { margin-right: 5px; }
 .nm-operations { margin-bottom: 6px !important; font-size: 12px; overflow-wrap: anywhere; }
+
+/* A command, a read model or an event */
+.nm-sheet[data-kind='command'] > .nm-bar { border-left-color: #1d4ed8; }
+.nm-sheet[data-kind='view'] > .nm-bar { border-left-color: #15803d; }
+.nm-sheet[data-kind='event'] > .nm-bar { border-left-color: #c2410c; }
+.nm-text { margin-bottom: 10px !important; white-space: pre-line; }
+.nm-diagram { margin-bottom: 12px; overflow: auto; }
+.nm-diagram svg { display: block; max-height: 68vh; margin: 0 auto; }
+.nm-onwards { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.nm-onwards h3 { min-width: 12em; font-size: 12px; font-weight: 600; }
+.nm-behind { margin-bottom: 8px !important; font-size: 12px; }
+.nm-view .nm-behind { margin: 0 !important; padding: 3px 8px 5px; }
 
 /* The places to choose from */
 .nm-menu { position: fixed; z-index: 3; display: flex; flex-direction: column; max-width: calc(100vw - 8px); max-height: calc(100vh - 8px); padding: 4px; overflow: auto; border: 1px solid var(--nm-border); border-radius: 5px; color: var(--vscode-menu-foreground, var(--nm-fg)); background: var(--vscode-menu-background, var(--nm-card)); box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }

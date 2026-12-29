@@ -54,7 +54,7 @@ Serve the whole `webview/` directory from one location (in VS Code, add it to `l
 default-src 'none'; script-src ${cspSource}; style-src ${cspSource}
 ```
 
-VS Code puts a `<style>` of its own in a webview, which needs `'unsafe-inline'` in `style-src`. The page does not.
+`style-src` needs `'unsafe-inline'` for the diagrams of the commands, the read models and the events: Mermaid measures text with styles that it inserts itself. The rest of the page needs none.
 
 The page follows the theme of the host: VS Code's `--vscode-*` variables, and the classes `vscode-dark`, `vscode-light`, `vscode-high-contrast` and
 `vscode-high-contrast-light` of `body`, or the system preference without them. It fills the webview. With `prefers-reduced-motion` the map does not fly,

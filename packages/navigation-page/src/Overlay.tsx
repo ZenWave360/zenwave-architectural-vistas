@@ -1,6 +1,7 @@
 /* A screen that opens over the map, and is walked there (spec:flows/navigation-map#nav-r19). */
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { useKeptFocus } from '@zenwave360/vistas-webview-bridge/react';
+import { noteOf } from './behind.ts';
 import { SHEET_TITLE, SheetOf, type SheetActions } from './Sheet.tsx';
 import type { Graph } from './types.ts';
 
@@ -71,7 +72,7 @@ export function Overlay({ graph, trail, titles, crumbs, said, error, actions, on
   const hidden = Math.max(0, trail.length - crumbs);
   return (
     <dialog ref={dialog} className="nm-overlay" aria-modal="true" aria-labelledby={SHEET_TITLE} onClick={onClick} onKeyDown={onKeyDown} onCancel={(event) => { event.preventDefault(); onClose(); }} onClose={onClose}>
-      <div className="nm-over">
+      <div className="nm-over" data-wide={noteOf(current) !== undefined || undefined}>
         <div className="nm-walk">
           <button type="button" className="nm-tool" title={trail.length > 1 ? 'Back (Backspace)' : 'Back to the map (Backspace)'} onClick={onBack}>Back</button>
           <nav className="nm-crumbs" aria-label="What was walked">

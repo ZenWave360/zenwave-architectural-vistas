@@ -3,6 +3,7 @@ import { Fragment, memo, type CSSProperties } from 'react';
 import { WORDS, type Archetype, type Block } from './archetype.ts';
 import { Drawing } from './Drawing.tsx';
 import { CARD } from './layout.ts';
+import type { NoteKind } from './behind.ts';
 import type { EdgeKind } from './types.ts';
 import { waysShown, type Way } from './ways.ts';
 import { piecesOf } from './words.ts';
@@ -33,6 +34,32 @@ function fitOf(title: string): CSSProperties | undefined {
   const size = Math.floor(TITLE_WIDTH / width * 100);
   return size < SMALLEST_TITLE ? undefined : { '--nm-fit': `${size}px` } as CSSProperties;
 }
+
+export const NOTE_WORDS: Record<NoteKind, string> = { command: 'Command', view: 'Read model', event: 'Event' };
+
+export interface NoteProps {
+  noteKey: string;
+  kind: NoteKind;
+  /** As the model writes it: it is what one looks for in the code. */
+  name: string;
+  /** Its module or its service. */
+  of: string | undefined;
+  isMarked: boolean;
+  tabbable: boolean;
+  x: number;
+  y: number;
+  w: number;
+}
+
+/** Something behind a screen (spec:flows/navigation-map#nav-r20). In the colours of Event Modeling, and with its word. */
+export const NoteCard = memo(function NoteCard({ noteKey, kind, name, of, isMarked, tabbable, x, y, w }: NoteProps) {
+  return (
+    <article className="nm-piece" data-id={noteKey} data-kind={kind} data-current={isMarked || undefined} role="group" aria-label={`${NOTE_WORDS[kind]}: ${name}`} aria-current={isMarked || undefined} tabIndex={tabbable ? 0 : -1} style={{ left: x, top: y, width: w }}>
+      <p><b>{NOTE_WORDS[kind]}</b>{of && <small>{of}</small>}</p>
+      <h4 title={name}>{name}</h4>
+    </article>
+  );
+});
 
 /** What a card has of the graph. It is made once for each graph, so a card is drawn again only when it is another one. */
 export interface CardFacts {
