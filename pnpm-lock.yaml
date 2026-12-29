@@ -111,6 +111,34 @@ importers:
         specifier: ^7.3.0
         version: 7.3.6(@types/node@25.9.5)
 
+  apps/navigation-webview:
+    dependencies:
+      '@zenwave360/vistas-navigation-page':
+        specifier: workspace:*
+        version: link:../../packages/navigation-page
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^18.2.55
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ^18.2.19
+        version: 18.3.7(@types/react@18.3.31)
+      '@vitejs/plugin-react':
+        specifier: ^5.1.2
+        version: 5.2.0(vite@7.3.6(@types/node@25.9.5))
+      typescript:
+        specifier: ^5.3.3
+        version: 5.9.3
+      vite:
+        specifier: ^7.3.0
+        version: 7.3.6(@types/node@25.9.5)
+
   apps/stategraph-webview:
     dependencies:
       '@zenwave360/vistas-eventflow':
@@ -175,6 +203,9 @@ importers:
 
   packages/dossier-page:
     dependencies:
+      '@zenwave360/vistas-webview-bridge':
+        specifier: workspace:*
+        version: link:../webview-bridge
       dompurify:
         specifier: 3.4.17
         version: 3.4.17
@@ -303,6 +334,40 @@ importers:
         specifier: ^5.3.3
         version: 5.9.3
 
+  packages/navigation-page:
+    dependencies:
+      '@zenwave360/vistas-webview-bridge':
+        specifier: workspace:*
+        version: link:../webview-bridge
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^18.2.55
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ^18.2.19
+        version: 18.3.7(@types/react@18.3.31)
+      typescript:
+        specifier: ^5.3.3
+        version: 5.9.3
+      vite:
+        specifier: ^7.3.0
+        version: 7.3.6(@types/node@25.9.5)
+
+  packages/navigation-webview:
+    devDependencies:
+      '@zenwave360/vistas-navigation-webview-app':
+        specifier: workspace:*
+        version: link:../../apps/navigation-webview
+      typescript:
+        specifier: ^5.3.3
+        version: 5.9.3
+
   packages/stategraph-page:
     dependencies:
       '@zenwave360/vistas-eventflow':
@@ -336,6 +401,22 @@ importers:
       typescript:
         specifier: ^5.3.3
         version: 5.9.3
+
+  packages/webview-bridge:
+    dependencies:
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+    devDependencies:
+      '@types/react':
+        specifier: ^18.2.55
+        version: 18.3.31
+      typescript:
+        specifier: ^5.3.3
+        version: 5.9.3
+      vite:
+        specifier: ^7.3.0
+        version: 7.3.6(@types/node@25.9.5)
 
 packages:
 

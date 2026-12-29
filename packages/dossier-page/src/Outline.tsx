@@ -1,6 +1,6 @@
 import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { ancestors, count, fold, isOnly, markOf, placeOf, rowsOf, type Mark, type Only, type Row } from './tree.ts';
-import { useKeptFocus } from './focus.ts';
+import { useKeptFocus } from '@zenwave360/vistas-webview-bridge/react';
 import type { DossierNode } from './types.ts';
 
 /** What each kind is called, and the letters of its badge. The parts, the groups and the blocks of a flow have none: they are not elements. */

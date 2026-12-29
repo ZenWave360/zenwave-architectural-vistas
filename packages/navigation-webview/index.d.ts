@@ -1,0 +1,66 @@
+export declare const NAVIGATION_WEBVIEW_PROTOCOL: 'zenwave.navigation.webview';
+export declare const NAVIGATION_WEBVIEW_PROTOCOL_VERSION: 1;
+export declare const NAVIGATION_WEBVIEW_DIRECTORY: 'webview';
+export declare const NAVIGATION_WEBVIEW_ENTRY: 'webview/index.html';
+export declare const NAVIGATION_WEBVIEW_INBOUND_MESSAGES: readonly ['state', 'error'];
+export declare const NAVIGATION_WEBVIEW_OUTBOUND_MESSAGES: readonly ['ready', 'openSource'];
+
+/** Where something is in a file. Lines and columns are 1-based. */
+export interface NavigationPlace {
+  /** As in the graph: with zenwave/navigationMap, a URI. */
+  file: string;
+  line: number;
+  column: number;
+}
+
+/**
+ * The graph as dsl-kotlin writes it (spec:flows/navigation-map#nav-r9): the `graph` of zenwave/navigationMap, passed through unchanged. The
+ * page reads the inside itself and ignores what it does not know, so a host needs no more than this.
+ */
+export interface NavigationGraph {
+  screens: { id: string; [field: string]: unknown }[];
+  actions: { id: string; screen: string; [field: string]: unknown }[];
+  views: unknown[];
+  edges: unknown[];
+  unused: unknown[];
+  findings: unknown[];
+  files: unknown[];
+  [extra: string]: unknown;
+}
+
+/** Host to page: what to show. A field that is left out keeps what the page has. */
+export interface StateMessage {
+  type: 'state';
+  payload: {
+    /** Grows with every new state. The page drops a state with a smaller one than it has. */
+    revision: number;
+    /** What the map is of, such as the name of the folder. */
+    title?: string;
+    graph?: NavigationGraph;
+    /**
+     * The id of a screen, an action or an unused service. The page marks its card and brings it into sight, without opening it. With a
+     * screen open over the map, it shows that card there. It acts only when it is not the `focus` it had, so it can be in every state.
+     * One that is not in the graph yet waits for it. To ask again for the same one, send `null` before.
+     */
+    focus?: string | null;
+  };
+}
+
+/** Host to page: something could not be done. It stays until a state with a greater `revision`, or until the user dismisses it. */
+export interface ErrorMessage {
+  type: 'error';
+  payload: { message: string };
+}
+
+export type NavigationWebviewInboundMessage = StateMessage | ErrorMessage;
+
+/** Page to host, sent once when the page has loaded. The host answers with the first state. */
+export interface ReadyMessage {
+  type: 'ready';
+  payload: { protocol: typeof NAVIGATION_WEBVIEW_PROTOCOL; protocolVersion: number };
+}
+
+/** The user wants to see where what a screen has, or a finding, comes from. */
+export interface OpenSourceMessage { type: 'openSource'; payload: NavigationPlace }
+
+export type NavigationWebviewOutboundMessage = ReadyMessage | OpenSourceMessage;

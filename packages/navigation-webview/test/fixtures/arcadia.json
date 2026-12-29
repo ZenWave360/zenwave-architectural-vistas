@@ -1,0 +1,1242 @@
+{
+    "screens": [
+        {
+            "id": "Customer.Checkout",
+            "actor": "Customer",
+            "actorTitle": "Customer",
+            "title": "Checkout",
+            "origin": "model",
+            "isEntry": true,
+            "views": [
+                "CatalogProducts.ProductCatalogService.listProductsOnSale"
+            ],
+            "actions": [
+                "Customer.Checkout/OrdersCheckout.OrdersCheckoutService.startOrderCheckout"
+            ],
+            "journeys": [
+                "customer-order-all-endings",
+                "Customer gets the piece",
+                "Customer is too late",
+                "Customer gets the order cancelled"
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/customer-order-all-endings.mmd",
+                    "line": 5,
+                    "column": 10,
+                    "endColumn": 27
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 12,
+                    "column": 10,
+                    "endColumn": 27
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 25,
+                    "column": 10,
+                    "endColumn": 27
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 38,
+                    "column": 10,
+                    "endColumn": 27
+                }
+            ]
+        },
+        {
+            "id": "Customer.?OrdersCheckout.OrdersCheckoutService.getOrder",
+            "actor": "Customer",
+            "actorTitle": "Customer",
+            "title": "Order",
+            "origin": "unnamed",
+            "isEntry": false,
+            "views": [
+                "OrdersCheckout.OrdersCheckoutService.getOrder"
+            ],
+            "actions": [],
+            "journeys": [
+                "customer-order-all-endings",
+                "Customer gets the piece",
+                "Customer gets the order cancelled"
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/customer-order-all-endings.mmd",
+                    "line": 10,
+                    "column": 11,
+                    "endColumn": 34
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order-all-endings.mmd",
+                    "line": 18,
+                    "column": 11,
+                    "endColumn": 34
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 15,
+                    "column": 11,
+                    "endColumn": 34
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 41,
+                    "column": 11,
+                    "endColumn": 34
+                }
+            ]
+        },
+        {
+            "id": "WarehouseOperator.OrdersToPrepare",
+            "actor": "WarehouseOperator",
+            "actorTitle": "Warehouse operator",
+            "title": "Orders to prepare",
+            "origin": "model",
+            "isEntry": true,
+            "views": [
+                "FulfillmentShipping.WarehouseService.listFulfillmentsToPick"
+            ],
+            "actions": [
+                "WarehouseOperator.OrdersToPrepare/FulfillmentShipping.WarehouseService.createPickingWave"
+            ],
+            "journeys": [
+                "warehouse"
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/warehouse.mmd",
+                    "line": 7,
+                    "column": 10,
+                    "endColumn": 43
+                }
+            ]
+        },
+        {
+            "id": "WarehouseOperator.PickingList",
+            "actor": "WarehouseOperator",
+            "actorTitle": "Warehouse operator",
+            "title": "Picking list",
+            "origin": "model",
+            "isEntry": false,
+            "views": [
+                "FulfillmentShipping.WarehouseService.getPickingWave"
+            ],
+            "actions": [
+                "WarehouseOperator.PickingList/FulfillmentShipping.WarehouseService.completePickingWave"
+            ],
+            "journeys": [
+                "warehouse"
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/warehouse.mmd",
+                    "line": 12,
+                    "column": 10,
+                    "endColumn": 39
+                }
+            ]
+        },
+        {
+            "id": "WarehouseOperator.PackingTable",
+            "actor": "WarehouseOperator",
+            "actorTitle": "Warehouse operator",
+            "title": "Packing table",
+            "origin": "model",
+            "isEntry": false,
+            "views": [
+                "FulfillmentShipping.WarehouseService.listFulfillmentsToPack"
+            ],
+            "actions": [
+                "WarehouseOperator.PackingTable/FulfillmentShipping.WarehouseService.markReadyToShip"
+            ],
+            "journeys": [
+                "warehouse"
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/warehouse.mmd",
+                    "line": 17,
+                    "column": 10,
+                    "endColumn": 40
+                }
+            ]
+        }
+    ],
+    "actions": [
+        {
+            "id": "Customer.Checkout/OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+            "screen": "Customer.Checkout",
+            "module": "OrdersCheckout",
+            "service": "OrdersCheckoutService",
+            "name": "startOrderCheckout",
+            "title": "Start order checkout",
+            "description": "Persists the Order only on OrderCreated; StockUnavailable answers 409 and persists nothing (P-03 A).",
+            "isInZdl": true,
+            "states": [],
+            "input": [
+                {
+                    "name": "customerId",
+                    "title": "Customer id",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "origin": "missing"
+                },
+                {
+                    "name": "customerEmail",
+                    "title": "Customer email",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "origin": "typed"
+                },
+                {
+                    "name": "paymentMethodId",
+                    "title": "Payment method id",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "origin": "missing"
+                },
+                {
+                    "name": "currency",
+                    "title": "Currency",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "origin": "shown"
+                },
+                {
+                    "name": "items",
+                    "title": "Items",
+                    "type": "OrderItemInput",
+                    "isList": true,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "origin": "typed"
+                },
+                {
+                    "name": "shippingAddress",
+                    "title": "Shipping address",
+                    "type": "ShippingAddressInput",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "origin": "typed"
+                }
+            ],
+            "results": [
+                {
+                    "kind": "event",
+                    "name": "PaymentCaptured",
+                    "title": "Payment captured",
+                    "description": null,
+                    "to": "Customer.?OrdersCheckout.OrdersCheckoutService.getOrder",
+                    "staysOnForm": false,
+                    "page": null
+                },
+                {
+                    "kind": "event",
+                    "name": "StockUnavailable",
+                    "title": "Stock unavailable",
+                    "description": null,
+                    "to": "Customer.Checkout",
+                    "staysOnForm": false,
+                    "page": null
+                },
+                {
+                    "kind": "event",
+                    "name": "OrderCancelled",
+                    "title": "Order cancelled",
+                    "description": null,
+                    "to": "Customer.?OrdersCheckout.OrdersCheckoutService.getOrder",
+                    "staysOnForm": false,
+                    "page": null
+                }
+            ],
+            "journeys": [
+                "customer-order-all-endings",
+                "Customer gets the piece",
+                "Customer is too late",
+                "Customer gets the order cancelled"
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/customer-order-all-endings.mmd",
+                    "line": 6,
+                    "column": 11,
+                    "endColumn": 44
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 13,
+                    "column": 11,
+                    "endColumn": 44
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 26,
+                    "column": 11,
+                    "endColumn": 44
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 39,
+                    "column": 11,
+                    "endColumn": 44
+                }
+            ],
+            "zdl": {
+                "file": "models/orders-checkout-domain-model.zdl",
+                "line": 117,
+                "column": 5,
+                "endColumn": 23
+            }
+        },
+        {
+            "id": "WarehouseOperator.OrdersToPrepare/FulfillmentShipping.WarehouseService.createPickingWave",
+            "screen": "WarehouseOperator.OrdersToPrepare",
+            "module": "FulfillmentShipping",
+            "service": "WarehouseService",
+            "name": "createPickingWave",
+            "title": "Create picking wave",
+            "description": null,
+            "isInZdl": true,
+            "states": [],
+            "input": [
+                {
+                    "name": "fulfillmentIds",
+                    "title": "Fulfillment ids",
+                    "type": "String",
+                    "isList": true,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "origin": "shown"
+                }
+            ],
+            "results": [
+                {
+                    "kind": "event",
+                    "name": "PickingWaveCreated",
+                    "title": "Picking wave created",
+                    "description": null,
+                    "to": "WarehouseOperator.PickingList",
+                    "staysOnForm": false,
+                    "page": null
+                }
+            ],
+            "journeys": [
+                "warehouse"
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/warehouse.mmd",
+                    "line": 8,
+                    "column": 11,
+                    "endColumn": 48
+                }
+            ],
+            "zdl": {
+                "file": "models/fulfillment-shipping-domain-model.zdl",
+                "line": 189,
+                "column": 5,
+                "endColumn": 22
+            }
+        },
+        {
+            "id": "WarehouseOperator.PickingList/FulfillmentShipping.WarehouseService.completePickingWave",
+            "screen": "WarehouseOperator.PickingList",
+            "module": "FulfillmentShipping",
+            "service": "WarehouseService",
+            "name": "completePickingWave",
+            "title": "Complete picking wave",
+            "description": "Everything on the list is in the packing area.",
+            "isInZdl": true,
+            "states": [
+                "OPEN"
+            ],
+            "input": [
+                {
+                    "name": "id",
+                    "title": "Id",
+                    "type": null,
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "origin": "shown"
+                }
+            ],
+            "results": [
+                {
+                    "kind": "event",
+                    "name": "PickingWaveCompleted",
+                    "title": "Picking wave completed",
+                    "description": null,
+                    "to": "WarehouseOperator.PackingTable",
+                    "staysOnForm": false,
+                    "page": null
+                }
+            ],
+            "journeys": [
+                "warehouse"
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/warehouse.mmd",
+                    "line": 13,
+                    "column": 11,
+                    "endColumn": 50
+                }
+            ],
+            "zdl": {
+                "file": "models/fulfillment-shipping-domain-model.zdl",
+                "line": 196,
+                "column": 5,
+                "endColumn": 24
+            }
+        },
+        {
+            "id": "WarehouseOperator.PackingTable/FulfillmentShipping.WarehouseService.markReadyToShip",
+            "screen": "WarehouseOperator.PackingTable",
+            "module": "FulfillmentShipping",
+            "service": "WarehouseService",
+            "name": "markReadyToShip",
+            "title": "Mark ready to ship",
+            "description": "The parcel is closed and labelled.",
+            "isInZdl": true,
+            "states": [
+                "RELEASED"
+            ],
+            "input": [
+                {
+                    "name": "id",
+                    "title": "Id",
+                    "type": null,
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "origin": "shown"
+                },
+                {
+                    "name": "carrierCode",
+                    "title": "Carrier code",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "origin": "shown"
+                },
+                {
+                    "name": "trackingNumber",
+                    "title": "Tracking number",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null,
+                    "origin": "shown"
+                }
+            ],
+            "results": [
+                {
+                    "kind": "event",
+                    "name": "FulfillmentReadyToShip",
+                    "title": "Fulfillment ready to ship",
+                    "description": null,
+                    "to": "WarehouseOperator.PackingTable",
+                    "staysOnForm": false,
+                    "page": null
+                }
+            ],
+            "journeys": [
+                "warehouse"
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/warehouse.mmd",
+                    "line": 18,
+                    "column": 11,
+                    "endColumn": 46
+                }
+            ],
+            "zdl": {
+                "file": "models/fulfillment-shipping-domain-model.zdl",
+                "line": 203,
+                "column": 5,
+                "endColumn": 20
+            }
+        }
+    ],
+    "views": [
+        {
+            "id": "CatalogProducts.ProductCatalogService.listProductsOnSale",
+            "module": "CatalogProducts",
+            "service": "ProductCatalogService",
+            "name": "listProductsOnSale",
+            "title": "Products on sale",
+            "description": "PUBLISHED products whose launchAt has passed.",
+            "kind": "list",
+            "type": "ProductOnSale",
+            "input": [],
+            "output": [
+                {
+                    "name": "productId",
+                    "title": "Product id",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "sku",
+                    "title": "Sku",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "name",
+                    "title": "Name",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "description",
+                    "title": "Description",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "price",
+                    "title": "Price",
+                    "type": "BigDecimal",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "currency",
+                    "title": "Currency",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "editionSize",
+                    "title": "Edition size",
+                    "type": "Integer",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "launchAt",
+                    "title": "Launch at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                }
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/customer-order-all-endings.mmd",
+                    "line": 4,
+                    "column": 11,
+                    "endColumn": 45
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order-all-endings.mmd",
+                    "line": 14,
+                    "column": 11,
+                    "endColumn": 45
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 11,
+                    "column": 11,
+                    "endColumn": 45
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 24,
+                    "column": 11,
+                    "endColumn": 45
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 28,
+                    "column": 11,
+                    "endColumn": 45
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 37,
+                    "column": 11,
+                    "endColumn": 45
+                }
+            ],
+            "zdl": {
+                "file": "models/catalog-products-domain-model.zdl",
+                "line": 94,
+                "column": 5,
+                "endColumn": 23
+            }
+        },
+        {
+            "id": "OrdersCheckout.OrdersCheckoutService.getOrder",
+            "module": "OrdersCheckout",
+            "service": "OrdersCheckoutService",
+            "name": "getOrder",
+            "title": "Order",
+            "description": "The customer follows the order here: CREATED, CONFIRMED, or CANCELLED with its reason.",
+            "kind": "detail",
+            "type": "Order",
+            "input": [
+                {
+                    "name": "id",
+                    "title": "Id",
+                    "type": null,
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null
+                }
+            ],
+            "output": [
+                {
+                    "name": "orderId",
+                    "title": "Order id",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "status",
+                    "title": "Status",
+                    "type": "OrderStatus",
+                    "isList": false,
+                    "required": true,
+                    "values": [
+                        "CREATED",
+                        "CONFIRMED",
+                        "CANCELLED"
+                    ],
+                    "description": null
+                },
+                {
+                    "name": "customerId",
+                    "title": "Customer id",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": "Customer snapshot taken at checkout (there is no customers bounded context yet)."
+                },
+                {
+                    "name": "customerEmail",
+                    "title": "Customer email",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "paymentMethodId",
+                    "title": "Payment method id",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "items",
+                    "title": "Items",
+                    "type": "OrderItem",
+                    "isList": true,
+                    "required": true,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "shippingAddress",
+                    "title": "Shipping address",
+                    "type": "ShippingAddress",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "totalAmount",
+                    "title": "Total amount",
+                    "type": "BigDecimal",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "currency",
+                    "title": "Currency",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "createdAt",
+                    "title": "Created at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "confirmedAt",
+                    "title": "Confirmed at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "cancelledAt",
+                    "title": "Cancelled at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "cancellationReason",
+                    "title": "Cancellation reason",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                }
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/customer-order-all-endings.mmd",
+                    "line": 10,
+                    "column": 11,
+                    "endColumn": 34
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order-all-endings.mmd",
+                    "line": 18,
+                    "column": 11,
+                    "endColumn": 34
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 15,
+                    "column": 11,
+                    "endColumn": 34
+                },
+                {
+                    "file": "eventmodeling/mermaid/customer-order.md",
+                    "line": 41,
+                    "column": 11,
+                    "endColumn": 34
+                }
+            ],
+            "zdl": {
+                "file": "models/orders-checkout-domain-model.zdl",
+                "line": 155,
+                "column": 5,
+                "endColumn": 13
+            }
+        },
+        {
+            "id": "FulfillmentShipping.WarehouseService.listFulfillmentsToPick",
+            "module": "FulfillmentShipping",
+            "service": "WarehouseService",
+            "name": "listFulfillmentsToPick",
+            "title": "Fulfillments to pick",
+            "description": "RELEASED and in no wave, the oldest first.",
+            "kind": "list",
+            "type": "FulfillmentToPrepare",
+            "input": [],
+            "output": [
+                {
+                    "name": "fulfillmentId",
+                    "title": "Fulfillment id",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "orderId",
+                    "title": "Order id",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "items",
+                    "title": "Items",
+                    "type": "FulfillmentItem",
+                    "isList": true,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "paymentCapturedAt",
+                    "title": "Payment captured at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                }
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/warehouse.mmd",
+                    "line": 5,
+                    "column": 11,
+                    "endColumn": 53
+                }
+            ],
+            "zdl": {
+                "file": "models/fulfillment-shipping-domain-model.zdl",
+                "line": 186,
+                "column": 5,
+                "endColumn": 27
+            }
+        },
+        {
+            "id": "FulfillmentShipping.WarehouseService.getPickingWave",
+            "module": "FulfillmentShipping",
+            "service": "WarehouseService",
+            "name": "getPickingWave",
+            "title": "Picking wave",
+            "description": "The list to walk the shelves with.",
+            "kind": "detail",
+            "type": "PickingWave",
+            "input": [
+                {
+                    "name": "id",
+                    "title": "Id",
+                    "type": null,
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null
+                }
+            ],
+            "output": [
+                {
+                    "name": "pickingWaveId",
+                    "title": "Picking wave id",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "status",
+                    "title": "Status",
+                    "type": "PickingWaveStatus",
+                    "isList": false,
+                    "required": true,
+                    "values": [
+                        "OPEN",
+                        "COMPLETED"
+                    ],
+                    "description": null
+                },
+                {
+                    "name": "fulfillmentIds",
+                    "title": "Fulfillment ids",
+                    "type": "String",
+                    "isList": true,
+                    "required": true,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "items",
+                    "title": "Items",
+                    "type": "PickingItem",
+                    "isList": true,
+                    "required": true,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "createdAt",
+                    "title": "Created at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "completedAt",
+                    "title": "Completed at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                }
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/warehouse.mmd",
+                    "line": 10,
+                    "column": 11,
+                    "endColumn": 45
+                }
+            ],
+            "zdl": {
+                "file": "models/fulfillment-shipping-domain-model.zdl",
+                "line": 192,
+                "column": 5,
+                "endColumn": 19
+            }
+        },
+        {
+            "id": "FulfillmentShipping.WarehouseService.listFulfillmentsToPack",
+            "module": "FulfillmentShipping",
+            "service": "WarehouseService",
+            "name": "listFulfillmentsToPack",
+            "title": "Fulfillments to pack",
+            "description": "RELEASED, and its wave is COMPLETED.",
+            "kind": "list",
+            "type": "Fulfillment",
+            "input": [],
+            "output": [
+                {
+                    "name": "fulfillmentId",
+                    "title": "Fulfillment id",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "orderId",
+                    "title": "Order id",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "customerId",
+                    "title": "Customer id",
+                    "type": "String",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "status",
+                    "title": "Status",
+                    "type": "FulfillmentStatus",
+                    "isList": false,
+                    "required": true,
+                    "values": [
+                        "SCHEDULED",
+                        "READY_TO_SHIP",
+                        "FAILED",
+                        "CANCELLED",
+                        "RELEASED"
+                    ],
+                    "description": null
+                },
+                {
+                    "name": "shippingAddress",
+                    "title": "Shipping address",
+                    "type": "ShippingAddress",
+                    "isList": false,
+                    "required": true,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "items",
+                    "title": "Items",
+                    "type": "FulfillmentItem",
+                    "isList": true,
+                    "required": true,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "carrierCode",
+                    "title": "Carrier code",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "trackingNumber",
+                    "title": "Tracking number",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "scheduledAt",
+                    "title": "Scheduled at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "readyAt",
+                    "title": "Ready at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "failedAt",
+                    "title": "Failed at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "failureReason",
+                    "title": "Failure reason",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "paymentCapturedAt",
+                    "title": "Payment captured at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": "Set from PaymentCaptured, when the Fulfillment is RELEASED to the warehouse."
+                },
+                {
+                    "name": "pickingWaveId",
+                    "title": "Picking wave id",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": "The wave it is or was collected in."
+                },
+                {
+                    "name": "cancelledAt",
+                    "title": "Cancelled at",
+                    "type": "Instant",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                },
+                {
+                    "name": "cancellationReason",
+                    "title": "Cancellation reason",
+                    "type": "String",
+                    "isList": false,
+                    "required": false,
+                    "values": [],
+                    "description": null
+                }
+            ],
+            "sources": [
+                {
+                    "file": "eventmodeling/mermaid/warehouse.mmd",
+                    "line": 15,
+                    "column": 11,
+                    "endColumn": 53
+                },
+                {
+                    "file": "eventmodeling/mermaid/warehouse.mmd",
+                    "line": 20,
+                    "column": 11,
+                    "endColumn": 53
+                }
+            ],
+            "zdl": {
+                "file": "models/fulfillment-shipping-domain-model.zdl",
+                "line": 199,
+                "column": 5,
+                "endColumn": 27
+            }
+        }
+    ],
+    "edges": [
+        {
+            "from": "Customer.Checkout",
+            "to": "Customer.Checkout/OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+            "kind": "action",
+            "names": []
+        },
+        {
+            "from": "WarehouseOperator.OrdersToPrepare",
+            "to": "WarehouseOperator.OrdersToPrepare/FulfillmentShipping.WarehouseService.createPickingWave",
+            "kind": "action",
+            "names": []
+        },
+        {
+            "from": "WarehouseOperator.PickingList",
+            "to": "WarehouseOperator.PickingList/FulfillmentShipping.WarehouseService.completePickingWave",
+            "kind": "action",
+            "names": []
+        },
+        {
+            "from": "WarehouseOperator.PackingTable",
+            "to": "WarehouseOperator.PackingTable/FulfillmentShipping.WarehouseService.markReadyToShip",
+            "kind": "action",
+            "names": []
+        },
+        {
+            "from": "Customer.Checkout/OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+            "to": "Customer.?OrdersCheckout.OrdersCheckoutService.getOrder",
+            "kind": "success",
+            "names": [
+                "PaymentCaptured",
+                "OrderCancelled"
+            ]
+        },
+        {
+            "from": "Customer.Checkout/OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+            "to": "Customer.Checkout",
+            "kind": "success",
+            "names": [
+                "StockUnavailable"
+            ]
+        },
+        {
+            "from": "WarehouseOperator.OrdersToPrepare/FulfillmentShipping.WarehouseService.createPickingWave",
+            "to": "WarehouseOperator.PickingList",
+            "kind": "success",
+            "names": [
+                "PickingWaveCreated"
+            ]
+        },
+        {
+            "from": "WarehouseOperator.PickingList/FulfillmentShipping.WarehouseService.completePickingWave",
+            "to": "WarehouseOperator.PackingTable",
+            "kind": "success",
+            "names": [
+                "PickingWaveCompleted"
+            ]
+        },
+        {
+            "from": "WarehouseOperator.PackingTable/FulfillmentShipping.WarehouseService.markReadyToShip",
+            "to": "WarehouseOperator.PackingTable",
+            "kind": "success",
+            "names": [
+                "FulfillmentReadyToShip"
+            ]
+        }
+    ],
+    "unused": [],
+    "findings": [
+        {
+            "ruleId": "nav.input-missing",
+            "severity": "warning",
+            "message": "'startOrderCheckout' needs customerId, paymentMethodId, which no screen shows before and nobody knows by heart.",
+            "screen": "Customer.Checkout",
+            "action": "Customer.Checkout/OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+            "unused": null,
+            "file": "eventmodeling/mermaid/customer-order-all-endings.mmd",
+            "line": 6,
+            "column": 11,
+            "endColumn": 44
+        },
+        {
+            "ruleId": "nav.view-without-screen",
+            "severity": "warning",
+            "message": "'getOrder' is seen in 'customer-order-all-endings', and no screen of Customer shows it.",
+            "screen": "Customer.?OrdersCheckout.OrdersCheckoutService.getOrder",
+            "action": null,
+            "unused": null,
+            "file": "eventmodeling/mermaid/customer-order-all-endings.mmd",
+            "line": 10,
+            "column": 11,
+            "endColumn": 34
+        }
+    ],
+    "files": [
+        {
+            "file": "eventmodeling/mermaid/customer-order-all-endings.mmd",
+            "state": "read"
+        },
+        {
+            "file": "eventmodeling/mermaid/customer-order.md",
+            "state": "read"
+        },
+        {
+            "file": "eventmodeling/mermaid/warehouse.mmd",
+            "state": "read"
+        }
+    ]
+}

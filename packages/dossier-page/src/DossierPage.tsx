@@ -2,9 +2,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, u
 import {
   addFilesMessage, checkMessage, compareMessage, exportMessage, fullMessage, listenToHost, openLinkMessage, openSourceMessage, orderMessage, postToHost, presetMessage, removeFileMessage, stopComparingMessage,
 } from './bootstrap.ts';
-import { Diagrams, type DiagramTheme } from './diagrams.ts';
+import { detectTheme, useKeptFocus, useTheme } from '@zenwave360/vistas-webview-bridge/react';
+import { Diagrams } from './diagrams.ts';
 import { exportHtml } from './exportHtml.ts';
-import { useKeptFocus } from './focus.ts';
 import { locate } from './locate.ts';
 import { parseDossier } from './markdown.ts';
 import { Outline } from './Outline.tsx';
@@ -13,30 +13,6 @@ import { Preview } from './preview.ts';
 import { act, allProblems, currentParts, currentPreset, dueOrder, fail, INITIAL, isWaiting, ordered, receive, type PageState, type Pending } from './state.ts';
 import { applyMove, besideOf, find, placeOf } from './tree.ts';
 import type { StatePayload } from './types.ts';
-
-function detectTheme(): DiagramTheme {
-  const { classList } = document.body;
-  // VS Code gives a light high contrast theme the class of the dark one too.
-  if (classList.contains('vscode-light') || classList.contains('vscode-high-contrast-light')) return 'light';
-  if (classList.contains('vscode-dark') || classList.contains('vscode-high-contrast')) return 'dark';
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
-
-function useTheme(): DiagramTheme {
-  const [theme, setTheme] = useState(detectTheme);
-  useEffect(() => {
-    const update = () => setTheme(detectTheme());
-    const observer = new MutationObserver(update);
-    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    const system = window.matchMedia?.('(prefers-color-scheme: dark)');
-    system?.addEventListener('change', update);
-    return () => {
-      observer.disconnect();
-      system?.removeEventListener('change', update);
-    };
-  }, []);
-  return theme;
-}
 
 type Event = { type: 'state'; state: StatePayload } | { type: 'error'; message: string } | { type: 'act'; action: Pending } | { type: 'ordered' } | { type: 'dismiss' };
 

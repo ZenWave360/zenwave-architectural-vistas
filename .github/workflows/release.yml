@@ -38,6 +38,7 @@ on:
           - "@zenwave360/vistas-eventflow-webview"
           - "@zenwave360/vistas-stategraph-webview"
           - "@zenwave360/vistas-dossier-webview"
+          - "@zenwave360/vistas-navigation-webview"
 
 permissions:
   contents: read

@@ -1,0 +1,38 @@
+/*
+ * Host bridge bootstrap (spec:flows/navigation-map#nav-r12). This module must be the first import of main.tsx so that it is evaluated
+ * before React. It is part of the entry chunk, so the page needs no inline script.
+ *
+ * Host to page: state, error. Page to host: ready, openSource. See the package README.
+ */
+import { announceReady, hostInbox, postToHost } from '@zenwave360/vistas-webview-bridge';
+import { NAVIGATION_WEBVIEW_PROTOCOL, NAVIGATION_WEBVIEW_PROTOCOL_VERSION } from './protocol.ts';
+import { readError, readState } from './read.ts';
+import type { Place, StatePayload } from './types.ts';
+
+export const readyMessage = {
+  type: 'ready',
+  payload: { protocol: NAVIGATION_WEBVIEW_PROTOCOL, protocolVersion: NAVIGATION_WEBVIEW_PROTOCOL_VERSION },
+} as const;
+
+export const openSourceMessage = ({ file, line, column }: Place) => ({ type: 'openSource', payload: { file, line, column } }) as const;
+
+export interface HostListener {
+  state(state: StatePayload): void;
+  error(message: string): void;
+}
+
+/** Gives the messages of the host to the page, the ones that came before it was ready first. */
+export const listenToHost = hostInbox<HostListener>(
+  (msg) => msg.type === 'state' || msg.type === 'error',
+  (listener, msg) => {
+    if (msg.type === 'state') {
+      const state = readState(msg.payload);
+      if (state) listener.state(state);
+    }
+    if (msg.type === 'error') listener.error(readError(msg.payload));
+  },
+);
+
+export { postToHost };
+
+announceReady(readyMessage);

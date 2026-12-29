@@ -1,0 +1,270 @@
+/* The navigation map. Colours come from the host theme (VS Code's variables) with a dark and a light fallback. */
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; margin: 0; }
+body { padding: 0; overflow: hidden; font-family: var(--vscode-font-family, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); font-size: var(--vscode-font-size, 13px); }
+
+.nm-page {
+  --nm-bg: var(--vscode-editor-background, #1f1f1f);
+  --nm-fg: var(--vscode-foreground, #cccccc);
+  --nm-muted: var(--vscode-descriptionForeground, #a3a3a3);
+  --nm-panel: var(--vscode-sideBar-background, #181818);
+  --nm-border: var(--vscode-contrastBorder, var(--vscode-panel-border, #434343));
+  --nm-band: color-mix(in srgb, var(--nm-fg) 4%, var(--nm-bg));
+  --nm-card: var(--vscode-editorWidget-background, #252526);
+  --nm-head: color-mix(in srgb, var(--nm-fg) 7%, var(--nm-card));
+  --nm-link: var(--vscode-textLink-foreground, #4daafc);
+  --nm-focus: var(--vscode-focusBorder, #0078d4);
+  --nm-button: var(--vscode-button-secondaryBackground, #3a3d41);
+  --nm-button-fg: var(--vscode-button-secondaryForeground, #ffffff);
+  --nm-button-hover: var(--vscode-button-secondaryHoverBackground, #45494e);
+  --nm-grey: color-mix(in srgb, var(--nm-fg) 22%, transparent);
+  /* A kind of card or of arrow. Told by a word, a mark or the dashes too. */
+  --nm-screen: #a99cff;
+  --nm-form: #5db3f0;
+  --nm-ok: #6cc98f;
+  --nm-bad: #ff8f87;
+  --nm-gap: #e2b340;
+  --nm-gap-bg: rgba(226, 179, 64, .14);
+  --nm-info: #75beff;
+  color-scheme: dark;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  color: var(--nm-fg);
+  background: var(--nm-bg);
+  line-height: 1.4;
+}
+
+.nm-page--light {
+  --nm-bg: var(--vscode-editor-background, #ffffff);
+  --nm-fg: var(--vscode-foreground, #1f2328);
+  --nm-muted: var(--vscode-descriptionForeground, #5f6670);
+  --nm-panel: var(--vscode-sideBar-background, #f8f8f8);
+  --nm-border: var(--vscode-contrastBorder, var(--vscode-panel-border, #d0d7de));
+  --nm-card: var(--vscode-editorWidget-background, #ffffff);
+  --nm-link: var(--vscode-textLink-foreground, #005fb8);
+  --nm-focus: var(--vscode-focusBorder, #005fb8);
+  --nm-button: var(--vscode-button-secondaryBackground, #e5e5e5);
+  --nm-button-fg: var(--vscode-button-secondaryForeground, #1f2328);
+  --nm-button-hover: var(--vscode-button-secondaryHoverBackground, #d5d5d5);
+  --nm-grey: color-mix(in srgb, var(--nm-fg) 16%, transparent);
+  --nm-screen: #5b4bd6;
+  --nm-form: #0369a1;
+  --nm-ok: #14713a;
+  --nm-bad: #b42318;
+  --nm-gap: #8a5300;
+  --nm-gap-bg: #fff3cf;
+  --nm-info: #0063b1;
+  color-scheme: light;
+}
+
+.nm-page :is(h1, h2, h3, h4, p, ul, ol, dl, dd) { margin: 0; }
+.nm-page :is(ul, ol) { padding: 0; list-style: none; }
+.nm-page code, .nm-page kbd { font-family: var(--vscode-editor-font-family, ui-monospace, Consolas, monospace); font-size: .92em; overflow-wrap: anywhere; }
+.nm-page kbd { padding: 0 4px; border: 1px solid var(--nm-border); border-radius: 3px; }
+.nm-muted { color: var(--nm-muted); }
+.nm-loading { margin: auto !important; color: var(--nm-muted); font-size: 14px; }
+.nm-page :is(button, input, summary, [tabindex]):focus-visible { outline: 2px solid var(--nm-focus); outline-offset: 1px; }
+
+/* The header */
+.nm-header { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 12px; border-bottom: 1px solid var(--nm-border); background: var(--nm-panel); }
+.nm-header h1 { max-width: 22em; margin-right: 6px; overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.nm-tool { min-height: 26px; padding: 2px 10px; color: var(--nm-button-fg); background: var(--nm-button); border: 1px solid var(--vscode-contrastBorder, transparent); border-radius: 3px; font: inherit; cursor: pointer; }
+.nm-tool:hover:not([aria-disabled='true']) { background: var(--nm-button-hover); }
+.nm-tool[aria-disabled='true'] { opacity: .5; cursor: default; }
+.nm-check { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.nm-check input { margin: 0; accent-color: var(--nm-focus); }
+.nm-crumbs { flex: 1 1 8em; min-width: 0; }
+.nm-crumbs ol { display: flex; overflow: hidden; }
+.nm-crumbs li { display: flex; flex: 0 1 auto; min-width: 2.5em; color: var(--nm-muted); }
+.nm-crumbs li:last-child { flex-shrink: .2; }
+.nm-crumbs li + li::before { content: '›'; margin: 0 6px; }
+.nm-crumbs button { min-width: 0; padding: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nm-crumbs button:focus-visible { outline-offset: -2px; }
+.nm-crumbs [aria-current] { color: var(--nm-fg); font-weight: 600; }
+.nm-link { padding: 0; border: 0; color: var(--nm-link); background: none; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.nm-link:hover { text-decoration: underline; }
+.nm-count { display: inline-block; min-width: 1.6em; margin-left: 6px; padding: 0 5px; border: 1px solid currentColor; border-radius: 9px; font-size: 11px; font-weight: 400; line-height: 1.4; text-align: center; }
+
+.nm-error { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px; border-bottom: 1px solid var(--nm-bad); border-left: 4px solid var(--nm-bad); overflow-wrap: anywhere; }
+.nm-error > button { flex: none; white-space: nowrap; }
+.nm-error:only-child { border-bottom: 0; }
+.nm-said { flex: none; padding: 4px 12px; color: var(--nm-muted); border-bottom: 1px solid var(--nm-border); }
+.nm-said:empty { padding: 0; border: 0; }
+
+.nm-columns { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
+
+/* The map */
+.nm-view-port { position: relative; flex: 1 1 0; min-width: 0; overflow: clip; cursor: grab; touch-action: none; user-select: none; }
+.nm-view-port[data-drag] { cursor: grabbing; }
+.nm-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.nm-flight { transition: transform .45s cubic-bezier(.3, .1, .2, 1); }
+.nm-band { position: absolute; border: 1px solid var(--nm-border); border-radius: 14px; background: var(--nm-band); }
+.nm-band h2 { position: absolute; left: 80px; right: 20px; top: 8px; overflow: hidden; text-overflow: ellipsis; font-size: 42px; line-height: 1.2; font-weight: 600; white-space: nowrap; }
+.nm-tips { position: absolute; }
+.nm-arrows { position: absolute; left: 0; top: 0; pointer-events: none; }
+.nm-page :is(path, marker)[data-kind='action'], .nm-page svg[data-kind='action'] { color: var(--nm-form); }
+.nm-page :is(path, marker)[data-kind='success'], .nm-page svg[data-kind='success'] { color: var(--nm-ok); }
+.nm-page :is(path, marker)[data-kind='failure'], .nm-page svg[data-kind='failure'] { color: var(--nm-bad); }
+.nm-page :is(path, marker):is([data-kind='open'], [data-kind='next']), .nm-page svg:is([data-kind='open'], [data-kind='next']) { color: var(--nm-muted); }
+.nm-arrows path { fill: none; stroke: currentColor; stroke-width: var(--nm-line, 2.2); stroke-linecap: round; opacity: .85; }
+.nm-world[data-walking] .nm-arrows path { opacity: .22; }
+.nm-world[data-walking] .nm-arrows path[data-near] { opacity: 1; stroke-width: calc(var(--nm-line, 2.2) * 1.4); }
+marker path { fill: currentColor; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
+marker path[data-hollow] { fill: var(--nm-bg); }
+marker:is([data-kind='open'], [data-kind='next']) path[data-hollow] { fill: none; stroke-width: 2; }
+.nm-legend path { fill: none; stroke: currentColor; stroke-linecap: round; }
+
+.nm-zoom { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 4px; }
+.nm-zoom .nm-tool { width: 30px; height: 30px; padding: 0; font-size: 16px; }
+
+/* A card of the map. All have the size of CARD in layout.ts */
+.nm-card { position: absolute; width: 360px; height: 392px; display: flex; flex-direction: column; padding: 11px 15px 13px; border: 3px solid var(--nm-screen); border-radius: 14px; color: var(--nm-screen); background: var(--nm-card); cursor: pointer; }
+.nm-card[data-kind='form'] { border-color: var(--nm-form); color: var(--nm-form); }
+.nm-card[data-kind='unused'], .nm-card[data-origin='zdl'] { border-color: var(--nm-muted); border-style: dashed; color: var(--nm-muted); }
+.nm-card[data-origin='unnamed'] { border-color: var(--nm-gap); border-style: dashed; color: var(--nm-gap); }
+.nm-card:hover { background: var(--nm-head); }
+.nm-card[data-current] { box-shadow: 0 0 0 calc(var(--nm-line) * 3px) color-mix(in srgb, var(--nm-focus) 55%, transparent); }
+.nm-page .nm-card:focus-visible { outline: calc(var(--nm-line) * 1.4px) solid var(--nm-focus); outline-offset: 4px; }
+.nm-card h3 { flex: none; display: -webkit-box; max-height: 141px; padding-bottom: 4px; margin-bottom: auto; overflow: hidden; color: var(--nm-fg); font-size: 38px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.nm-word { flex: none; display: flex; align-items: baseline; gap: 10px; margin-bottom: 7px !important; font-size: 22px; line-height: 1.25; white-space: nowrap; }
+.nm-word b { font-weight: 600; }
+.nm-word small { min-width: 0; overflow: hidden; font-size: 15px; text-overflow: ellipsis; }
+.nm-drawing { flex: none; }
+.nm-line { fill: none; stroke: currentColor; stroke-width: 2.5; }
+.nm-hair { fill: none; stroke: currentColor; stroke-width: 1; opacity: .5; }
+.nm-strong { fill: currentColor; }
+.nm-soft { fill: currentColor; opacity: .4; }
+.nm-ways-on { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; height: 74px; margin-top: 11px; }
+.nm-ways-on .nm-button { height: 34px; min-width: 0; padding: 0 9px; overflow: hidden; font-size: 17px; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.nm-ways-on .nm-more-ways { border-color: var(--nm-muted); color: var(--nm-fg); }
+/* From afar no button can be read: the title has their room. */
+.nm-world[data-far] .nm-ways-on { display: none; }
+.nm-world[data-far] .nm-card h3 { max-height: 177px; font-size: 48px; }
+.nm-world[data-far] .nm-word { font-size: 30px; }
+.nm-world[data-far] .nm-word small { font-size: 22px; }
+
+/* A screen over the map. The dialog is as large as the window, so that it is what is behind the box. */
+.nm-overlay { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 16px; border: 0; color: inherit; background: rgba(0, 0, 0, .5); }
+.nm-overlay[open] { display: grid; place-items: center; }
+.nm-overlay::backdrop { background: none; }
+.nm-over { display: flex; flex-direction: column; width: min(560px, 100%); max-height: 100%; min-height: 0; border: 1px solid var(--nm-border); border-radius: 10px; background: var(--nm-card); box-shadow: 0 8px 30px rgba(0, 0, 0, .45); overflow: hidden; }
+.nm-walk { flex: none; display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; border-bottom: 1px solid var(--nm-border); background: var(--nm-panel); }
+.nm-close { flex: none; width: 28px; padding: 0; }
+.nm-scroll { flex: 0 1 auto; min-height: 0; overflow: hidden auto; }
+
+/* The wireframe */
+.nm-sheet { overflow-wrap: anywhere; }
+.nm-sheet > .nm-bar { border-left: 4px solid var(--nm-screen); }
+.nm-sheet[data-kind='form'] > .nm-bar { border-left-color: var(--nm-form); }
+.nm-sheet[data-kind='unused'] > .nm-bar, .nm-sheet[data-origin='zdl'] > .nm-bar { border-left: 4px dashed var(--nm-muted); }
+.nm-sheet[data-origin='unnamed'] > .nm-bar { border-left: 4px dashed var(--nm-gap); }
+.nm-bar { position: relative; padding: 8px 64px 9px 12px; border-bottom: 1px solid var(--nm-border); background: var(--nm-head); }
+.nm-bar h2 { font-size: 18px; font-weight: 600; line-height: 1.25; }
+.nm-page .nm-bar h2:focus { outline: none; }
+.nm-kind { display: block; color: var(--nm-muted); font-size: 12px; overflow-wrap: anywhere; }
+.nm-sources { position: absolute; right: 8px; top: 9px; display: flex; gap: 2px; }
+.nm-source { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; color: var(--nm-fg); background: none; cursor: pointer; }
+.nm-icon { flex: none; vertical-align: -3px; }
+.nm-source:is(:hover, [aria-expanded='true']) { background: var(--nm-grey); }
+.nm-body { padding: 12px 16px 16px; }
+.nm-empty { margin-bottom: 8px !important; color: var(--nm-muted); font-size: 12px; }
+
+.nm-view { margin-bottom: 10px; border: 1px solid var(--nm-border); border-radius: 6px; overflow: hidden; }
+.nm-view > header { position: relative; }
+.nm-view .nm-sources { right: 3px; top: 1px; }
+.nm-view .nm-source { height: 22px; }
+.nm-page .nm-view .nm-source:focus-visible { outline-offset: -2px; }
+.nm-view h3 { padding: 4px 58px 4px 8px; font-size: 13px; font-weight: 600; background: var(--nm-head); overflow-wrap: anywhere; }
+.nm-view > .nm-empty { margin: 6px 8px !important; }
+.nm-by, .nm-more { padding: 3px 8px; color: var(--nm-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.nm-view, .nm-field) table { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+:is(.nm-view, .nm-field) :is(th, td) { padding: 3px 8px; overflow: hidden; font-weight: 500; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+:is(.nm-view, .nm-field) td { border-top: 1px solid var(--nm-border); }
+.nm-table h4 { margin: 0; padding: 4px 8px 2px; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.nm-view .nm-table { border-top: 1px solid var(--nm-border); }
+.nm-field .nm-table { border: 1px solid var(--nm-border); border-radius: 4px; overflow: hidden; }
+.nm-field .nm-box + .nm-table { margin-top: 3px; }
+.nm-type { overflow: hidden; color: var(--nm-muted); text-overflow: ellipsis; white-space: nowrap; }
+.nm-said-by { font-style: italic; }
+.nm-body > .nm-said-by { padding: 0; }
+.nm-view dl { padding: 5px 8px; font-size: 12px; }
+.nm-view dl > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 1px 0; }
+.nm-view dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nm-grey { display: inline-block; height: 7px; border-radius: 4px; background: var(--nm-grey); vertical-align: middle; }
+
+.nm-field { margin-bottom: 7px; }
+.nm-label { display: block; font-size: 12px; overflow-wrap: anywhere; }
+.nm-label small { color: var(--nm-muted); font-size: 12px; }
+.nm-box { display: block; min-height: 24px; padding: 3px 8px; overflow: hidden; border: 1px solid var(--nm-border); border-radius: 4px; color: var(--nm-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.nm-field[data-origin='shown'] .nm-box { border-style: dashed; color: var(--nm-ok); }
+.nm-field[data-origin='missing'] .nm-box { border: 2px solid var(--nm-gap); padding: 2px 7px; color: var(--nm-gap); background: var(--nm-gap-bg); }
+
+.nm-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.nm-button { max-width: 100%; padding: 4px 10px; border: 1px solid var(--nm-form); border-radius: 5px; color: var(--nm-form); background: var(--nm-card); font: inherit; font-size: 13px; overflow-wrap: anywhere; cursor: pointer; }
+.nm-button small { display: block; font-size: 12px; }
+.nm-button:hover:not([aria-disabled]) { background: var(--nm-head); }
+.nm-button:is([data-kind='open'], [data-kind='next']) { border-color: var(--nm-muted); border-style: dashed; color: var(--nm-fg); }
+.nm-button[data-kind='success'] { border-width: 2px; border-color: var(--nm-ok); color: var(--nm-ok); }
+.nm-button[data-kind='failure'] { border-color: var(--nm-bad); border-style: dashed; color: var(--nm-bad); }
+.nm-button[data-kind='other'] { border-color: var(--nm-muted); color: var(--nm-fg); }
+.nm-button[aria-disabled] { border-color: var(--nm-border); color: var(--nm-muted); cursor: default; }
+.nm-mark { margin-right: 5px; }
+.nm-operations { margin-bottom: 6px !important; font-size: 12px; overflow-wrap: anywhere; }
+
+/* The places to choose from */
+.nm-menu { position: fixed; z-index: 3; display: flex; flex-direction: column; max-width: calc(100vw - 8px); max-height: calc(100vh - 8px); padding: 4px; overflow: auto; border: 1px solid var(--nm-border); border-radius: 5px; color: var(--vscode-menu-foreground, var(--nm-fg)); background: var(--vscode-menu-background, var(--nm-card)); box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
+.nm-menu button { flex: none; padding: 4px 10px; border: 0; border-radius: 3px; color: inherit; background: none; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.nm-menu button:hover, .nm-menu button:focus { background: var(--nm-grey); }
+.nm-page .nm-menu button:focus-visible { outline-offset: -2px; }
+.nm-what { margin-right: 8px; font-weight: 600; }
+
+/* The panel */
+.nm-panel { flex: none; width: 330px; padding: 12px 14px 24px; overflow: hidden auto; border-left: 1px solid var(--nm-border); background: var(--nm-panel); overflow-wrap: anywhere; }
+.nm-panel[hidden] { display: none; }
+.nm-panel h2 { font-size: 15px; font-weight: 600; }
+.nm-panel h3 { margin: 16px 0 5px; font-size: 12px; font-weight: 600; }
+.nm-panel h2 ~ p { margin-top: 6px; }
+.nm-ways li { margin: 3px 0; }
+.nm-findings li { margin: 6px 0; padding: 5px 8px; border: 1px solid var(--nm-border); border-left: 4px solid var(--nm-info); border-radius: 0 4px 4px 0; background: var(--nm-bg); }
+.nm-findings[data-severity='error'] li { border-left-color: var(--nm-bad); }
+.nm-findings[data-severity='warning'] li { border-left-color: var(--nm-gap); }
+.nm-finding { display: flex; width: 100%; padding: 0; border: 0; color: var(--nm-fg); background: none; font: inherit; text-align: left; }
+button.nm-finding { cursor: pointer; }
+button.nm-finding:hover span { text-decoration: underline; }
+.nm-finding .nm-mark { flex: none; width: 1em; text-align: center; color: var(--nm-info); }
+.nm-findings[data-severity='error'] .nm-mark { color: var(--nm-bad); }
+.nm-findings[data-severity='warning'] .nm-mark { color: var(--nm-gap); }
+.nm-finding > span { min-width: 0; }
+.nm-place { font-size: 12px; }
+.nm-finding + .nm-place { margin: 3px 0 0 calc(1em + 5px); }
+.nm-both { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 3px 0 0 calc(1em + 5px); }
+.nm-fix { margin: 6px 0 2px calc(1em + 5px); color: var(--nm-muted); font-size: 12px; }
+.nm-panel .nm-fix pre { margin: 3px 0 0; padding: 4px 6px; border: 1px dashed var(--nm-border); border-radius: 3px; color: var(--nm-fg); white-space: pre-wrap; overflow-wrap: anywhere; }
+.nm-help { margin-top: 18px; }
+.nm-help summary { font-size: 12px; font-weight: 600; cursor: pointer; }
+.nm-help p { margin-top: 8px; color: var(--nm-muted); }
+.nm-legend { margin-top: 6px !important; }
+.nm-legend li { display: flex; align-items: center; gap: 8px; }
+.nm-legend svg { flex: none; }
+.nm-help dl { margin-top: 8px; }
+.nm-help dl > div { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; padding: 1px 0; }
+.nm-help dt { color: var(--nm-muted); }
+
+/* No room for both: the panel goes over the map when it is asked for. */
+@media (max-width: 760px) {
+  .nm-header { gap: 5px 8px; padding: 6px 8px; }
+  .nm-header h1 { flex: 1 1 100%; max-width: none; margin: 0; }
+  .nm-toggle { margin-left: auto; }
+  .nm-overlay { padding: 8px; }
+  .nm-panel { position: absolute; inset: 0 0 0 auto; z-index: 2; width: min(330px, 100%); box-shadow: -4px 0 14px rgba(0, 0, 0, .3); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nm-flight { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .nm-card[data-current] { outline: 4px solid Highlight; }
+}

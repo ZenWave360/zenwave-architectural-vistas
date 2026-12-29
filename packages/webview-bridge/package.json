@@ -1,0 +1,24 @@
+{
+  "name": "@zenwave360/vistas-webview-bridge",
+  "version": "0.0.0",
+  "description": "What the pages for IDE hosts share: the channel to the host, its theme, reading its payloads, and the protocol files of the build. Source only.",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/channel.ts",
+    "./read": "./src/read.ts",
+    "./react": "./src/react.ts",
+    "./vite": "./src/vite.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "react": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.55",
+    "typescript": "^5.3.3",
+    "vite": "^7.3.0"
+  }
+}

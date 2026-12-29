@@ -2,19 +2,8 @@
  * What the page keeps of a host's payload. The JSON is trusted for its meaning but not for its completeness: a field with its
  * default value is not in it, and an older server may leave out more.
  */
+import { isRecord, list, strings } from '@zenwave360/vistas-webview-bridge/read';
 import type { DossierItem, DossierNode, DossierProblem, DossierSelection, DossierSource, StatePayload } from './types.ts';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function strings(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
-}
-
-function list<T>(value: unknown, read: (entry: Record<string, unknown>) => T | undefined): T[] {
-  return Array.isArray(value) ? value.filter(isRecord).map(read).filter((entry): entry is T => entry !== undefined) : [];
-}
 
 function readNode(value: Record<string, unknown>): DossierNode | undefined {
   if (typeof value.id !== 'string') return undefined;
