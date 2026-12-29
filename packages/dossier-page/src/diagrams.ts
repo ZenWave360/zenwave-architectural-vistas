@@ -1,7 +1,7 @@
 /*
  * Draws Mermaid diagrams one at a time, so the page answers between two. Mermaid is a file of its own, loaded by the first diagram.
  */
-import { MAX_EDGES, MAX_TEXT, refused, withoutTags } from './diagramSource.ts';
+import { hideCodes, MAX_EDGES, MAX_TEXT, refused, showCodes, withoutTags } from './diagramSource.ts';
 import { sanitizeSvg } from './sanitize.ts';
 
 export type DiagramTheme = 'light' | 'dark';
@@ -129,7 +129,9 @@ export class Diagrams {
     this.count += 1;
     const id = `dossier-diagram-${this.count}`;
     try {
-      const svg = sanitizeSvg((await mermaid.render(id, withoutTags(source))).svg);
+      const svg = sanitizeSvg((await mermaid.render(id, hideCodes(withoutTags(source)))).svg);
+      const texts = document.createTreeWalker(svg, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode()) if (texts.currentNode.parentElement?.localName !== 'style') texts.currentNode.nodeValue = showCodes(texts.currentNode.nodeValue ?? '');
       // Some errors are a picture of one, not an exception.
       if (svg.getAttribute('aria-roledescription') === 'error') return new Error('Mermaid could not draw it');
       // Mermaid writes the natural width as the greatest one. A wide diagram scrolls before its text is too small to read.

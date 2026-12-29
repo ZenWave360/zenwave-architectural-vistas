@@ -69,3 +69,13 @@ export function refused(source: string): string | undefined {
 export function withoutTags(source: string): string {
   return source.replace(/(?<!<)<(?!br\s*\/?>)(?=\/?[a-z][^<>]*>?)/gi, '#lt;');
 }
+
+/**
+ * The codes of characters of a diagram, `#40;` for a parenthesis, as one character of private use each: Mermaid leaves them to the browser, which
+ * reads them only in HTML labels. Only the printable ones of ASCII and Latin-1, which is what dsl-kotlin writes.
+ */
+export const hideCodes = (source: string): string =>
+  source.replace(/#(\d{2,3});/g, (code, digits: string) => (Number(digits) >= 32 && Number(digits) < 256 ? String.fromCharCode(0xe000 + Number(digits)) : code));
+
+/** The characters again, for text that is written as text and never as markup. */
+export const showCodes = (text: string): string => text.replace(/[\ue020-\ue0ff]/g, (hidden) => String.fromCharCode(hidden.charCodeAt(0) - 0xe000));

@@ -16,6 +16,7 @@
     "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {
+    "@zenwave360/vistas-dossier-page": "workspace:*",
     "@zenwave360/vistas-webview-bridge": "workspace:*",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"

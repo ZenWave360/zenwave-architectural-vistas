@@ -54,6 +54,8 @@ export interface Result {
 export interface Action {
   id: string;
   screen: string;
+  /** The id of its command, which another screen may ask for too. */
+  command?: string;
   module?: string;
   service?: string;
   /** The one that the command changes. */
@@ -84,6 +86,60 @@ export interface View {
   output: Field[];
   sources: Place[];
   zdl?: Place;
+  /** In Mermaid. None for what is in no ZDL, nor for the answer of a command. */
+  diagram?: string;
+}
+
+/** What is behind the screens (spec:flows/navigation-map#nav-r20). A person asks for it in its actions, or nobody when there are none. */
+export interface Command {
+  id: string;
+  module?: string;
+  service?: string;
+  aggregate?: string;
+  name: string;
+  title: string;
+  description?: string;
+  fieldsFrom: FieldsFrom;
+  input: Field[];
+  actions: string[];
+  sources: Place[];
+  zdl?: Place;
+  diagram?: string;
+}
+
+/** What happens by an event. */
+export interface Reaction {
+  /** `start`, `when` and `timer` of a flow, `listener` of a ZDL. */
+  kind: string;
+  flow?: string;
+  module?: string;
+  service?: string;
+  command?: string;
+  place: Place;
+}
+
+export interface DomainEvent {
+  id: string;
+  module?: string;
+  name: string;
+  title: string;
+  description?: string;
+  fieldsFrom: FieldsFrom;
+  fields: Field[];
+  reactions: Reaction[];
+  sources: Place[];
+  zdl?: Place;
+  diagram?: string;
+}
+
+/** From a command to an event or a view, from an event to a view or to a command that nobody asks for. */
+export const FLOW_KINDS = ['publishes', 'shows', 'updates', 'triggers'] as const;
+export type FlowKind = (typeof FLOW_KINDS)[number];
+
+export interface Flow {
+  from: string;
+  to: string;
+  kind: FlowKind;
 }
 
 export const EDGE_KINDS = ['action', 'success', 'failure', 'open', 'next'] as const;
@@ -145,6 +201,9 @@ export interface Graph {
   screens: Screen[];
   actions: Action[];
   views: View[];
+  commands: Command[];
+  events: DomainEvent[];
+  flows: Flow[];
   edges: Edge[];
   unused: Unused[];
   findings: Finding[];

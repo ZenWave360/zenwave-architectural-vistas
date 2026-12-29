@@ -1,6 +1,8 @@
 import { Component, useCallback, useEffect, useMemo, useReducer, useRef, useState, type Dispatch, type KeyboardEvent, type ReactNode } from 'react';
 import { detectTheme, useKeptFocus, useTheme } from '@zenwave360/vistas-webview-bridge/react';
+import { hasBehind, idOf } from './behind.ts';
 import { listenToHost, openSourceMessage, postToHost } from './bootstrap.ts';
+import { sectionsOf, type Open } from './layout.ts';
 import { ArrowTips, MapView } from './Map.tsx';
 import { Overlay } from './Overlay.tsx';
 import { NARROW, Panel } from './Panel.tsx';
@@ -66,6 +68,7 @@ class Drawn extends Component<{ page: PageState; children: ReactNode }, { failed
 
 function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> }) {
   const [showErrors, setShowErrors] = useState(false);
+  const [behind, setBehind] = useState<Open>(new Set());
   const [said, setSaid] = useState('');
   const theme = useTheme();
   const narrow = useNarrow();
@@ -94,8 +97,17 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
     take((now) => mark(now, id));
   }, [narrow, take]);
   const goAll = useCallback(() => take(seeAll), [take]);
+  const toggleBand = useCallback((band: string) => setBehind((now) => {
+    const next = new Set(now);
+    if (!next.delete(band)) next.add(band);
+    return next;
+  }), []);
+  // What is by itself has a band only when there is something: naming it always does no harm.
+  const bands = useMemo(() => (graph && hasBehind(graph) ? [...sectionsOf(graph).filter(({ kind }) => kind === 'actor').map(({ key }) => key), 'loose'] : []), [graph]);
+  const isAllOpen = bands.length > 0 && bands.every((band) => behind.has(band));
 
-  const titles = useMemo(() => new Map([...(graph?.screens ?? []), ...(graph?.actions ?? []), ...(graph?.unused ?? []).map(({ id, service }) => ({ id, title: service }))].map((card) => [card.id, card.title])), [graph]);
+  const titles = useMemo(() => new Map([...(graph?.screens ?? []), ...(graph?.actions ?? []), ...(graph?.unused ?? []).map(({ id, service }) => ({ id, title: service })),
+    ...(graph?.commands ?? []).map(({ id, name }) => ({ id: idOf('command', id), title: name })), ...(graph?.views ?? []).map(({ id, name }) => ({ id: idOf('view', id), title: name })), ...(graph?.events ?? []).map(({ id, name }) => ({ id: idOf('event', id), title: name }))].map((card) => [card.id, card.title])), [graph]);
   useKeptFocus(whole, () => whole.current?.querySelector<HTMLElement>('.nm-card[tabindex="0"]') ?? toggle.current);
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -124,13 +136,14 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
         <h1>{page.title || 'Navigation map'}</h1>
         <button type="button" className="nm-tool" title="See all (Esc)" onClick={goAll}>See all</button>
         <label className="nm-check"><input type="checkbox" checked={showErrors} onChange={(event) => setShowErrors(event.target.checked)} /> Errors</label>
+        {bands.length > 0 && <label className="nm-check" title="The commands, the read models and the events, below all the screens"><input type="checkbox" checked={isAllOpen} onChange={() => setBehind(new Set(isAllOpen ? [] : bands))} /> Commands and events</label>}
         <button ref={toggle} type="button" className="nm-tool nm-toggle" aria-expanded={isOpen} aria-controls="nm-panel" onClick={() => setAsked({ narrow, open: !isOpen })}>Details{count > 0 && <span className="nm-count" title={`${count} to look at`}>{count}</span>}</button>
       </header>
       {trail.length === 0 && error}
       <div className="nm-columns">
         {isEmpty
           ? <p className="nm-loading">There is no screen in these event models.</p>
-          : <MapView graph={graph} marked={marked} aim={page.aim} followed={page.followed} showErrors={showErrors} onOpen={openCard} onSeeAll={goAll} />}
+          : <MapView graph={graph} marked={marked} aim={page.aim} followed={page.followed} showErrors={showErrors} open={behind} onToggle={toggleBand} onOpen={openCard} onSeeAll={goAll} />}
         <aside id="nm-panel" className="nm-panel" aria-label="Details" hidden={!isOpen}>
           <Panel key={marked ?? ''} graph={graph} current={marked} onGo={goTo} onOpenSource={openSource} />
         </aside>

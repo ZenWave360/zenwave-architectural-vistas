@@ -336,6 +336,9 @@ importers:
 
   packages/navigation-page:
     dependencies:
+      '@zenwave360/vistas-dossier-page':
+        specifier: workspace:*
+        version: link:../dossier-page
       '@zenwave360/vistas-webview-bridge':
         specifier: workspace:*
         version: link:../webview-bridge

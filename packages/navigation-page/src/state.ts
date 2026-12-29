@@ -1,4 +1,5 @@
 /* What the page has, the card that is marked on the map and what was walked over it (spec:flows/navigation-map#nav-r12, #nav-r19). Pure. */
+import { behindOf } from './behind.ts';
 import type { Graph, StatePayload } from './types.ts';
 
 export interface PageState {
@@ -22,9 +23,9 @@ export interface PageState {
 
 export const INITIAL: PageState = { revision: -Infinity, title: '', graph: undefined, error: undefined, trail: [], marked: undefined, wanted: undefined, asked: undefined, aim: 0, followed: -1 };
 
-/** The cards of a graph: its screens, their actions, and what no journey uses. */
+/** What can be opened of a graph: its screens, their actions, what no journey uses, and what is behind them. */
 export function cardsOf(graph: Graph | undefined): Set<string> {
-  return new Set(graph ? [...graph.screens, ...graph.actions, ...graph.unused].map((card) => card.id) : []);
+  return new Set(graph ? [...[...graph.screens, ...graph.actions, ...graph.unused].map((card) => card.id), ...behindOf(graph)] : []);
 }
 
 const withoutRepeats = (ids: string[]) => ids.filter((id, index) => id !== ids[index - 1]);

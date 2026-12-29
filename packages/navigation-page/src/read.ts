@@ -3,7 +3,7 @@
  * same, one without an id is left out, and what the page does not know is ignored.
  */
 import { isRecord, list, strings } from '@zenwave360/vistas-webview-bridge/read';
-import { EDGE_KINDS, type Action, type Edge, type EdgeKind, type Field, type FieldsFrom, type Finding, type Fix, type Graph, type Operation, type Place, type Result, type Screen, type StatePayload, type Unused, type View } from './types.ts';
+import { EDGE_KINDS, FLOW_KINDS, type Action, type Command, type DomainEvent, type Edge, type EdgeKind, type Field, type Flow, type FlowKind, type Reaction, type FieldsFrom, type Finding, type Fix, type Graph, type Operation, type Place, type Result, type Screen, type StatePayload, type Unused, type View } from './types.ts';
 
 type Json = Record<string, unknown>;
 
@@ -73,6 +73,7 @@ function readAction(value: Json): Action | undefined {
   return {
     id,
     screen,
+    command: text(value.command),
     module: text(value.module),
     service: text(value.service),
     aggregate: text(value.aggregate),
@@ -106,7 +107,48 @@ function readView(value: Json): View | undefined {
     output: list(value.output, (field) => readField(field)),
     sources: list(value.sources, readPlace),
     zdl: readPlace(value.zdl),
+    diagram: text(value.diagram),
   };
+}
+
+/** What a command and an event have alike. */
+function readBehind(value: Json) {
+  const id = text(value.id);
+  if (!id) return undefined;
+  const name = text(value.name) ?? id;
+  return {
+    id,
+    module: text(value.module),
+    name,
+    title: text(value.title) ?? name,
+    description: text(value.description),
+    fieldsFrom: readFieldsFrom(value),
+    sources: list(value.sources, readPlace),
+    zdl: readPlace(value.zdl),
+    diagram: text(value.diagram),
+  };
+}
+
+function readCommand(value: Json): Command | undefined {
+  const alike = readBehind(value);
+  return alike && { ...alike, service: text(value.service), aggregate: text(value.aggregate), input: list(value.input, (field) => readField(field)), actions: strings(value.actions) };
+}
+
+function readReaction(value: Json): Reaction | undefined {
+  const [kind, place] = [text(value.kind), readPlace(value.place)];
+  if (!kind || !place) return undefined;
+  return { kind, flow: text(value.flow), module: text(value.module), service: text(value.service), command: text(value.command), place };
+}
+
+function readEvent(value: Json): DomainEvent | undefined {
+  const alike = readBehind(value);
+  return alike && { ...alike, fields: list(value.fields, (field) => readField(field)), reactions: list(value.reactions, readReaction) };
+}
+
+function readFlow(value: Json): Flow | undefined {
+  const [from, to] = [text(value.from), text(value.to)];
+  if (!from || !to || !FLOW_KINDS.includes(value.kind as FlowKind)) return undefined;
+  return { from, to, kind: value.kind as FlowKind };
 }
 
 function readEdge(value: Json): Edge | undefined {
@@ -151,10 +193,19 @@ export function readGraph(value: Json): Graph {
   const actions = unique(list(value.actions, readAction)).filter((action) => ids.has(action.screen));
   const own = new Map(actions.map((action) => [action.id, action]));
   const cards = new Set([...ids, ...own.keys()]);
+  const commands = unique(list(value.commands, readCommand)).map((command) => ({ ...command, actions: command.actions.filter((id) => own.has(id)) }));
+  const events = unique(list(value.events, readEvent));
+  // The kind of a flow says what is at each end: two things of another kind may have the same id.
+  const ends = { command: new Set(commands.map(({ id }) => id)), event: new Set(events.map(({ id }) => id)), view: known };
+  const flows = list(value.flows, readFlow).filter(({ from, to, kind }) => ends[kind === 'publishes' || kind === 'shows' ? 'command' : 'event'].has(from)
+    && ends[kind === 'publishes' ? 'event' : kind === 'triggers' ? 'command' : 'view'].has(to));
   return {
     screens: screens.map((screen) => ({ ...screen, views: screen.views.filter((id) => known.has(id)), actions: actions.filter((action) => action.screen === screen.id).map((action) => action.id) })),
     actions,
     views,
+    commands,
+    events,
+    flows,
     edges: list(value.edges, readEdge).filter((edge) => cards.has(edge.from) && cards.has(edge.to)),
     unused: unique(list(value.unused, readUnused)).filter((one) => !cards.has(one.id)),
     findings: list(value.findings, readFinding),
