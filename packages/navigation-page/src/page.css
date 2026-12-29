@@ -127,7 +127,7 @@ marker:is([data-kind='open'], [data-kind='next']) path[data-hollow] { fill: none
 .nm-card:hover { background: var(--nm-head); }
 .nm-card[data-current] { box-shadow: 0 0 0 calc(var(--nm-line) * 3px) color-mix(in srgb, var(--nm-focus) 55%, transparent); }
 .nm-page .nm-card:focus-visible { outline: calc(var(--nm-line) * 1.4px) solid var(--nm-focus); outline-offset: 4px; }
-.nm-card h3 { flex: none; display: -webkit-box; max-height: 141px; padding-bottom: 4px; margin-bottom: auto; overflow: hidden; color: var(--nm-fg); font-size: 38px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.nm-card h3 { flex: none; display: -webkit-box; max-height: calc(3.6em + 4px); padding-bottom: 4px; margin-bottom: auto; overflow: hidden; color: var(--nm-fg); font-size: min(38px, var(--nm-fit, 38px)); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .nm-word { flex: none; display: flex; align-items: baseline; gap: 10px; margin-bottom: 7px !important; font-size: 22px; line-height: 1.25; white-space: nowrap; }
 .nm-word b { font-weight: 600; }
 .nm-word small { min-width: 0; overflow: hidden; font-size: 15px; text-overflow: ellipsis; }
@@ -141,7 +141,7 @@ marker:is([data-kind='open'], [data-kind='next']) path[data-hollow] { fill: none
 .nm-ways-on .nm-more-ways { border-color: var(--nm-muted); color: var(--nm-fg); }
 /* From afar no button can be read: the title has their room. */
 .nm-world[data-far] .nm-ways-on { display: none; }
-.nm-world[data-far] .nm-card h3 { max-height: 177px; font-size: 48px; }
+.nm-world[data-far] .nm-card h3 { font-size: min(48px, var(--nm-fit, 48px)); }
 .nm-world[data-far] .nm-word { font-size: 30px; }
 .nm-world[data-far] .nm-word small { font-size: 22px; }
 

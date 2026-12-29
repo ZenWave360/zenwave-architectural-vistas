@@ -77,7 +77,7 @@ describe('the navigation map in a browser', { skip }, () => {
     await server?.close();
   });
 
-  async function openPage(graph, { theme = 'vscode-light', width = 1400, height = 900, url = '/webview/index.html', calm = true, open, ...state } = {}) {
+  async function openPage(graph, { theme = 'vscode-light', width = 1400, height = 900, url = '/webview/index.html', calm = true, font, open, ...state } = {}) {
     const page = await browser.newPage();
     await page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     // Without the flights of the camera there is nothing to wait for. Said both ways: the machine has its own setting.
@@ -86,6 +86,7 @@ describe('the navigation map in a browser', { skip }, () => {
     await page.goto(server.origin + url);
     await page.waitFor(`window.__sent.length > 0`);
     await page.evaluate(`document.body.className = '${theme}'`);
+    if (font) await page.evaluate(`document.documentElement.style.setProperty('--vscode-font-family', ${JSON.stringify(font)})`);
     if (graph) {
       await send(page, { revision: 1, title: 'Shop', graph, ...state });
       await page.waitFor(`document.querySelectorAll('.nm-band').length > 0`);
@@ -419,8 +420,9 @@ describe('the navigation map in a browser', { skip }, () => {
   test('the titles are large, break at their words, and are cut after their last line', async () => {
     const long = 'Activate the slot template of a facility for the next season and tell all the people who have booked it about what changes';
     const graph = replaced(replaced(replaced({ ...shop, unused: [{ ...shop.unused[0], service: 'MunicipalityCatalogService' }] }, CART, (one) => ({ ...one, title: 'Booking notifications' })), ORDERS, (one) => ({ ...one, title: 'Kommunikationsübersicht' })), PLACE, (one) => ({ ...one, title: long }));
-    for (const [width, height] of [[1400, 900], [400, 700], [1000, 420]]) {
-      const page = await openPage(graph, { width, height });
+    // The font of Linux is wider than the one of Windows; Verdana has its widths.
+    for (const [width, height, font] of [[1400, 900], [400, 700], [1000, 420], [1400, 900, `Verdana, 'DejaVu Sans', sans-serif`]]) {
+      const page = await openPage(graph, { width, height, font });
       const [k, titles] = [await zoom(page), await page.evaluate(`[...document.querySelectorAll('.nm-card h3')].map((one) => { const { fontSize, lineHeight } = getComputedStyle(one); return { text: one.textContent, title: one.title, label: one.parentElement.getAttribute('aria-label'), size: parseFloat(fontSize), lines: (one.clientHeight - 4) / parseFloat(lineHeight), cut: one.scrollHeight > one.clientHeight + 2 }; })`)];
       assert.ok(titles[0].size * k > 9, `${titles[0].size * k} px with the whole map in view`);
       assert.deepEqual(titles.filter((one) => one.cut).map((one) => one.text), [long]);

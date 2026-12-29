@@ -1,13 +1,37 @@
 /* A card of the map: what it is called, what kind of screen it is and where it leads (spec:flows/navigation-map#nav-r10). */
-import { Fragment, memo } from 'react';
+import { Fragment, memo, type CSSProperties } from 'react';
 import { WORDS, type Archetype, type Block } from './archetype.ts';
 import { Drawing } from './Drawing.tsx';
+import { CARD } from './layout.ts';
 import type { EdgeKind } from './types.ts';
 import { waysShown, type Way } from './ways.ts';
 import { piecesOf } from './words.ts';
 
 export function Name({ text }: { text: string }) {
   return <>{piecesOf(text).map((piece, index) => <Fragment key={index}>{index > 0 && <wbr />}{piece}</Fragment>)}</>;
+}
+
+/** The room of a title in a card: its width without borders nor padding. */
+const TITLE_WIDTH = CARD.w - 36;
+/** In px of the map. A word that needs less than this is broken instead. */
+const SMALLEST_TITLE = 30;
+const widths = new Map<string, number>();
+let pen: CanvasRenderingContext2D | null | undefined;
+
+/** The size at which the longest word of a title is whole, which depends on the font of the machine. */
+function fitOf(title: string): CSSProperties | undefined {
+  pen ??= document.createElement('canvas').getContext('2d');
+  if (!pen) return undefined;
+  const { fontFamily } = getComputedStyle(document.body);
+  const key = `${fontFamily}|${title}`;
+  let width = widths.get(key);
+  if (width === undefined) {
+    pen.font = `600 100px ${fontFamily}`;
+    width = Math.max(1, ...piecesOf(title).flatMap((piece) => piece.split(/\s+/)).map((word) => pen!.measureText(word).width));
+    widths.set(key, width);
+  }
+  const size = Math.floor(TITLE_WIDTH / width * 100);
+  return size < SMALLEST_TITLE ? undefined : { '--nm-fit': `${size}px` } as CSSProperties;
 }
 
 /** What a card has of the graph. It is made once for each graph, so a card is drawn again only when it is another one. */
@@ -45,7 +69,7 @@ export const Card = memo(function Card({ facts: { id, kind, origin, archetype, b
       className="nm-card" data-id={id} data-kind={kind} data-origin={origin} data-archetype={archetype} data-current={isMarked || undefined}
       role="group" aria-label={`${WORDS[archetype]}: ${title}`} aria-current={isMarked || undefined} tabIndex={tab} style={{ left: x, top: y }}
     >
-      <h3 title={title}><Name text={title} /></h3>
+      <h3 title={title} style={fitOf(title)}><Name text={title} /></h3>
       <p className="nm-word"><b>{WORDS[archetype]}</b>{note && <small>{note}</small>}</p>
       <Drawing archetype={archetype} blocks={blocks} />
       <div className="nm-ways-on">
