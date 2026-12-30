@@ -91,6 +91,8 @@ export function locate(parts: readonly DossierNode[], headings: readonly DocHead
     if (part.id === 'flows') {
       if (!places.has(part.id)) put(part, section);
       flowBlocks(node, section);
+    } else if (part.id === 'iteration') {
+      for (const block of node.children) put(block, section);
     } else if (part.id === 'blueprints') {
       align(node.children, section.children).forEach((context, i) => {
         put(node.children[i]!, context);

@@ -3,7 +3,7 @@
  * field that has its default value, so the page fills those (see read.ts). A field the page does not know stays on its node or item.
  */
 
-export type DossierNodeKind = 'PART' | 'USE_CASE' | 'FLOW' | 'BLUEPRINT' | 'GROUP' | 'BLOCK' | 'COMMAND' | 'AGGREGATE' | 'EVENT' | 'RULE' | 'ADR' | 'TERM' | 'ENTITY' | 'MISSING';
+export type DossierNodeKind = 'PART' | 'USE_CASE' | 'FLOW' | 'BLUEPRINT' | 'GROUP' | 'BLOCK' | 'COMMAND' | 'AGGREGATE' | 'EVENT' | 'RULE' | 'ADR' | 'TERM' | 'ENTITY' | 'EVENT_MODEL' | 'GUARANTEE' | 'MISSING';
 
 export interface DossierNode {
   id: string;
