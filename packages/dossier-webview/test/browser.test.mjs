@@ -556,6 +556,20 @@ describe('the dossier page in a browser', { skip }, () => {
     await assertClean(page);
   });
 
+  test('the source of a diagram is copied as it is, without its fence', async () => {
+    const page = await openPage(architects);
+    await page.waitFor(`document.querySelector('.dossier-diagram[data-state=drawn]')`);
+    await page.evaluate(`Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.__copied = text; } }, configurable: true })`);
+    const button = `document.querySelector('.dossier-figure:has(> .dossier-diagram[data-state=drawn]) > .dossier-copy')`;
+    assert.equal(await page.evaluate(`${button}.textContent`), 'Copy Mermaid');
+    await page.evaluate(`${button}.click()`);
+    await page.waitFor(`${button}.textContent === 'Copied'`);
+    const copied = await page.evaluate('window.__copied');
+    assert.ok(architects.document.content.includes(copied) && !copied.includes('`'.repeat(3)) && /^\S/.test(copied) && copied.includes('\n'), copied);
+    await page.waitFor(`${button}.textContent === 'Copy Mermaid'`);
+    await assertClean(page);
+  });
+
   test('a new state keeps the line, the selection, the open rows and the open blocks', async () => {
     const page = await openPage(architects);
     await open(page, ORDERS, `${ORDERS}#events`);
@@ -637,7 +651,7 @@ describe('the dossier page in a browser', { skip }, () => {
     const inside = (nodes, id) => nodes.find((one) => one.id === id).children;
     const groups = inside(inside(architects.outline.parts, 'blueprints'), ORDERS);
     const [[order], [start]] = ['aggregates', 'commands'].map((group) => inside(groups, `${ORDERS}#${group}`));
-    assert.deepEqual([order.kind, order.children.map((one) => one.title)], ['AGGREGATE', ['Lifecycle diagram', 'Class diagram']]);
+    assert.deepEqual([order.kind, order.children.map((one) => one.title)], ['AGGREGATE', ['Class diagram', 'Lifecycle diagram']]);
     assert.deepEqual([start.kind, start.children.map((one) => one.title)], ['COMMAND', ['Class diagram']]);
     await open(page, ORDERS, `${ORDERS}#aggregates`, order.id, `${ORDERS}#commands`, start.id);
     await click(page, `${row(start.children[0].id)}.querySelector('.dossier-title')`);

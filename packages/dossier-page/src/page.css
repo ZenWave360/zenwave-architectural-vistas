@@ -192,6 +192,11 @@ body > [id^='ddossier-diagram-'] { position: absolute; top: 100%; left: 0; width
 .dossier-remove { min-height: 20px; margin-left: auto; padding: 0 8px; }
 
 /* The preview */
+/* The source of a diagram, on it and only when it is pointed at or has the focus. */
+.dossier-figure { position: relative; }
+.dossier-copy { position: absolute; top: 6px; right: 6px; opacity: 0; padding: 2px 8px; font: inherit; font-size: 12px; color: var(--ds-fg); background: var(--ds-panel); border: 1px solid var(--ds-border); border-radius: 4px; cursor: pointer; }
+.dossier-figure:hover > .dossier-copy, .dossier-copy:focus-visible { opacity: 1; }
+@media (hover: none) { .dossier-copy { opacity: 1; } }
 .dossier-diagram-waiting { min-height: 160px; margin: 0; display: grid; place-items: center; color: var(--ds-muted); border: 1px dashed var(--ds-border); border-radius: 4px; }
 .dossier-arrived { animation: dossier-arrived 1.6s ease-out; }
 @keyframes dossier-arrived { from { background: var(--ds-used-bg); } }

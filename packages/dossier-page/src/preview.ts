@@ -161,7 +161,11 @@ export class Preview {
       waiting.className = 'dossier-diagram-waiting';
       waiting.textContent = 'Diagram';
       box.append(waiting);
-      code.parentElement!.replaceWith(box);
+      // Beside the box and not in it: a wide diagram scrolls there.
+      const figure = document.createElement('div');
+      figure.className = 'dossier-figure';
+      figure.append(box, copyButton(() => this.sources.get(box)!));
+      code.parentElement!.replaceWith(figure);
       this.visible.observe(box);
     }
     const names = new Map<string, number>();
@@ -231,6 +235,32 @@ export class Preview {
       const previous = same(before[index - distance]);
       if (previous) return move(previous, 0);
     }
+  }
+}
+
+const COPY = 'Copy Mermaid';
+
+/** Copies the source of a diagram, to use it in another document. */
+function copyButton(source: () => string): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'dossier-copy';
+  button.textContent = COPY;
+  button.addEventListener('click', () => {
+    void copyText(source().trimEnd()).then((copied) => {
+      button.textContent = copied ? 'Copied' : 'Could not copy';
+      setTimeout(() => { button.textContent = COPY; }, 1500);
+    });
+  });
+  return button;
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
   }
 }
 
