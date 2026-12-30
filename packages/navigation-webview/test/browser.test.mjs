@@ -20,6 +20,7 @@ const shop = fixture('shop');
 const arcadia = fixture('arcadia');
 const clinic = fixture('clinic');
 const lanes = fixture('lanes');
+const club = fixture('club');
 
 const CART = 'Buyer.Cart';
 const ORDERS = 'Buyer.MyOrders';
@@ -264,7 +265,8 @@ describe('the navigation map in a browser', { skip }, () => {
     await click(page, BACK);
     await click(page, button('Cancel order'));
     assert.equal(await page.evaluate(`${button('Order cancelled')}.querySelector('small').textContent`), 'leads to no screen');
-    await click(page, `[...${SHEET}.querySelectorAll('button')].at(-1)`);
+    assert.deepEqual(await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-submit button')].map((one) => one.textContent)`), ['Cancel order', 'Cancel'], 'cancel is beside the command, and the results are below');
+    await click(page, `[...${SHEET}.querySelectorAll('.nm-submit button')].at(-1)`);
     assert.deepEqual([await opened(page), await crumbs(page)], [ORDERS, ['Cart', 'Place order', 'My orders']], 'cancel goes back');
     await click(page, `document.querySelector('.nm-crumbs button')`);
     assert.deepEqual([await opened(page), await crumbs(page)], [CART, ['Cart']]);
@@ -806,7 +808,7 @@ describe('the navigation map in a browser', { skip }, () => {
     assert.ok(small.includes('Order, if OPEN or PAID'), small.join(' | '));
     await click(page, button('Place order'));
     assert.match(await page.evaluate(`${SHEET}.querySelector('.nm-note').textContent`), / · Order$/);
-    const results = await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-buttons button')].slice(0, 3).map((one) => [one.dataset.kind, one.querySelector('.nm-mark').textContent, one.querySelector('small').textContent.replace(/^→ [^,]*/, ''), one.title.split(':')[0]])`);
+    const results = await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-results button')].slice(0, 3).map((one) => [one.dataset.kind, one.querySelector('.nm-mark').textContent, one.querySelector('small').textContent.replace(/^→ [^,]*/, ''), one.title.split(':')[0]])`);
     assert.deepEqual(results, [['success', '✓', ', shows the answer', 'The command returns what the screen shows'], ['success', '✓', ', loads its data', 'A redirect'], ['success', '✓', '', '']]);
     await assertClean(page);
   });
@@ -819,7 +821,7 @@ describe('the navigation map in a browser', { skip }, () => {
     assert.match(await page.evaluate(`document.querySelector('.nm-panel').textContent`), /^My ordersScreen, Buyer(?!function)/);
     // A result of a kind that is not known is not a success.
     await openCard(page, PLACE);
-    const [first, second] = await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-buttons button')].slice(0, 2).map((one) => [one.dataset.kind, one.querySelector('.nm-mark')?.textContent])`);
+    const [first, second] = await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-results button')].slice(0, 2).map((one) => [one.dataset.kind, one.querySelector('.nm-mark')?.textContent])`);
     assert.deepEqual([first, second], [['other', null], ['failure', '✕']]);
     await assertClean(page);
 
@@ -1035,6 +1037,54 @@ describe('the navigation map in a browser', { skip }, () => {
     // It closes with the focus on something behind it.
     await page.evaluate(`${drill('Buyer')}.click()`);
     assert.notEqual(await page.evaluate('document.activeElement.tagName'), 'BODY');
+    await assertClean(page);
+  });
+
+  const actor = (name) => `[...document.querySelectorAll('.nm-actor')].find((one) => one.querySelector('span').textContent === ${JSON.stringify(name)})`;
+  const pressed = (page) => page.evaluate(`[...document.querySelectorAll('.nm-actor[aria-pressed=true] span')].map((one) => one.textContent)`);
+  const titles = (page) => page.evaluate(`[...document.querySelectorAll('.nm-sequence')].map((one) => one.textContent)`);
+
+  test('the actors above open and close their lanes, several at once', async () => {
+    const page = await openPage(club);
+    assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.nm-actor')].map((one) => one.textContent)`), ['Member3', 'Staff1']);
+    assert.deepEqual(await pressed(page), ['Member'], 'the first is open at the start');
+    assert.deepEqual(await titles(page), ['Find a free slot', 'Book a slot', 'Cancel a booking']);
+    await shot(page, 'actors');
+    await click(page, actor('Staff'));
+    assert.deepEqual(await pressed(page), ['Member', 'Staff']);
+    assert.equal((await titles(page)).length, 4);
+    assert.deepEqual(await overlaps(page), []);
+    await shot(page, 'actors-both');
+    await click(page, actor('Member'));
+    assert.deepEqual([await pressed(page), await titles(page)], [['Staff'], ['Close a court']]);
+    await click(page, actor('Staff'));
+    assert.deepEqual([await pressed(page), await titles(page)], [[], []], 'none may be open');
+    await click(page, actor('Member'));
+    assert.equal((await titles(page)).length, 3, 'and they come back');
+    // The editor asks for a card of a lane that is closed.
+    await send(page, { revision: 2, title: 'Club', graph: club, focus: 'Staff.AllCourts' });
+    assert.deepEqual([await pressed(page), await marked(page)], [['Member', 'Staff'], 'Staff.AllCourts']);
+    await assertClean(page);
+  });
+
+  test('a form has its command as it is written, Cancel beside it and what it returns below', async () => {
+    const page = await openPage(club, { open: 'Member.FreeSlots/Bookings.BookingService.bookSlot' });
+    assert.equal(await sheetTitle(page), 'Booking.bookSlot');
+    assert.deepEqual(await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-submit button')].map((one) => one.textContent)`), ['Booking.bookSlot', 'Cancel']);
+    assert.ok((await box(page, `${SHEET}.querySelector('.nm-results')`)).top >= (await box(page, `${SHEET}.querySelector('.nm-submit')`)).bottom);
+    await shot(page, 'form');
+    await click(page, `${SHEET}.querySelector('.nm-submit button')`);
+    assert.equal(await opened(page), 'Member.MyBookings', 'with one success, the command goes on');
+    await assertClean(page);
+  });
+
+  test('a screen that only asks for something to go on has a button with the query that takes it', async () => {
+    const page = await openPage(club, { open: 'Member.Courts' });
+    const button = `[...${SHEET}.querySelectorAll('button')].find((one) => one.textContent.includes('listFreeSlots'))`;
+    assert.ok(await page.evaluate(`Boolean(${button})`), await page.evaluate(`${SHEET}.textContent`));
+    await shot(page, 'two-screens');
+    await click(page, button);
+    assert.equal(await opened(page), 'Member.FreeSlots');
     await assertClean(page);
   });
 

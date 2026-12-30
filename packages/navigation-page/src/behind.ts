@@ -12,8 +12,10 @@ export interface Note {
   /** What the page calls it wherever it is: `command:Orders.OrderService.placeOrder`. */
   id: string;
   kind: NoteKind;
-  /** The card that it is below. None for what no person asks for nor sees. */
+  /** The card that it is below, by its place on the map. None for what no person asks for nor sees. */
   card?: string;
+  /** What that card is, when it is on the map more than once. */
+  of?: string;
   /** What is by itself after an event is further inside. */
   depth: number;
   /** The note above leads to it. */
@@ -112,27 +114,39 @@ export interface Link {
  * The arrows to the read models: out of the command or out of the event, as the event model says it. One that is below a form goes to the
  * read model of the screen where that form leads.
  */
-export function linksOf(graph: Graph, notes: Note[]): Link[] {
+export function linksOf(graph: Graph, notes: (Note & { row?: number; column?: number })[]): Link[] {
+  const cardOf = ({ of, card }: Note) => of ?? card;
   const actions = new Map(graph.actions.map((action) => [action.id, action]));
   const actors = new Map(graph.screens.map(({ id, actor }) => [id, actor]));
-  const byId = new Map<string, Note[]>();
+  const byId = new Map<string, typeof notes>();
   for (const note of notes) byId.set(note.id, [...(byId.get(note.id) ?? []), note]);
   const links = new Map<string, Link>();
   for (const { from, to, kind } of graph.flows) {
     if (kind !== 'shows' && kind !== 'updates') continue;
     const targets = byId.get(idOf('view', to)) ?? [];
     for (const source of byId.get(idOf(kind === 'shows' ? 'command' : 'event', from)) ?? []) {
-      const action = source.card === undefined ? undefined : actions.get(source.card);
+      const own = cardOf(source);
+      const action = own === undefined ? undefined : actions.get(own);
       const leads = new Set(action?.results.map((result) => result.to));
       // Where the form leads, or else its own screen, or another of the same person. One of another person only when there is no other.
-      const isOf = (test: (screen: string) => boolean) => targets.filter(({ card }) => card !== undefined && test(card));
+      const isOf = (test: (screen: string) => boolean) => targets.filter((note) => cardOf(note) !== undefined && test(cardOf(note)!));
       const ways = action
         ? [isOf((card) => card === action.id), isOf((card) => leads.has(card)), isOf((card) => card === action.screen), isOf((card) => actors.get(card) === actors.get(action.screen)).slice(0, 1)]
         : [targets.filter(({ card }) => card === source.card)];
-      for (const target of ways.find((own) => own.length > 0) ?? targets.slice(0, 1)) links.set(`${source.key} ${target.key}`, { from: source.key, to: target.key, kind });
+      for (const target of nearest(source, ways.find((all) => all.length > 0) ?? targets.slice(0, 1))) links.set(`${source.key} ${target.key}`, { from: source.key, to: target.key, kind });
     }
   }
   return [...links.values()];
+}
+
+/** Of the ones that are the same card in several sequences, the next one in the sequence of the source. */
+function nearest<T extends Note & { row?: number; column?: number }>(source: T, targets: T[]): T[] {
+  const cards = new Map<string | undefined, T[]>();
+  for (const target of targets) cards.set(target.of ?? target.card, [...(cards.get(target.of ?? target.card) ?? []), target]);
+  return [...cards.values()].map((same) => {
+    const row = same.filter((target) => target.row === source.row);
+    return row.find((target) => target.column! > source.column!) ?? row.at(-1) ?? same[0]!;
+  });
 }
 
 const screenOf = (graph: Graph, test: (screen: Screen) => boolean) => graph.screens.find(test)?.id;

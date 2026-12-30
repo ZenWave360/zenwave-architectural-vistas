@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CARD, fit, isInSight, layoutOf, neighbour, pathOf, reveal, routesOf, sectionsOf, shapeFor, zoomAt, type MapLayout } from '../src/layout.ts';
+import { CARD, edgesOn, fit, isInSight, laneOf, lanesOf, layoutOf, neighbour, pathOf, reveal, routesOf, sectionsOf, shapeFor, zoomAt, type MapLayout } from '../src/layout.ts';
 import type { Graph } from '../src/types.ts';
+import { linksOf } from '../src/behind.ts';
 import { CANCEL, graph, ORDER, PLACE } from './fixtures.ts';
 
 const WIDE = 1.6;
@@ -109,4 +110,37 @@ test('the arrow keys go to the card beside', () => {
   const reached = new Set(['Buyer.Cart']);
   for (const id of reached) for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) { const next = neighbour(boxes, id, key); if (next) reached.add(next); }
   assert.equal(reached.size, boxes.size);
+});
+
+test('each sequence is a row that starts at the left, with its title, and a screen is in all of its sequences', () => {
+  const club = graph('club');
+  const layout = layoutOf(club, WIDE);
+  assert.deepEqual(layout.titles.map(({ title }) => title), ['Find a free slot', 'Book a slot', 'Cancel a booking', 'Close a court']);
+  assert.ok(layout.titles.every(({ x, y }) => x === layout.titles[0]!.x && [...layout.boxes.values()].every((box) => box.y > y + 48 || box.y + box.h < y)), 'above its row and over no card');
+  const rows = layout.channels.map((_, row) => [...layout.boxes].filter(([, box]) => box.row === row).map(([key, { column }]) => [column, key.replace(/.*\./, '')]));
+  assert.deepEqual(rows, [
+    [[0, 'Courts'], [1, 'FreeSlots']], [[0, 'FreeSlots@2'], [1, 'bookSlot'], [2, 'MyBookings']],
+    [[0, 'MyBookings@2'], [1, 'cancelBooking'], [2, 'MyBookings@3']], [[0, 'AllCourts'], [1, 'closeCourt'], [2, 'AllCourts@2']],
+  ]);
+  assertApart(layout);
+  const edges = edgesOn(club.edges, layout);
+  assert.ok(edges.every(({ from, to }) => layout.boxes.get(from)!.row === layout.boxes.get(to)!.row && layout.boxes.get(from)!.column < layout.boxes.get(to)!.column), 'every arrow goes on in its sequence');
+  assert.equal(routesOf(edges, layout).length, 7);
+});
+
+test('the actors choose the lanes, and one alone has no choice', () => {
+  const club = graph('club');
+  assert.deepEqual(lanesOf(club).map(({ key, title, count }) => [key, title, count]), [['actor:Member', 'Member', 3], ['actor:Staff', 'Staff', 1]]);
+  assert.deepEqual(layoutOf(club, WIDE, new Set(), new Set(['actor:Staff'])).bands.map(({ title }) => title), ['Staff']);
+  assert.deepEqual([laneOf(club, 'Staff.AllCourts'), laneOf(club, 'Staff.AllCourts/Bookings.CourtService.closeCourt'), laneOf(club, 'command:Bookings.CourtService.closeCourt'), laneOf(club, 'nothing')], ['actor:Staff', 'actor:Staff', 'actor:Staff', undefined]);
+  assert.deepEqual(lanesOf({ ...club, screens: club.screens.filter(({ actor }) => actor === 'Staff'), sequences: club.sequences.filter(({ actor }) => actor === 'Staff'), views: [], commands: [], events: [], flows: [] }), []);
+  assert.deepEqual(lanesOf(graph('shop')), [], 'an older server says no sequences');
+});
+
+test('open, what is behind a screen is below it in each of its sequences, and its arrows stay in them', () => {
+  const club = graph('club');
+  const layout = layoutOf(club, WIDE, new Set(['actor:Member', 'actor:Staff']));
+  const links = linksOf(club, [...layout.notes.values()]);
+  assert.ok(links.length >= 3 && links.every(({ from, to }) => layout.notes.get(from)!.row === layout.notes.get(to)!.row && layout.notes.get(from)!.column < layout.notes.get(to)!.column), JSON.stringify(links));
+  for (const { card, column, row } of layout.notes.values()) assert.deepEqual([layout.boxes.get(card!)!.column, layout.boxes.get(card!)!.row], [column, row]);
 });

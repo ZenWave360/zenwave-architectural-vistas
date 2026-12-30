@@ -6,3 +6,4 @@ Graphs as dsl-kotlin writes them (spec:flows/navigation-map#nav-r9).
 - `clinic.json`: one written by hand of an event model without ZDLs, with lists inside a view and a form, and one without its data.
 - `lanes.json`: `shop.json` with what is behind its screens (NAV-R20): a read model after its command and another after an event, a command that nobody asks for, an event from outside, and a
   command and an event in no ZDL.
+- `club.json`: what zenwave-lsp answers for a tennis club written for it: two actors, four sequences (NAV-R21), a screen in several of them, and a screen that asks for something to go on (NAV-R23).

@@ -1,5 +1,5 @@
 /* What the page says of a field or a place. The names and the titles come in the graph. */
-import type { Field, Finding, Graph, Place, View } from './types.ts';
+import type { Edge, Field, Finding, Graph, Place, View } from './types.ts';
 
 /** What kind of thing goes in a box, without an example of it (spec:flows/navigation-map#nav-r11). */
 export function hintOf({ type, isList, values }: Pick<Field, 'type' | 'isList' | 'values'>): string {
@@ -61,6 +61,19 @@ export const RESULTS: ReadonlyMap<string, { look: string; mark: string }> = new 
 
 /** The ways on from a screen that are no action. */
 export const ONWARDS: ReadonlyMap<string, string> = new Map([['open', 'Open one'], ['next', 'Go on']]);
+
+/**
+ * What a person asks for to go on to the next screen without a command (spec:flows/navigation-map#nav-r23): the queries of that screen that
+ * need something, such as what was chosen in this one. None when nothing says it.
+ */
+export function asksFor(graph: Graph, { from, to, kind }: Pick<Edge, 'from' | 'to' | 'kind'>): { name: string; needs: string } | undefined {
+  if (kind !== 'next') return undefined;
+  const seen = new Set(graph.screens.find(({ id }) => id === from)?.views);
+  const ids = graph.screens.find(({ id }) => id === to)?.views.filter((id) => !seen.has(id)) ?? [];
+  const asked = graph.views.filter(({ id, input }) => ids.includes(id) && input.length > 0);
+  if (asked.length === 0) return undefined;
+  return { name: asked.map(({ label }) => label).join(', '), needs: [...new Set(asked.flatMap(({ input }) => input.map(({ name }) => name)))].join(', ') };
+}
 
 /** What is said of an origin. A newer one is a screen like another: the page says nothing of it that it does not know. */
 export const ORIGIN_NOTES: ReadonlyMap<string, string> = new Map([['unnamed', 'without a name'], ['zdl', 'only in the ZDL']]);

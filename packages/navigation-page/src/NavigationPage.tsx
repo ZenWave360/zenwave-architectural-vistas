@@ -2,7 +2,8 @@ import { Component, useCallback, useEffect, useMemo, useReducer, useRef, useStat
 import { detectTheme, useKeptFocus, useTheme } from '@zenwave360/vistas-webview-bridge/react';
 import { hasBehind, idOf } from './behind.ts';
 import { listenToHost, openSourceMessage, postToHost } from './bootstrap.ts';
-import { sectionsOf, type Open } from './layout.ts';
+import { laneOf, lanesOf, sectionsOf, type Open } from './layout.ts';
+import { Lanes } from './Lanes.tsx';
 import { ArrowTips, MapView } from './Map.tsx';
 import { Overlay } from './Overlay.tsx';
 import { NARROW, Panel } from './Panel.tsx';
@@ -69,6 +70,7 @@ class Drawn extends Component<{ page: PageState; children: ReactNode }, { failed
 function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> }) {
   const [showErrors, setShowErrors] = useState(false);
   const [behind, setBehind] = useState<Open>(new Set());
+  const [chosen, setChosen] = useState<Open>();
   const [said, setSaid] = useState('');
   const theme = useTheme();
   const narrow = useNarrow();
@@ -106,6 +108,21 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
   const bands = useMemo(() => (graph && hasBehind(graph) ? [...sectionsOf(graph).filter(({ kind }) => kind === 'actor').map(({ key }) => key), 'loose'] : []), [graph]);
   const isAllOpen = bands.length > 0 && bands.every((band) => behind.has(band));
 
+  // Who has a lane on the map (spec:flows/navigation-map#nav-r24): the first one until the user chooses, and always the one of the marked card.
+  const all = useMemo(() => (graph ? lanesOf(graph) : []), [graph]);
+  const lanes = useMemo(() => (all.length === 0 ? undefined : chosen && (chosen.size === 0 || all.some(({ key }) => chosen.has(key))) ? chosen : new Set([all[0]!.key])), [all, chosen]);
+  const [aimed, setAimed] = useState(page.aim);
+  if (page.aim !== aimed) {
+    setAimed(page.aim);
+    const lane = graph && marked !== undefined ? laneOf(graph, marked) : undefined;
+    if (lanes && lane !== undefined && !lanes.has(lane)) setChosen(new Set([...lanes, lane]));
+  }
+  const toggleLane = (key: string) => {
+    const next = new Set(lanes);
+    if (!next.delete(key)) next.add(key);
+    setChosen(next);
+  };
+
   const titles = useMemo(() => new Map([...(graph?.screens ?? []), ...(graph?.actions ?? []), ...(graph?.unused ?? []).map(({ id, service }) => ({ id, title: service })),
     ...(graph?.commands ?? []).map(({ id, name }) => ({ id: idOf('command', id), title: name })), ...(graph?.views ?? []).map(({ id, name }) => ({ id: idOf('view', id), title: name })), ...(graph?.events ?? []).map(({ id, name }) => ({ id: idOf('event', id), title: name }))].map((card) => [card.id, card.title])), [graph]);
   useKeptFocus(whole, () => whole.current?.querySelector<HTMLElement>('.nm-card[tabindex="0"]') ?? toggle.current);
@@ -140,10 +157,11 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
         <button ref={toggle} type="button" className="nm-tool nm-toggle" aria-expanded={isOpen} aria-controls="nm-panel" onClick={() => setAsked({ narrow, open: !isOpen })}>Details{count > 0 && <span className="nm-count" title={`${count} to look at`}>{count}</span>}</button>
       </header>
       {trail.length === 0 && error}
+      {lanes && <Lanes all={all} open={lanes} onToggle={toggleLane} />}
       <div className="nm-columns">
         {isEmpty
           ? <p className="nm-loading">There is no screen in these event models.</p>
-          : <MapView graph={graph} marked={marked} aim={page.aim} followed={page.followed} showErrors={showErrors} open={behind} onToggle={toggleBand} onOpen={openCard} onSeeAll={goAll} />}
+          : lanes?.size === 0 ? <p className="nm-loading">Choose above whose screens to see.</p> : <MapView graph={graph} marked={marked} aim={page.aim} followed={page.followed} showErrors={showErrors} open={behind} lanes={lanes} onToggle={toggleBand} onOpen={openCard} onSeeAll={goAll} />}
         <aside id="nm-panel" className="nm-panel" aria-label="Details" hidden={!isOpen}>
           <Panel key={marked ?? ''} graph={graph} current={marked} onGo={goTo} onOpenSource={openSource} />
         </aside>

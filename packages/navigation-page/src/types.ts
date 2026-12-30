@@ -38,6 +38,15 @@ export interface Screen {
   sources: Place[];
 }
 
+/** What a person does in a journey, step by step (spec:flows/navigation-map#nav-r21). */
+export interface Sequence {
+  name: string;
+  file?: string;
+  actor?: string;
+  /** Ids of screens and actions. One may be there again later. */
+  steps: string[];
+}
+
 export interface Result {
   /** `event`, `error`, or `view` for what comes back without an event. Another one is drawn as neither. */
   kind: string;
@@ -61,6 +70,7 @@ export interface Action {
   /** The one that the command changes. */
   aggregate?: string;
   name: string;
+  /** The command as the event model writes it, `Booking.bookSlot`: it is what one looks for in the model and in the code. */
   title: string;
   description?: string;
   isInZdl: boolean;
@@ -76,6 +86,8 @@ export interface Action {
 export interface View {
   id: string;
   name: string;
+  /** As the event model writes it: `Booking.listMyBookings`. */
+  label: string;
   title: string;
   description?: string;
   /** `list`, `detail`; none when it is in no ZDL. */
@@ -199,6 +211,8 @@ export interface GraphFile {
 
 export interface Graph {
   screens: Screen[];
+  /** None from a server that does not say them. */
+  sequences: Sequence[];
   actions: Action[];
   views: View[];
   commands: Command[];

@@ -1,6 +1,6 @@
 /* Where one can go from each card: the small buttons of the map (spec:flows/navigation-map#nav-r10). Pure. */
 import { EDGE_KINDS, type Edge, type Graph } from './types.ts';
-import { ONWARDS } from './words.ts';
+import { asksFor, ONWARDS } from './words.ts';
 
 export interface Way {
   to: string;
@@ -27,7 +27,7 @@ export function waysOf(graph: Graph): Map<string, Way[]> {
   for (const { from, to, kind, names } of [...graph.edges].sort((a, b) => EDGE_KINDS.indexOf(a.kind) - EDGE_KINDS.indexOf(b.kind))) {
     const title = titles.get(to);
     if (title === undefined || from === to) continue;
-    const by = ONWARDS.get(kind) ?? names.map((name) => results.get(`${from} ${name}`)).filter(Boolean).join(', ');
+    const by = asksFor(graph, { from, to, kind })?.name ?? ONWARDS.get(kind) ?? names.map((name) => results.get(`${from} ${name}`)).filter(Boolean).join(', ');
     all.set(from, [...(all.get(from) ?? []), { to, kind, title, how: by && kind !== 'action' ? `${by} → ${title}` : title }]);
   }
   return all;

@@ -1,12 +1,12 @@
 /* What is in a screen, a form or a service: its wireframe (spec:flows/navigation-map#nav-r11), which is read in the overlay. */
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { actionArchetype, screenArchetype, WORDS, type Archetype } from './archetype.ts';
 import { idOf, noteOf, type NoteKind } from './behind.ts';
 import { Name, NOTE_WORDS } from './Cards.tsx';
 import { Diagram } from './Diagram.tsx';
 import { SourceButtons, type Source } from './Sources.tsx';
 import type { Action, Command, DomainEvent, Field, FlowKind, Graph, Place, Reaction, Result, Screen, Unused, View } from './types.ts';
-import { hintOf, listType, ONWARDS, ORIGIN_NOTES, placeName, RESULTS, shownFields } from './words.ts';
+import { asksFor, hintOf, listType, ONWARDS, ORIGIN_NOTES, placeName, RESULTS, shownFields } from './words.ts';
 
 export interface SheetActions {
   walk(to: string): void;
@@ -46,6 +46,9 @@ function Sheet({ id, kind, origin, archetype, note, title, model, zdl, actions, 
     </article>
   );
 }
+
+/** The aggregate of an action, unless its name says it already. */
+const ownerOf = ({ aggregate, title }: Action) => (aggregate !== undefined && !title.startsWith(`${aggregate}.`) ? aggregate : undefined);
 
 // ---- a screen
 
@@ -133,14 +136,17 @@ function ScreenSheet({ screen, graph, actions }: { screen: Screen; graph: Graph;
         <div className="nm-buttons">
           {own.map((action) => (
             <button key={action.id} type="button" className="nm-button" onClick={() => actions.walk(action.id)}>
-              {action.title}{(action.aggregate || action.states.length > 0) && <small>{[action.aggregate, action.states.length > 0 && `if ${action.states.join(' or ')}`].filter(Boolean).join(', ')}</small>}
+              {action.title}{(ownerOf(action) || action.states.length > 0) && <small>{[ownerOf(action), action.states.length > 0 && `if ${action.states.join(' or ')}`].filter(Boolean).join(', ')}</small>}
             </button>
           ))}
-          {onwards.map((edge) => (
-            <button key={`${edge.kind} ${edge.to}`} type="button" className="nm-button" data-kind={edge.kind} onClick={() => actions.walk(edge.to)}>
-              {ONWARDS.get(edge.kind)}<small>→ {titleOf(graph, edge.to)}</small>
-            </button>
-          ))}
+          {onwards.map((edge) => {
+            const asks = asksFor(graph, edge);
+            return (
+              <button key={`${edge.kind} ${edge.to}`} type="button" className="nm-button" data-kind={edge.kind} onClick={() => actions.walk(edge.to)}>
+                {asks?.name ?? ONWARDS.get(edge.kind)}<small>{asks && `with ${asks.needs} `}→ {titleOf(graph, edge.to)}</small>
+              </button>
+            );
+          })}
         </div>
       )}
     </Sheet>
@@ -190,14 +196,26 @@ function leads(result: Result, title: string | undefined): { text: string; does:
 
 function FormSheet({ action, graph, actions }: { action: Action; graph: Graph; actions: SheetActions }) {
   const command = graph.commands.find(({ id }) => id === action.command);
+  const returns = useRef<HTMLDivElement>(null);
+  /** With one way to end well it goes there. With several, one of them has to be chosen. */
+  const submit = () => {
+    const ends = new Set(action.results.filter(({ kind, to }) => kind !== 'error' && to !== undefined).map(({ to }) => to!));
+    if (ends.size === 1) actions.walk([...ends][0]!);
+    else returns.current?.querySelector('button')?.focus();
+  };
   return (
-    <Sheet id={action.id} kind="form" note={[`on ${titleOf(graph, action.screen)}`, action.aggregate].filter(Boolean).join(' · ')} title={action.title} model={placesOf(action.sources)} zdl={placesOf([action.zdl])} archetype={actionArchetype(action)} actions={actions}>
+    <Sheet id={action.id} kind="form" note={[`on ${titleOf(graph, action.screen)}`, ownerOf(action)].filter(Boolean).join(' · ')} title={action.title} model={placesOf(action.sources)} zdl={placesOf([action.zdl])} archetype={actionArchetype(action)} actions={actions}>
       {command && <p className="nm-behind"><BehindLink kind="command" id={command.id} name={command.name} actions={actions} /></p>}
       {action.states.length > 0 && <p className="nm-empty">Only if {action.states.join(' or ')}.</p>}
       {action.input.map((field) => <Datum key={field.name} field={field} />)}
       {action.input.length === 0 && <p className="nm-empty">{nothingAsked(action)}</p>}
       {action.fieldsFrom === 'model' && action.input.length > 0 && FROM_MODEL}
-      <div className="nm-buttons">
+      <div className="nm-buttons nm-submit">
+        <button type="button" className="nm-button" data-kind="submit" onClick={submit}>{action.title}</button>
+        <button type="button" className="nm-button" onClick={() => actions.cancel(action.id, action.screen)}>Cancel</button>
+      </div>
+      {action.results.length > 0 && <h3 className="nm-returns">What it returns</h3>}
+      <div ref={returns} className="nm-buttons nm-results">
         {action.results.map((result) => {
           const { text, does } = leads(result, result.to === undefined ? undefined : titleOf(graph, result.to));
           const known = RESULTS.get(result.kind);
@@ -210,7 +228,6 @@ function FormSheet({ action, graph, actions }: { action: Action; graph: Graph; a
             </button>
           );
         })}
-        <button type="button" className="nm-button" onClick={() => actions.cancel(action.id, action.screen)}>Cancel</button>
       </div>
     </Sheet>
   );

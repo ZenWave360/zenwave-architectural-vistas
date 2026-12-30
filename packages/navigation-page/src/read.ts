@@ -3,7 +3,7 @@
  * same, one without an id is left out, and what the page does not know is ignored.
  */
 import { isRecord, list, strings } from '@zenwave360/vistas-webview-bridge/read';
-import { EDGE_KINDS, FLOW_KINDS, type Action, type Command, type DomainEvent, type Edge, type EdgeKind, type Field, type Flow, type FlowKind, type Reaction, type FieldsFrom, type Finding, type Fix, type Graph, type Operation, type Place, type Result, type Screen, type StatePayload, type Unused, type View } from './types.ts';
+import { EDGE_KINDS, FLOW_KINDS, type Action, type Command, type DomainEvent, type Edge, type EdgeKind, type Field, type Flow, type FlowKind, type Reaction, type FieldsFrom, type Finding, type Fix, type Graph, type Operation, type Place, type Result, type Screen, type Sequence, type StatePayload, type Unused, type View } from './types.ts';
 
 type Json = Record<string, unknown>;
 
@@ -78,7 +78,7 @@ function readAction(value: Json): Action | undefined {
     service: text(value.service),
     aggregate: text(value.aggregate),
     name,
-    title: text(value.title) ?? name,
+    title: text(value.label) ?? text(value.title) ?? name,
     description: text(value.description),
     isInZdl: value.isInZdl !== false,
     fieldsFrom: readFieldsFrom(value),
@@ -98,6 +98,7 @@ function readView(value: Json): View | undefined {
   return {
     id,
     name,
+    label: text(value.label) ?? name,
     title: text(value.title) ?? name,
     description: text(value.description),
     kind: text(value.kind),
@@ -151,6 +152,11 @@ function readFlow(value: Json): Flow | undefined {
   return { from, to, kind: value.kind as FlowKind };
 }
 
+function readSequence(value: Json): Sequence | undefined {
+  const name = text(value.name);
+  return name ? { name, file: text(value.file), actor: text(value.actor), steps: strings(value.steps) } : undefined;
+}
+
 function readEdge(value: Json): Edge | undefined {
   const [from, to] = [text(value.from), text(value.to)];
   if (!from || !to || !EDGE_KINDS.includes(value.kind as EdgeKind)) return undefined;
@@ -201,6 +207,7 @@ export function readGraph(value: Json): Graph {
     && ends[kind === 'publishes' ? 'event' : kind === 'triggers' ? 'command' : 'view'].has(to));
   return {
     screens: screens.map((screen) => ({ ...screen, views: screen.views.filter((id) => known.has(id)), actions: actions.filter((action) => action.screen === screen.id).map((action) => action.id) })),
+    sequences: list(value.sequences, readSequence).map((one) => ({ ...one, steps: one.steps.filter((id) => cards.has(id)) })).filter(({ steps }) => steps.length > 0),
     actions,
     views,
     commands,

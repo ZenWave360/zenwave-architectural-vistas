@@ -77,6 +77,8 @@ export interface CardFacts {
 
 export interface CardProps {
   facts: CardFacts;
+  /** Its own on the map, where a card may be more than once. */
+  place: string;
   /** The last one that was opened or asked for. */
   isMarked: boolean;
   /** The one in the order of the tab key, with its buttons. */
@@ -88,12 +90,12 @@ export interface CardProps {
 
 const MARKS: Record<EdgeKind, string | undefined> = { action: undefined, success: '✓', failure: '✕', open: '→', next: '→' };
 
-export const Card = memo(function Card({ facts: { id, kind, origin, archetype, blocks, title, note, ways }, isMarked, tabbable, x, y, onOpen }: CardProps) {
+export const Card = memo(function Card({ facts: { id, kind, origin, archetype, blocks, title, note, ways }, place, isMarked, tabbable, x, y, onOpen }: CardProps) {
   const { shown, more } = waysShown(ways);
   const tab = tabbable ? 0 : -1;
   return (
     <article
-      className="nm-card" data-id={id} data-kind={kind} data-origin={origin} data-archetype={archetype} data-current={isMarked || undefined}
+      className="nm-card" data-id={place} data-kind={kind} data-origin={origin} data-archetype={archetype} data-current={isMarked || undefined}
       role="group" aria-label={`${WORDS[archetype]}: ${title}`} aria-current={isMarked || undefined} tabIndex={tab} style={{ left: x, top: y }}
     >
       <h3 title={title} style={fitOf(title)}><Name text={title} /></h3>
