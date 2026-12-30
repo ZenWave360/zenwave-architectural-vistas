@@ -98,6 +98,7 @@ export function MapView({ graph, marked: wanted, aim, followed, showErrors, open
     ...graph.views.map(({ id, name }) => [`view:${id}`, { name, of: id.endsWith(`.${name}`) ? id.slice(0, -name.length - 1).split('.').at(-1) : undefined }] as const),
     ...graph.events.map(({ id, name, module }) => [`event:${id}`, { name, of: module }] as const),
   ]), [graph]);
+  const failures = useMemo(() => new Set(graph.events.flatMap(({ id, isFailure }) => (isFailure ? [`event:${id}`] : []))), [graph]);
   const marked = drawnAt(wanted, graph, layout, last?.id);
 
   // ---- the camera. It is out of React: a frame of a drag changes two numbers
@@ -344,7 +345,7 @@ export function MapView({ graph, marked: wanted, aim, followed, showErrors, open
           <Card key={key} facts={facts.get(layout.cards.get(key)!)!} place={key} isMarked={key === marked} tabbable={key === tabbable} x={x} y={y} onOpen={onOpen} />
         ))}
         {[...layout.notes.values()].map(({ key, id, kind, x, y, w }) => (
-          <NoteCard key={key} noteKey={key} kind={kind} name={names.get(id)?.name ?? id} of={names.get(id)?.of} isMarked={key === marked} tabbable={key === tabbable} x={x} y={y} w={w} />
+          <NoteCard key={key} noteKey={key} kind={kind} name={names.get(id)?.name ?? id} of={names.get(id)?.of} isFailure={failures.has(id)} isMarked={key === marked} tabbable={key === tabbable} x={x} y={y} w={w} />
         ))}
       </div>
       <div className="nm-zoom" onPointerDown={(event) => event.stopPropagation()}>

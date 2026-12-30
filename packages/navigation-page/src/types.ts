@@ -58,6 +58,8 @@ export interface Result {
   page?: string;
   /** `response` when the command returns what the screen shows, `redirect` when a query loads it. */
   arrival?: string;
+  /** It did not end well: an error, or an event that the ZDL publishes then. */
+  isFailure: boolean;
 }
 
 export interface Action {
@@ -131,6 +133,8 @@ export interface Reaction {
 }
 
 export interface DomainEvent {
+  /** Published only when a command does not end well, by the ZDL (spec:flows/navigation-map#nav-r25). */
+  isFailure: boolean;
   id: string;
   module?: string;
   name: string;

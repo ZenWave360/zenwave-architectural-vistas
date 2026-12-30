@@ -63,6 +63,7 @@ function readResult(value: Json): Result | undefined {
     staysOnForm: value.staysOnForm === true,
     page: text(value.page),
     arrival: text(value.arrival),
+    isFailure: value.isFailure === true || value.kind === 'error',
   };
 }
 
@@ -143,7 +144,7 @@ function readReaction(value: Json): Reaction | undefined {
 
 function readEvent(value: Json): DomainEvent | undefined {
   const alike = readBehind(value);
-  return alike && { ...alike, fields: list(value.fields, (field) => readField(field)), reactions: list(value.reactions, readReaction) };
+  return alike && { ...alike, isFailure: value.isFailure === true, fields: list(value.fields, (field) => readField(field)), reactions: list(value.reactions, readReaction) };
 }
 
 function readFlow(value: Json): Flow | undefined {

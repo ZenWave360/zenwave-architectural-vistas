@@ -56,7 +56,7 @@ export function cardOf(finding: Finding, graph: Graph): string | undefined {
 /** The pieces of a name that go on the same line: `FacilityCatalogService` goes on below at one of its words. */
 export const piecesOf = (name: string): string[] => name.split(/(?<=[\p{Ll}\d])(?=\p{Lu})|(?<=[._/])/u);
 
-/** One of a kind that the page does not know is neither good nor bad. */
+/** One of a kind that the page does not know is neither good nor bad, unless it says that it did not end well. */
 export const RESULTS: ReadonlyMap<string, { look: string; mark: string }> = new Map([['event', { look: 'success', mark: '✓' }], ['view', { look: 'success', mark: '✓' }], ['error', { look: 'failure', mark: '✕' }]]);
 
 /** The ways on from a screen that are no action. */

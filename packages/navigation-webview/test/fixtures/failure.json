@@ -1,0 +1,825 @@
+{
+  "screens": [
+    {
+      "id": "Customer.Checkout",
+      "actor": "Customer",
+      "actorTitle": "Customer",
+      "title": "Checkout",
+      "origin": "model",
+      "isEntry": true,
+      "views": [],
+      "actions": [
+        "Customer.Checkout/OrdersCheckout.OrdersCheckoutService.startOrderCheckout"
+      ],
+      "journeys": [
+        "Place the order"
+      ],
+      "sources": [
+        {
+          "file": "file:///orders/eventmodeling/customer-order.md",
+          "line": 8,
+          "column": 10,
+          "endColumn": 27
+        }
+      ]
+    },
+    {
+      "id": "Customer.OrderStatus",
+      "actor": "Customer",
+      "actorTitle": "Customer",
+      "title": "Order status",
+      "origin": "model",
+      "isEntry": false,
+      "views": [
+        "OrdersCheckout.Order"
+      ],
+      "actions": [],
+      "journeys": [
+        "Place the order"
+      ],
+      "sources": [
+        {
+          "file": "file:///orders/eventmodeling/customer-order.md",
+          "line": 12,
+          "column": 10,
+          "endColumn": 30
+        }
+      ]
+    },
+    {
+      "id": "Customer.SoldOut",
+      "actor": "Customer",
+      "actorTitle": "Customer",
+      "title": "Sold out",
+      "origin": "model",
+      "isEntry": false,
+      "views": [],
+      "actions": [],
+      "journeys": [
+        "Place the order"
+      ],
+      "sources": [
+        {
+          "file": "file:///orders/eventmodeling/customer-order.md",
+          "line": 14,
+          "column": 10,
+          "endColumn": 26
+        }
+      ]
+    }
+  ],
+  "sequences": [
+    {
+      "name": "Place the order",
+      "file": "file:///orders/eventmodeling/customer-order.md",
+      "actor": "Customer",
+      "steps": [
+        "Customer.Checkout",
+        "Customer.Checkout/OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+        "Customer.OrderStatus",
+        "Customer.SoldOut"
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "Customer.Checkout/OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+      "screen": "Customer.Checkout",
+      "command": "OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+      "module": "OrdersCheckout",
+      "service": "OrdersCheckoutService",
+      "aggregate": "Order",
+      "name": "startOrderCheckout",
+      "label": "OrdersCheckout.startOrderCheckout",
+      "title": "Start order checkout",
+      "description": "Persists the Order only on OrderCreated; StockUnavailable answers 409 and persists nothing (P-03 A).",
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "states": [],
+      "input": [
+        {
+          "name": "customerId",
+          "title": "Customer id",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": [],
+          "origin": "missing"
+        },
+        {
+          "name": "customerEmail",
+          "title": "Customer email",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": [],
+          "origin": "typed"
+        },
+        {
+          "name": "paymentMethodId",
+          "title": "Payment method id",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": [],
+          "origin": "missing"
+        },
+        {
+          "name": "currency",
+          "title": "Currency",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": [],
+          "origin": "typed"
+        },
+        {
+          "name": "items",
+          "title": "Items",
+          "type": "OrderItemInput",
+          "isList": true,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": [
+            {
+              "name": "sku",
+              "title": "Sku",
+              "type": "String",
+              "isList": false,
+              "required": true,
+              "values": [],
+              "description": null,
+              "fields": []
+            },
+            {
+              "name": "quantity",
+              "title": "Quantity",
+              "type": "Integer",
+              "isList": false,
+              "required": true,
+              "values": [],
+              "description": null,
+              "fields": []
+            },
+            {
+              "name": "unitPrice",
+              "title": "Unit price",
+              "type": "BigDecimal",
+              "isList": false,
+              "required": true,
+              "values": [],
+              "description": null,
+              "fields": []
+            }
+          ],
+          "origin": "typed"
+        },
+        {
+          "name": "shippingAddress",
+          "title": "Shipping address",
+          "type": "ShippingAddressInput",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": [],
+          "origin": "typed"
+        }
+      ],
+      "results": [
+        {
+          "kind": "view",
+          "name": "Order",
+          "title": "Order",
+          "description": null,
+          "to": "Customer.OrderStatus",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": "response",
+          "isFailure": false
+        },
+        {
+          "kind": "event",
+          "name": "StockUnavailable",
+          "title": "Stock unavailable",
+          "description": null,
+          "to": "Customer.SoldOut",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": null,
+          "isFailure": true
+        }
+      ],
+      "journeys": [
+        "Place the order"
+      ],
+      "sources": [
+        {
+          "file": "file:///orders/eventmodeling/customer-order.md",
+          "line": 9,
+          "column": 11,
+          "endColumn": 44
+        }
+      ],
+      "zdl": {
+        "file": "file:///orders/arcadia-editions-modulith-api/orders-checkout-domain-model.zdl",
+        "line": 117,
+        "column": 5,
+        "endColumn": 23
+      }
+    }
+  ],
+  "views": [
+    {
+      "id": "OrdersCheckout.Order",
+      "module": "OrdersCheckout",
+      "service": null,
+      "name": "Order",
+      "label": "OrdersCheckout.Order",
+      "title": "Order",
+      "description": null,
+      "kind": "detail",
+      "fieldsFrom": "zdl",
+      "type": "Order",
+      "input": [],
+      "output": [
+        {
+          "name": "orderId",
+          "title": "Order id",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "status",
+          "title": "Status",
+          "type": "OrderStatus",
+          "isList": false,
+          "required": true,
+          "values": [
+            "CREATED",
+            "CONFIRMED",
+            "CANCELLED"
+          ],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "customerId",
+          "title": "Customer id",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": "Customer snapshot taken at checkout (there is no customers bounded context yet).",
+          "fields": []
+        },
+        {
+          "name": "customerEmail",
+          "title": "Customer email",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "paymentMethodId",
+          "title": "Payment method id",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "items",
+          "title": "Items",
+          "type": "OrderItem",
+          "isList": true,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": [
+            {
+              "name": "sku",
+              "title": "Sku",
+              "type": "String",
+              "isList": false,
+              "required": true,
+              "values": [],
+              "description": null,
+              "fields": []
+            },
+            {
+              "name": "quantity",
+              "title": "Quantity",
+              "type": "Integer",
+              "isList": false,
+              "required": true,
+              "values": [],
+              "description": null,
+              "fields": []
+            },
+            {
+              "name": "unitPrice",
+              "title": "Unit price",
+              "type": "BigDecimal",
+              "isList": false,
+              "required": true,
+              "values": [],
+              "description": null,
+              "fields": []
+            }
+          ]
+        },
+        {
+          "name": "shippingAddress",
+          "title": "Shipping address",
+          "type": "ShippingAddress",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "totalAmount",
+          "title": "Total amount",
+          "type": "BigDecimal",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "currency",
+          "title": "Currency",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "createdAt",
+          "title": "Created at",
+          "type": "Instant",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "confirmedAt",
+          "title": "Confirmed at",
+          "type": "Instant",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "cancelledAt",
+          "title": "Cancelled at",
+          "type": "Instant",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "cancellationReason",
+          "title": "Cancellation reason",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "sources": [
+        {
+          "file": "file:///orders/eventmodeling/customer-order.md",
+          "line": 11,
+          "column": 11,
+          "endColumn": 31
+        }
+      ],
+      "zdl": {
+        "file": "file:///orders/arcadia-editions-modulith-api/orders-checkout-domain-model.zdl",
+        "line": 27,
+        "column": 8,
+        "endColumn": 13
+      },
+      "diagram": null
+    }
+  ],
+  "commands": [
+    {
+      "id": "OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+      "module": "OrdersCheckout",
+      "service": "OrdersCheckoutService",
+      "aggregate": "Order",
+      "name": "startOrderCheckout",
+      "title": "Start order checkout",
+      "description": "Persists the Order only on OrderCreated; StockUnavailable answers 409 and persists nothing (P-03 A).",
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "input": [
+        {
+          "name": "customerId",
+          "title": "Customer id",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "customerEmail",
+          "title": "Customer email",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "paymentMethodId",
+          "title": "Payment method id",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "currency",
+          "title": "Currency",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "items",
+          "title": "Items",
+          "type": "OrderItemInput",
+          "isList": true,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": [
+            {
+              "name": "sku",
+              "title": "Sku",
+              "type": "String",
+              "isList": false,
+              "required": true,
+              "values": [],
+              "description": null,
+              "fields": []
+            },
+            {
+              "name": "quantity",
+              "title": "Quantity",
+              "type": "Integer",
+              "isList": false,
+              "required": true,
+              "values": [],
+              "description": null,
+              "fields": []
+            },
+            {
+              "name": "unitPrice",
+              "title": "Unit price",
+              "type": "BigDecimal",
+              "isList": false,
+              "required": true,
+              "values": [],
+              "description": null,
+              "fields": []
+            }
+          ]
+        },
+        {
+          "name": "shippingAddress",
+          "title": "Shipping address",
+          "type": "ShippingAddressInput",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "actions": [
+        "Customer.Checkout/OrdersCheckout.OrdersCheckoutService.startOrderCheckout"
+      ],
+      "sources": [
+        {
+          "file": "file:///orders/eventmodeling/customer-order.md",
+          "line": 9,
+          "column": 11,
+          "endColumn": 44
+        }
+      ],
+      "zdl": {
+        "file": "file:///orders/arcadia-editions-modulith-api/orders-checkout-domain-model.zdl",
+        "line": 117,
+        "column": 5,
+        "endColumn": 23
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class input[\"StartOrderCheckoutInput\"]\n    class input {\n        <<input>>\n        customerId String\n        customerEmail String\n        paymentMethodId String\n        currency String\n        items OrderItemInput#91;#93;\n        shippingAddress ShippingAddressInput\n    }\n    class service[\"OrdersCheckoutService\"]\n    class service {\n        <<service>>\n        @post#40;\"/start-checkout\"#41;\n        @transition#40;to: CREATED#41;\n        @success#40;to: CREATED, returns: Order, events: OrderCreated#41;\n        @failure#40;events: StockUnavailable#41;\n        startOrderCheckout(StartOrderCheckoutInput) Order\n    }\n    class called_0[\"InventoryService\"]\n    class called_0 {\n        <<catalog-inventory>>\n        reserveStock\n    }\n    class output[\"Order\"]\n    class output {\n        <<output>>\n        orderId String\n        status OrderStatus\n        customerId String\n        customerEmail String\n        paymentMethodId String\n        items OrderItem#91;#93;\n        shippingAddress ShippingAddress\n        totalAmount BigDecimal\n        currency String\n        createdAt Instant\n        confirmedAt Instant\n        cancelledAt Instant\n        cancellationReason String\n    }\n    class event_0[\"OrderCreated\"]\n    class event_0 {\n        <<event>>\n        orderId String\n        version Integer\n        customerId String\n        customerEmail String\n        paymentMethodId String\n        amount BigDecimal\n        currency String\n    }\n    class event_1[\"StockUnavailable\"]\n    class event_1 {\n        <<event>>\n        orderId String\n        customerId String\n        customerEmail String\n        unavailableItems StockUnavailableItem#91;#93;\n    }\n    class type_4[\"OrderItemInput\"]\n    class type_4 {\n        <<embedded>>\n        sku String\n        quantity Integer\n        unitPrice BigDecimal\n    }\n    class type_5[\"ShippingAddressInput\"]\n    class type_5 {\n        <<embedded>>\n        name String\n        line1 String\n        line2 String\n        city String\n        region String\n        postalCode String\n        country String\n    }\n    class type_6[\"OrderStatus\"]\n    class type_6 {\n        <<enumeration>>\n        CREATED\n        CONFIRMED\n        CANCELLED\n    }\n    class type_7[\"OrderItem\"]\n    class type_7 {\n        <<embedded>>\n        sku String\n        quantity Integer\n        unitPrice BigDecimal\n    }\n    class type_8[\"ShippingAddress\"]\n    class type_8 {\n        <<embedded>>\n        name String\n        line1 String\n        line2 String\n        city String\n        region String\n        postalCode String\n        country String\n    }\n    class type_9[\"StockUnavailableItem\"]\n    class type_9 {\n        <<embedded>>\n        sku String\n        requestedQuantity Integer\n        availableQuantity Integer\n    }\n    input --> service\n    service ..> called_0 : 1. calls\n    service --> output : returns\n    service --> event_0 : publishes\n    service --> event_1 : publishes\n    type_4 \"*\" <-- input : items\n    type_5 <-- input : shippingAddress\n    output --> type_6 : status\n    output --> \"*\" type_7 : items\n    output --> type_8 : shippingAddress\n    event_1 --> \"*\" type_9 : unavailableItems\n    style input fill:#dcfce7,stroke:#15803d,color:#111111\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style called_0 fill:#f3f4f6,stroke:#888888,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style event_0 fill:#ffedd5,stroke:#c2410c,color:#111111\n    style event_1 fill:#ffedd5,stroke:#c2410c,color:#111111\n    style type_4 fill:#ffffff,stroke:#333333,color:#111111\n    style type_5 fill:#ffffff,stroke:#333333,color:#111111\n    style type_6 fill:#f2f2f2,stroke:#333333,color:#111111\n    style type_7 fill:#ffffff,stroke:#333333,color:#111111\n    style type_8 fill:#ffffff,stroke:#333333,color:#111111\n    style type_9 fill:#ffffff,stroke:#333333,color:#111111\n"
+    }
+  ],
+  "events": [
+    {
+      "id": "OrdersCheckout.OrderCreated",
+      "module": "OrdersCheckout",
+      "name": "OrderCreated",
+      "title": "Order created",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "fields": [
+        {
+          "name": "orderId",
+          "title": "Order id",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "version",
+          "title": "Version",
+          "type": "Integer",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "customerId",
+          "title": "Customer id",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "customerEmail",
+          "title": "Customer email",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "paymentMethodId",
+          "title": "Payment method id",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "amount",
+          "title": "Amount",
+          "type": "BigDecimal",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": "Order total (Order.totalAmount), named to match AuthorizePaymentInput.",
+          "fields": []
+        },
+        {
+          "name": "currency",
+          "title": "Currency",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "isFailure": false,
+      "reactions": [],
+      "sources": [
+        {
+          "file": "file:///orders/eventmodeling/customer-order.md",
+          "line": 10,
+          "column": 11,
+          "endColumn": 38
+        }
+      ],
+      "zdl": {
+        "file": "file:///orders/arcadia-editions-modulith-api/orders-checkout-domain-model.zdl",
+        "line": 167,
+        "column": 7,
+        "endColumn": 19
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    class OrderCreated {\n        <<event>>\n        String orderId\n        Integer version\n        String customerId\n        String customerEmail\n        String paymentMethodId\n        BigDecimal amount\n        String currency\n    }\n    style OrderCreated fill:#ffe0bf,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "OrdersCheckout.StockUnavailable",
+      "module": "OrdersCheckout",
+      "name": "StockUnavailable",
+      "title": "Stock unavailable",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "fields": [
+        {
+          "name": "orderId",
+          "title": "Order id",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "customerId",
+          "title": "Customer id",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "customerEmail",
+          "title": "Customer email",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "unavailableItems",
+          "title": "Unavailable items",
+          "type": "StockUnavailableItem",
+          "isList": true,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": [
+            {
+              "name": "sku",
+              "title": "Sku",
+              "type": "String",
+              "isList": false,
+              "required": false,
+              "values": [],
+              "description": null,
+              "fields": []
+            },
+            {
+              "name": "requestedQuantity",
+              "title": "Requested quantity",
+              "type": "Integer",
+              "isList": false,
+              "required": false,
+              "values": [],
+              "description": null,
+              "fields": []
+            },
+            {
+              "name": "availableQuantity",
+              "title": "Available quantity",
+              "type": "Integer",
+              "isList": false,
+              "required": false,
+              "values": [],
+              "description": null,
+              "fields": []
+            }
+          ]
+        }
+      ],
+      "isFailure": true,
+      "reactions": [],
+      "sources": [
+        {
+          "file": "file:///orders/eventmodeling/customer-order.md",
+          "line": 13,
+          "column": 11,
+          "endColumn": 42
+        }
+      ],
+      "zdl": {
+        "file": "file:///orders/arcadia-editions-modulith-api/orders-checkout-domain-model.zdl",
+        "line": 179,
+        "column": 7,
+        "endColumn": 23
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    class StockUnavailable {\n        <<event>>\n        String orderId\n        String customerId\n        String customerEmail\n        StockUnavailableItem[] unavailableItems\n    }\n    class StockUnavailableItem {\n        <<embedded>>\n        String sku\n        Integer requestedQuantity\n        Integer availableQuantity\n    }\n    StockUnavailable *-- \"*\" StockUnavailableItem : unavailableItems\n    style StockUnavailable fill:#ffe0bf,stroke:#333333,color:#111111\n    style StockUnavailableItem fill:#ffffff,stroke:#333333,color:#111111\n"
+    }
+  ],
+  "flows": [
+    {
+      "from": "OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+      "to": "OrdersCheckout.OrderCreated",
+      "kind": "publishes"
+    },
+    {
+      "from": "OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+      "to": "OrdersCheckout.StockUnavailable",
+      "kind": "publishes"
+    },
+    {
+      "from": "OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+      "to": "OrdersCheckout.Order",
+      "kind": "shows"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Customer.Checkout",
+      "to": "Customer.Checkout/OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+      "kind": "action",
+      "names": []
+    },
+    {
+      "from": "Customer.Checkout/OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+      "to": "Customer.OrderStatus",
+      "kind": "success",
+      "names": [
+        "Order"
+      ]
+    },
+    {
+      "from": "Customer.Checkout/OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+      "to": "Customer.SoldOut",
+      "kind": "failure",
+      "names": [
+        "StockUnavailable"
+      ]
+    }
+  ],
+  "unused": [],
+  "findings": [
+    {
+      "ruleId": "nav.input-missing",
+      "severity": "warning",
+      "message": "'startOrderCheckout' needs customerId, paymentMethodId, which no screen shows before and nobody knows by heart.",
+      "screen": "Customer.Checkout",
+      "action": "Customer.Checkout/OrdersCheckout.OrdersCheckoutService.startOrderCheckout",
+      "unused": null,
+      "file": "file:///orders/eventmodeling/customer-order.md",
+      "line": 9,
+      "column": 11,
+      "endColumn": 44,
+      "zdl": null,
+      "fix": null
+    }
+  ],
+  "files": [
+    {
+      "file": "file:///orders/eventmodeling/customer-order.md",
+      "state": "read"
+    }
+  ]
+}

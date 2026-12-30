@@ -2,7 +2,7 @@
 import { useRef, type ReactNode } from 'react';
 import { actionArchetype, screenArchetype, WORDS, type Archetype } from './archetype.ts';
 import { idOf, noteOf, type NoteKind } from './behind.ts';
-import { Name, NOTE_WORDS } from './Cards.tsx';
+import { FAILURE, Name, NOTE_WORDS } from './Cards.tsx';
 import { Diagram } from './Diagram.tsx';
 import { SourceButtons, type Source } from './Sources.tsx';
 import type { Action, Command, DomainEvent, Field, FlowKind, Graph, Place, Reaction, Result, Screen, Unused, View } from './types.ts';
@@ -25,6 +25,7 @@ interface SheetProps {
   kind: 'screen' | 'form' | 'unused' | NoteKind;
   origin?: string;
   archetype?: Archetype;
+  isFailure?: boolean;
   note: string;
   title: string;
   /** Where it is in the event models and in the ZDLs. */
@@ -34,9 +35,9 @@ interface SheetProps {
   children: ReactNode;
 }
 
-function Sheet({ id, kind, origin, archetype, note, title, model, zdl, actions, children }: SheetProps) {
+function Sheet({ id, kind, origin, archetype, isFailure, note, title, model, zdl, actions, children }: SheetProps) {
   return (
-    <article className="nm-sheet" data-id={id} data-kind={kind} data-origin={origin}>
+    <article className="nm-sheet" data-id={id} data-kind={kind} data-origin={origin} data-failure={isFailure || undefined}>
       <header className="nm-bar">
         <span className="nm-kind">{archetype ? WORDS[archetype] : NOTE_WORDS[kind as NoteKind]}{note && <span className="nm-note"> · {note}</span>}</span>
         <h2 id={SHEET_TITLE} tabIndex={-1}><Name text={title} /></h2>
@@ -199,7 +200,7 @@ function FormSheet({ action, graph, actions }: { action: Action; graph: Graph; a
   const returns = useRef<HTMLDivElement>(null);
   /** With one way to end well it goes there. With several, one of them has to be chosen. */
   const submit = () => {
-    const ends = new Set(action.results.filter(({ kind, to }) => kind !== 'error' && to !== undefined).map(({ to }) => to!));
+    const ends = new Set(action.results.filter(({ isFailure, to }) => !isFailure && to !== undefined).map(({ to }) => to!));
     if (ends.size === 1) actions.walk([...ends][0]!);
     else returns.current?.querySelector('button')?.focus();
   };
@@ -218,7 +219,7 @@ function FormSheet({ action, graph, actions }: { action: Action; graph: Graph; a
       <div ref={returns} className="nm-buttons nm-results">
         {action.results.map((result) => {
           const { text, does } = leads(result, result.to === undefined ? undefined : titleOf(graph, result.to));
-          const known = RESULTS.get(result.kind);
+          const known = RESULTS.get(result.isFailure ? 'error' : result.kind);
           return (
             <button
               key={`${result.kind} ${result.name}`} type="button" className="nm-button" data-kind={known?.look ?? 'other'} aria-disabled={does === 'nothing' || undefined} title={result.description ?? ARRIVALS.get(result.arrival)?.title}
@@ -335,7 +336,7 @@ function Reactions({ reactions, actions }: { reactions: Reaction[]; actions: She
 
 function EventSheet({ event, graph, actions }: { event: DomainEvent; graph: Graph; actions: SheetActions }) {
   return (
-    <Sheet id={idOf('event', event.id)} kind="event" note={event.module ?? ''} title={event.name} model={placesOf(event.sources)} zdl={placesOf([event.zdl])} actions={actions}>
+    <Sheet id={idOf('event', event.id)} kind="event" isFailure={event.isFailure} note={[event.isFailure && FAILURE, event.module].filter(Boolean).join(' · ')} title={event.name} model={placesOf(event.sources)} zdl={placesOf([event.zdl])} actions={actions}>
       {event.description && <p className="nm-text">{event.description}</p>}
       <Inside of={{ ...event, isInZdl: event.fieldsFrom === 'zdl' }} fields={event.fields} />
       <Ways title="Published by" ways={endsOf(graph, 'publishes', 'from', event.id)} actions={actions} />

@@ -37,6 +37,9 @@ function fitOf(title: string): CSSProperties | undefined {
 
 export const NOTE_WORDS: Record<NoteKind, string> = { command: 'Command', view: 'Read model', event: 'Event' };
 
+/** What is said of an event that is published when its command does not end well (spec:flows/navigation-map#nav-r25). */
+export const FAILURE = 'failure';
+
 export interface NoteProps {
   noteKey: string;
   kind: NoteKind;
@@ -44,6 +47,8 @@ export interface NoteProps {
   name: string;
   /** Its module or its service. */
   of: string | undefined;
+  /** An event of a command that did not end well. */
+  isFailure: boolean;
   isMarked: boolean;
   tabbable: boolean;
   x: number;
@@ -52,10 +57,10 @@ export interface NoteProps {
 }
 
 /** Something behind a screen (spec:flows/navigation-map#nav-r20). In the colours of Event Modeling, and with its word. */
-export const NoteCard = memo(function NoteCard({ noteKey, kind, name, of, isMarked, tabbable, x, y, w }: NoteProps) {
+export const NoteCard = memo(function NoteCard({ noteKey, kind, name, of, isFailure, isMarked, tabbable, x, y, w }: NoteProps) {
   return (
-    <article className="nm-piece" data-id={noteKey} data-kind={kind} data-current={isMarked || undefined} role="group" aria-label={`${NOTE_WORDS[kind]}: ${name}`} aria-current={isMarked || undefined} tabIndex={tabbable ? 0 : -1} style={{ left: x, top: y, width: w }}>
-      <p><b>{NOTE_WORDS[kind]}</b>{of && <small>{of}</small>}</p>
+    <article className="nm-piece" data-id={noteKey} data-kind={kind} data-failure={isFailure || undefined} data-current={isMarked || undefined} role="group" aria-label={`${NOTE_WORDS[kind]}${isFailure ? ` ${FAILURE}` : ''}: ${name}`} aria-current={isMarked || undefined} tabIndex={tabbable ? 0 : -1} style={{ left: x, top: y, width: w }}>
+      <p><b>{NOTE_WORDS[kind]}{isFailure && <> · {FAILURE}</>}</b>{of && <small>{of}</small>}</p>
       <h4 title={name}>{name}</h4>
     </article>
   );

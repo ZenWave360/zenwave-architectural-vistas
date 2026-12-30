@@ -21,6 +21,7 @@ const arcadia = fixture('arcadia');
 const clinic = fixture('clinic');
 const lanes = fixture('lanes');
 const club = fixture('club');
+const failure = fixture('failure');
 
 const CART = 'Buyer.Cart';
 const ORDERS = 'Buyer.MyOrders';
@@ -927,6 +928,21 @@ describe('the navigation map in a browser', { skip }, () => {
   const EVERY = `[...document.querySelectorAll('.nm-check')].find((one) => one.textContent.includes('Commands')).querySelector('input')`;
   const isDrawn = (page) => page.waitFor(`document.querySelector('.nm-overlay[open] .nm-diagram[data-drawn] svg')`);
   const sheetTitle = (page) => page.evaluate(`document.querySelector('.nm-overlay[open] .nm-sheet h2')?.textContent`);
+
+  test('the event of a command that did not end well is told apart, and its result is an error', async () => {
+    const page = await openPage(failure);
+    await page.evaluate(`${EVERY}.click()`);
+    const looks = (name) => page.evaluate(`(() => { const one = ${piece(`event:OrdersCheckout.${name}`)}; return [one.dataset.failure ?? '', one.querySelector('b').textContent, one.getAttribute('aria-label'), getComputedStyle(one).backgroundColor]; })()`);
+    const [ends, fails] = [await looks('OrderCreated'), await looks('StockUnavailable')];
+    assert.deepEqual([ends.slice(0, 3), fails.slice(0, 3)], [['', 'Event', 'Event: OrderCreated'], ['true', 'Event · failure', 'Event failure: StockUnavailable']]);
+    assert.notEqual(ends[3], fails[3]);
+    await shot(page, 'failure');
+    await click(page, card('Customer.Checkout/OrdersCheckout.OrdersCheckoutService.startOrderCheckout'));
+    await page.waitFor(`document.querySelector('.nm-overlay[open]') !== null`);
+    assert.equal(await page.evaluate(`${button('Stock unavailable')}.dataset.kind`), 'failure');
+    await shot(page, 'failure-form');
+    await assertClean(page);
+  });
 
   test('a lane opens what is behind its screens, alone, and closes it', async () => {
     const page = await openPage(lanes);
