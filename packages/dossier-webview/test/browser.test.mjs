@@ -612,6 +612,8 @@ describe('the dossier page in a browser', { skip }, () => {
     assert.equal(await page.evaluate(`${row(diagram('Book', 'book-a-slot'))}.getAttribute('aria-label')`), 'Book a slot, Event model');
     await page.waitFor(`document.querySelectorAll('.dossier-diagram[data-state=drawn]').length >= 2`);
     assert.equal(await page.evaluate(`document.querySelectorAll('.dossier-diagram[data-state=failed]').length`), 0);
+    const boxes = await page.evaluate(`[...document.querySelectorAll('.dossier-diagram .em-box')].map((box) => [...box.querySelectorAll('text')].map((one) => one.textContent.replaceAll('\\u00a0', ' ').trim()))`);
+    assert.deepEqual(boxes.slice(0, 3), [['NewBooking'], ['bookSlot', 'unitId: String'], ['BookingConfirmed']]);
     await click(page, `${row(diagram('Look', 'book-a-slot'))}.querySelector('.dossier-title')`);
     assert.equal((await reading(page)).heading, 'citizen: Book a slot', 'one that another use case has is there');
     await click(page, `[...document.querySelectorAll('.dossier-selected button')].find((one) => one.textContent === 'Open file')`);
@@ -622,6 +624,9 @@ describe('the dossier page in a browser', { skip }, () => {
     await click(page, source('use-cases/Book.md'));
     assert.deepEqual((await last(page, 'openSource')).payload, { path: 'use-cases/Book.md' });
     await shot(page, 'event-model');
+    await click(page, `document.querySelectorAll('.dossier-exports button')[1]`);
+    await page.waitFor(`window.__sent.some((message) => message.type === 'export')`);
+    assert.match((await last(page, 'export')).payload.content, />bookSlot<\/text>/);
     await assertClean(page);
   });
 
