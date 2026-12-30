@@ -8,7 +8,7 @@ const ids = (nodes: readonly { id: string }[]) => nodes.map((one) => one.id);
 const orders = 'arcadia-editions-modulith-api/orders-checkout-domain-model.zdl';
 
 const small = () => [
-  node('p', { kind: 'PART', children: [node('a', { children: [node('a1'), node('a2', { checked: false })] }), node('b'), node('c', { checked: false, children: [node('c1', { checked: false })] })] }),
+  node('p', { kind: 'PART', children: [node('a', { kind: 'FLOW', children: [node('a1'), node('a2', { checked: false })] }), node('b'), node('c', { kind: 'FLOW', checked: false, children: [node('c1', { checked: false })] })] }),
   node('q', { kind: 'PART' }),
 ];
 
@@ -166,4 +166,12 @@ test('a use case is there without its diagrams, and an event model says its file
   const without = applyCheck(applyCheck(parts, diagram, false), 'use-cases/Book.md', false);
   assert.equal(find(without, 'use-cases/Book.md')!.checked, false);
   assert.equal(find(applyCheck(without, diagram, true), 'use-cases/Book.md')!.checked, true);
+});
+
+test('an aggregate and a command are checked without their diagrams, and are there without them (dos-r29)', () => {
+  const states = node('a#states', { kind: 'BLOCK', checked: false });
+  const parts = [node('p', { kind: 'PART', checked: false, children: [node('a', { kind: 'AGGREGATE', checked: false, children: [states] })] })];
+  const [part] = applyCheck(parts, 'a', true);
+  assert.deepEqual([part!.checked, part!.children[0]!.checked, part!.children[0]!.children[0]!.checked], [true, true, false]);
+  assert.equal(applyCheck(applyCheck([part!], 'p', false), 'p', true)[0]!.children[0]!.children[0]!.checked, false);
 });

@@ -105,7 +105,7 @@ test('an answer keeps the nodes that did not change, so their rows are not made 
   const other = raw('arcadia-architects');
   other.outline.parts[1].checked = false;
   const next = receive(page, readState({ ...other, revision: 2 })!);
-  assert.deepEqual(next.parts.map((part, index) => part === page.parts[index]), [true, false, true, true, true]);
+  assert.deepEqual(next.parts.map((part, index) => part === page.parts[index]), [true, false, true, true, true, true]);
   assert.equal(next.parts[1]!.checked, false);
   assert.equal(next.parts[1]!.children, page.parts[1]!.children);
 });

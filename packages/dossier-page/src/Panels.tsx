@@ -2,9 +2,9 @@ import { kindOf } from './Outline.tsx';
 import { ancestors, eventModelOf, find, markOf, placeOf } from './tree.ts';
 import type { DossierNode, DossierProblem, DossierSelection, DossierSource } from './types.ts';
 
-/** The path of the file an element comes from: its id starts with it, after `term:` for a word that is an element. An event model has its own, after the one of its use case. */
+/** The path of the file an element comes from: its id starts with it, after `term:` for a word that is an element, or `lifecycle:` for its states apart. An event model has its own, after the one of its use case. */
 export function sourceOf(id: string, sources: readonly DossierSource[]): string | undefined {
-  const path = (eventModelOf(id) ?? id.replace(/^term:/, '')).split('#')[0]!;
+  const path = (eventModelOf(id) ?? id.replace(/^(?:term|lifecycle):/, '')).split('#')[0]!;
   return sources.some((source) => source.path === path) ? path : undefined;
 }
 

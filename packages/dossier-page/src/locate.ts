@@ -121,20 +121,25 @@ export function locate(parts: readonly DossierNode[], headings: readonly DocHead
     flow.children.forEach((block, i) => put(block, section.children.find((child) => BLOCKS.get(kinds[i]!)?.(child, both))));
   }
 
+  /** An element of a blueprint, and its diagrams, which have no heading of their own. */
+  function entries(nodes: readonly DossierNode[], found: readonly (Section | undefined)[]) {
+    nodes.forEach((node, i) => { for (const one of [node, ...node.children]) put(one, found[i]); });
+  }
+
   function groups(blueprint: DossierNode, section: Section) {
     for (const group of blueprint.children) {
       const prefix = PREFIXES.get(lastName(group.id));
       if (prefix) {
-        const entries = section.children.filter((child) => child.text.startsWith(prefix));
-        put(group, entries[0]);
-        align(group.children, entries, (entry) => entry.text.slice(prefix.length)).forEach((entry, i) => put(group.children[i]!, entry));
+        const own = section.children.filter((child) => child.text.startsWith(prefix));
+        put(group, own[0]);
+        entries(group.children, align(group.children, own, ({ text }) => text.slice(prefix.length)));
         continue;
       }
       const own = section.children.find((child) => child.text === group.title);
       put(group, own);
       if (!own) continue;
       if (lastName(group.id) === 'rules') group.children.forEach((rule, i) => put(rule, own, { kind: 'line', index: i }));
-      else align(group.children, own.children).forEach((entry, i) => put(group.children[i]!, entry));
+      else entries(group.children, align(group.children, own.children));
     }
   }
   return places;

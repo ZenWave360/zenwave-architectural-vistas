@@ -61,16 +61,18 @@ function seen(node: DossierNode): DossierNode {
 /** What an event model of a use case is in the files, `path#heading`, or undefined for any other element. */
 export const eventModelOf = (id: string): string | undefined => id.split('#eventModel:')[1];
 
-/** A use case is in the document also without its diagrams. */
+/** What is in the document also without the diagrams inside it. */
+const WITH_DIAGRAMS = new Set<string>(['USE_CASE', 'AGGREGATE', 'COMMAND']);
+
 function anyLeafChecked(node: DossierNode): boolean {
-  return node.children.length === 0 || node.kind === 'USE_CASE' ? node.checked && node.kind !== 'MISSING' && !node.id.endsWith('#apis') : node.children.some(anyLeafChecked);
+  return node.children.length === 0 || WITH_DIAGRAMS.has(node.kind) ? node.checked && node.kind !== 'MISSING' && !node.id.endsWith('#apis') : node.children.some(anyLeafChecked);
 }
 
 /** Checking a node also checks what is above it, and everything inside when nothing there is checked. */
 export function applyCheck(parts: readonly DossierNode[], id: string, checked: boolean): DossierNode[] {
   return parts.map((node) => {
     if (node.id === id) {
-      const fill = checked && node.children.length > 0 && !node.children.some(anyLeafChecked);
+      const fill = checked && !WITH_DIAGRAMS.has(node.kind) && node.children.length > 0 && !node.children.some(anyLeafChecked);
       return { ...seen(fill ? checkAll(node) : node), checked };
     }
     if (!find(node.children, id)) return node;

@@ -112,6 +112,8 @@ describe('the dossier page in a browser', { skip }, () => {
   const order = (page, parent) => page.evaluate(`[...document.querySelectorAll('[role=treeitem][data-parent="${parent}"]')].map((row) => row.dataset.id)`);
   /** The heading at the top of the preview, and how far. */
   const reading = (page) => page.evaluate(`(() => { const root = ${PREVIEW}; const top = root.getBoundingClientRect().top; const heading = [...root.querySelectorAll('h1,h2,h3,h4,h5')].filter((one) => one.getBoundingClientRect().top <= top + 40).at(-1); return { heading: heading?.textContent, offset: Math.round(heading?.getBoundingClientRect().top - top) }; })()`);
+  /** A scroll goes to whole pixels, so what is read may be one away. */
+  const assertReading = async (page, { heading, offset }, message) => { const now = await reading(page); assert.ok(now.heading === heading && Math.abs(now.offset - offset) <= 1, `${message}: ${JSON.stringify(now)}, not ${heading} at ${offset}`); };
   const drawn = (page) => page.evaluate(`document.querySelectorAll('.dossier-diagram[data-state=drawn]').length`);
   const settled = async (page) => { await page.waitFor(`document.querySelectorAll('.dossier-diagram[data-state=drawing]').length === 0`); await page.evaluate(FRAME); };
 
@@ -216,14 +218,14 @@ describe('the dossier page in a browser', { skip }, () => {
     await press(page, 'ArrowDown', { alt: true });
     const { items } = (await last(page, 'order')).payload;
     assert.equal(items.find((item) => item.id === 'useCases').items[1].id, PLACE_ORDER);
-    assert.equal(items.length, 5, 'the whole tree');
+    assert.equal(items.length, 6, 'the whole tree');
     assert.equal(await focusedId(page), PLACE_ORDER, 'the focus goes with it');
     assert.match(await page.evaluate(`document.querySelector('.dossier-said').textContent`), /Place an order: 2 of 2/);
     const orders = (await sent(page, 'order')).length;
     await press(page, 'ArrowDown', { alt: true });
     assert.equal((await sent(page, 'order')).length, orders, 'the last one goes no further');
     await press(page, 'End');
-    assert.equal((await focusedId(page)).split('.').at(-1), 'StockReservation');
+    assert.equal((await focusedId(page)).split('.').at(-1), 'Product');
     await press(page, 'Home');
     await press(page, 'b');
     assert.equal(await focusedId(page), 'flows', 'the letters of a title go to it: Business flows');
@@ -261,7 +263,7 @@ describe('the dossier page in a browser', { skip }, () => {
     await mouse(page, 'mouseReleased', { x: again.x, y: (await center(page, row('useCases'))).y });
     await page.evaluate(FRAME);
     assert.equal((await order(page, 'blueprints'))[0], before[4]);
-    assert.deepEqual(await order(page, ''), ['useCases', 'flows', 'blueprints', 'adrs', 'glossary']);
+    assert.deepEqual(await order(page, ''), ['useCases', 'flows', 'blueprints', 'adrs', 'glossary', 'lifecycles']);
     await assertClean(page);
   });
 
@@ -569,7 +571,7 @@ describe('the dossier page in a browser', { skip }, () => {
     await send(page, { ...next, revision: 2, document: { ...next.document, content: without(architects.document.content, 'OrderCreated') } });
     await settled(page);
     assert.equal(await page.evaluate(`[...document.querySelectorAll('.dossier-preview h5')].some((one) => one.textContent === 'OrderCreated')`), false);
-    assert.deepEqual(await reading(page), before, 'a section above is gone');
+    await assertReading(page, before, 'a section above is gone');
     assert.equal(await page.evaluate(`${block}.open`), true);
     assert.equal(await page.evaluate('window.__svg.isConnected'), true, 'the diagram is not drawn again');
     assert.equal(await page.evaluate(`${row(UNAVAILABLE)}.getAttribute('aria-selected')`), 'true');
@@ -579,7 +581,7 @@ describe('the dossier page in a browser', { skip }, () => {
     const content = architects.document.content.replace('Fields of StockUnavailable (4)', 'Fields of StockUnavailable (5)');
     await send(page, { ...architects, revision: 3, document: { ...architects.document, content } });
     await settled(page);
-    assert.deepEqual(await reading(page), before);
+    await assertReading(page, before, 'a section above is another one');
     assert.equal(await page.evaluate(`${block}.open`), true, 'the same block, though it says another number');
 
     // What was being read goes away: the next thing takes its place.
@@ -627,6 +629,28 @@ describe('the dossier page in a browser', { skip }, () => {
     await click(page, `document.querySelectorAll('.dossier-exports button')[1]`);
     await page.waitFor(`window.__sent.some((message) => message.type === 'export')`);
     assert.match((await last(page, 'export')).payload.content, />bookSlot<\/text>/);
+    await assertClean(page);
+  });
+
+  test('the diagrams are in the tree under their element, and lead to it (dos-r29)', async () => {
+    const page = await openPage(architects);
+    const inside = (nodes, id) => nodes.find((one) => one.id === id).children;
+    const groups = inside(inside(architects.outline.parts, 'blueprints'), ORDERS);
+    const [[order], [start]] = ['aggregates', 'commands'].map((group) => inside(groups, `${ORDERS}#${group}`));
+    assert.deepEqual([order.kind, order.children.map((one) => one.title)], ['AGGREGATE', ['Lifecycle diagram', 'Class diagram']]);
+    assert.deepEqual([start.kind, start.children.map((one) => one.title)], ['COMMAND', ['Class diagram']]);
+    await open(page, ORDERS, `${ORDERS}#aggregates`, order.id, `${ORDERS}#commands`, start.id);
+    await click(page, `${row(start.children[0].id)}.querySelector('.dossier-title')`);
+    await settled(page);
+    const folded = `[...document.querySelectorAll('.dossier-preview details')].find((one) => one.querySelector('summary').textContent.startsWith('Diagram of'))`;
+    await click(page, `${folded}.querySelector('summary')`);
+    await page.waitFor(`${folded}.querySelector('.dossier-diagram[data-state=drawn] svg')`);
+    await shot(page, 'command-diagram');
+    await send(page, { ...stakeholders, revision: 2 });
+    await click(page, `${row('lifecycles')}.querySelector('.dossier-title')`);
+    await settled(page);
+    assert.equal((await reading(page)).heading, 'Lifecycles');
+    await shot(page, 'lifecycles');
     await assertClean(page);
   });
 
@@ -723,7 +747,7 @@ describe('the dossier page in a browser', { skip }, () => {
     const started = Date.now();
     await click(page, `document.querySelectorAll('.dossier-exports button')[1]`);
     await page.waitFor(`document.querySelector('.dossier-exports progress')?.value > 2`);
-    assert.match(await page.evaluate(`document.querySelector('.dossier-exports').textContent`), /Drawing diagrams, \d+ of 31/);
+    assert.match(await page.evaluate(`document.querySelector('.dossier-exports').textContent`), /Drawing diagrams, \d+ of 57/);
     await page.waitFor(`window.__sent.some((message) => message.type === 'export')`, { timeout: 60000 });
     const { format, content } = (await last(page, 'export')).payload;
     t.diagnostic(`HTML export of the architects' dossier: ${Date.now() - started} ms, ${Math.round(content.length / 1024)} KB`);
@@ -754,15 +778,15 @@ describe('the dossier page in a browser', { skip }, () => {
     })()`);
     assert.ok(facts.pointed > 0);
     delete facts.pointed;
-    assert.deepEqual(facts, { svgs: 31, repeated: [], lost: [], dangling: [], folded: true, title: 'Arcadia Editions', background: 'rgb(255, 255, 255)', wide: false });
+    assert.deepEqual(facts, { svgs: 57, repeated: [], lost: [], dangling: [], folded: true, title: 'Arcadia Editions', background: 'rgb(255, 255, 255)', wide: false });
     assert.deepEqual(file.requests, [`${server.origin}/exported.html`]);
     assert.deepEqual(file.logEntries.map((entry) => entry.text), []);
     await shot(file, 'exported');
 
-    const height = `[...document.querySelectorAll('details')].map((one) => one.querySelector('table').getBoundingClientRect().height)`;
+    const height = `[...document.querySelectorAll('details')].map((one) => one.querySelector('table, figure').getBoundingClientRect().height)`;
     assert.ok((await file.evaluate(height)).every((value) => value === 0) || await file.evaluate(`!document.querySelector('details table').checkVisibility({ contentVisibilityAuto: true })`), 'folded on the screen');
     await file.send('Emulation.setEmulatedMedia', { media: 'print' });
-    assert.ok(await file.evaluate(`[...document.querySelectorAll('details table')].every((one) => one.checkVisibility() && one.getBoundingClientRect().height > 0)`), 'open on paper');
+    assert.ok(await file.evaluate(`[...document.querySelectorAll('details table, details figure')].every((one) => one.checkVisibility() && one.getBoundingClientRect().height > 0)`), 'open on paper');
     // As wide as the paper: the names break at their words, and nothing is cut.
     await file.send('Emulation.setDeviceMetricsOverride', { width: 688, height: 1000, deviceScaleFactor: 1, mobile: false });
     const print = await file.evaluate(`(() => {

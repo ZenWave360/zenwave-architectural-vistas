@@ -13,6 +13,6 @@ The others are the payload of a `state` without its `revision`:
 | `bookings.json` | Not of Arcadia: two use cases with event models, one of them shared. The architects' preset, from dsl-kotlin `bc7a923`: the only one here with the links to the sources. |
 | `arcadia-changed.json` | The architects' selection, saved before the models changed: a use case and a model are gone, and a command, an event and a model are new. |
 
-They were made from dsl-kotlin `acdb5ed` with a scratch JVM test in `dsl-docs` that calls `dossierOutline` and `dossier` over
+They were made from dsl-kotlin `acdb5ed`, and the two presets of Arcadia again from `ec9ad1d`, with a scratch JVM test in `dsl-docs` that calls `dossierOutline` and `dossier` over
 `src/commonTest/resources/arcadia-dossier` and writes the JSON of the result, without default values as the server does. To make them again, do the
 same with a newer version: the tests read ids and texts of Arcadia, but no line numbers.
