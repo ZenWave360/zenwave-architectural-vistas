@@ -9,6 +9,7 @@ const KINDS = new Map<string, { name: string; badge?: string }>(Object.entries({
   GROUP: { name: 'Group' },
   BLOCK: { name: 'Section' },
   USE_CASE: { name: 'Use case', badge: 'UC' },
+  EVENT_MODEL: { name: 'Event model', badge: 'EM' },
   FLOW: { name: 'Business flow', badge: 'F' },
   BLUEPRINT: { name: 'Blueprint', badge: 'BP' },
   COMMAND: { name: 'Command', badge: 'C' },

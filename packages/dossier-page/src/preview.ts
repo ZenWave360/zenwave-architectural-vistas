@@ -18,7 +18,7 @@ export interface PreviewOptions {
   root: HTMLElement;
   diagrams: Diagrams;
   theme: DiagramTheme;
-  /** A link out of the document. */
+  /** A link out of the document: to the web, or to a file by its path. */
   onLink(href: string): void;
 }
 

@@ -33,7 +33,7 @@ export interface DossierSelection {
   [extra: string]: unknown;
 }
 
-export type DossierNodeKind = 'PART' | 'USE_CASE' | 'FLOW' | 'BLUEPRINT' | 'GROUP' | 'BLOCK' | 'COMMAND' | 'AGGREGATE' | 'EVENT' | 'RULE' | 'ADR' | 'TERM' | 'ENTITY' | 'MISSING';
+export type DossierNodeKind = 'PART' | 'USE_CASE' | 'EVENT_MODEL' | 'FLOW' | 'BLUEPRINT' | 'GROUP' | 'BLOCK' | 'COMMAND' | 'AGGREGATE' | 'EVENT' | 'RULE' | 'ADR' | 'TERM' | 'ENTITY' | 'MISSING';
 
 /** An element of the outline. dsl-docs leaves out a field with its default value: false, or an empty list. */
 export interface DossierNode {
@@ -134,8 +134,11 @@ export interface AddFilesMessage { type: 'addFiles' }
 /** The user removed a file that was added by hand. */
 export interface RemoveFileMessage { type: 'removeFile'; payload: { path: string } }
 
-/** The user wants to see a file: a `path` of `sources`. */
-export interface OpenSourceMessage { type: 'openSource'; payload: { path: string } }
+/**
+ * The user wants to see a file: a `path` of `sources`, at the `fragment` when there is one, a line as `L12` or the anchor of a heading. From a
+ * link of the document the path may be of any file, as someone else may have written it: only open the ones of `sources`.
+ */
+export interface OpenSourceMessage { type: 'openSource'; payload: { path: string; fragment?: string } }
 
 /** The user clicked a link of the document that leaves it: `http`, `https` or `mailto`. The document is not trusted: ask as for any other link. */
 export interface OpenLinkMessage { type: 'openLink'; payload: { href: string } }

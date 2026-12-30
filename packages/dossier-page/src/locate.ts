@@ -4,7 +4,7 @@
  * the numbers do not agree, because an element could not be written, they are matched by name.
  */
 import type { DocHeading } from './markdown.ts';
-import { shown } from './tree.ts';
+import { eventModelOf, shown } from './tree.ts';
 import type { DossierNode } from './types.ts';
 
 export interface Place {
@@ -99,9 +99,21 @@ export function locate(parts: readonly DossierNode[], headings: readonly DocHead
     } else if (part.id === 'glossary' || part.id === 'adrs') {
       node.children.forEach((child, i) => put(child, section, { kind: part.id === 'glossary' ? 'row' : 'line', index: i }));
     } else {
-      align(node.children, section.children).forEach((child, i) => put(node.children[i]!, child));
+      const drawn = new Map<string, Section>();
+      align(node.children, section.children).forEach((child, i) => {
+        put(node.children[i]!, child);
+        if (child) eventModels(node.children[i]!, child, drawn);
+      });
     }
   });
+
+  /** An event model is under the first use case that has it, and the others lead there. */
+  function eventModels(useCase: DossierNode, section: Section, drawn: Map<string, Section>) {
+    const partOf = (diagram: DossierNode) => eventModelOf(diagram.id) ?? diagram.id;
+    const own = useCase.children.filter((diagram) => !drawn.has(partOf(diagram)));
+    align(own, section.children, ({ text }) => text.slice(text.indexOf(': ') + 1)).forEach((child, i) => { if (child) drawn.set(partOf(own[i]!), child); });
+    for (const diagram of useCase.children) put(diagram, drawn.get(partOf(diagram)));
+  }
 
   function flowBlocks(flow: DossierNode, section: Section) {
     const kinds = flow.children.map((block) => lastName(block.id));

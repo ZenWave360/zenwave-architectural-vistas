@@ -20,6 +20,7 @@ const architects = fixture('arcadia-architects');
 const stakeholders = fixture('arcadia-stakeholders');
 const changed = fixture('arcadia-changed');
 const shop = fixture('shop');
+const bookings = fixture('bookings');
 
 const ORDERS = 'arcadia-editions-modulith-api/orders-checkout-domain-model.zdl';
 const PLACE_ORDER = 'arcadia-editions-architecture/use-cases/place-an-order.md';
@@ -598,8 +599,29 @@ describe('the dossier page in a browser', { skip }, () => {
     await click(page, link('web'));
     await click(page, link('mail'));
     assert.deepEqual((await sent(page, 'openLink')).map((message) => message.payload.href), ['https://example.org/a?b=c', 'mailto:a@example.org']);
-    assert.equal(await page.evaluate(link('file')), undefined, 'a path is text');
+    await click(page, link('file'));
+    assert.deepEqual((await last(page, 'openSource')).payload, { path: '../x.md' });
     assert.equal(await page.evaluate('location.pathname'), '/webview/index.html');
+    await assertClean(page);
+  });
+
+  test('an event model is drawn under its use case, and everything opens its source (dos-r26, dos-r28)', async () => {
+    const page = await openPage(bookings);
+    const diagram = (useCase, heading) => `use-cases/${useCase}.md#eventModel:em/citizen.md#${heading}`;
+    await open(page, 'use-cases/Book.md', 'use-cases/Look.md');
+    assert.equal(await page.evaluate(`${row(diagram('Book', 'book-a-slot'))}.getAttribute('aria-label')`), 'Book a slot, Event model');
+    await page.waitFor(`document.querySelectorAll('.dossier-diagram[data-state=drawn]').length >= 2`);
+    assert.equal(await page.evaluate(`document.querySelectorAll('.dossier-diagram[data-state=failed]').length`), 0);
+    await click(page, `${row(diagram('Look', 'book-a-slot'))}.querySelector('.dossier-title')`);
+    assert.equal((await reading(page)).heading, 'citizen: Book a slot', 'one that another use case has is there');
+    await click(page, `[...document.querySelectorAll('.dossier-selected button')].find((one) => one.textContent === 'Open file')`);
+    assert.deepEqual((await last(page, 'openSource')).payload, { path: 'em/citizen.md', fragment: 'book-a-slot' });
+    const source = (href) => `document.querySelector('.dossier-preview a[href="${href}"]')`;
+    await click(page, source('models/bookings.zdl#L2'));
+    assert.deepEqual((await last(page, 'openSource')).payload, { path: 'models/bookings.zdl', fragment: 'L2' });
+    await click(page, source('use-cases/Book.md'));
+    assert.deepEqual((await last(page, 'openSource')).payload, { path: 'use-cases/Book.md' });
+    await shot(page, 'event-model');
     await assertClean(page);
   });
 
@@ -671,8 +693,8 @@ describe('the dossier page in a browser', { skip }, () => {
     const page = await openPage();
     await page.evaluate(`${output[0].code}; window.Sanitize = Sanitize; 0`);
     const clean = (html) => page.evaluate(`(() => { const box = document.createElement('div'); box.append(Sanitize.sanitizeDocument(${JSON.stringify(html)})); return box.innerHTML; })()`);
-    assert.equal(await clean('<h2 data-anchor="a-b" onclick="x()" id="x" style="color:red">T</h2><script>x()</script><p><a href="javascript:x()">j</a> <a href="#a">i</a> <a href="//evil.test">s</a></p><form><input></form><iframe></iframe><ol start="3"><li>x</li></ol><details open><summary>S</summary></details>'),
-      '<h2 data-anchor="a-b">T</h2><p>j <a href="#a">i</a> s</p><ol start="3"><li>x</li></ol><details open=""><summary>S</summary></details>');
+    assert.equal(await clean('<h2 data-anchor="a-b" onclick="x()" id="x" style="color:red">T</h2><script>x()</script><p><a href="javascript:x()">j</a> <a href="#a">i</a> <a href="//evil.test">s</a> <a href="/etc/x">r</a> <a href="command:x">c</a> <a href="c:/x">d</a> <a href="java&#10;script:x()">n</a> <a href="../a%20b.zdl#L4">f</a></p><form><input></form><iframe></iframe><ol start="3"><li>x</li></ol><details open><summary>S</summary></details>'),
+      '<h2 data-anchor="a-b">T</h2><p>j <a href="#a">i</a> s r c d n <a href="../a%20b.zdl#L4">f</a></p><ol start="3"><li>x</li></ol><details open=""><summary>S</summary></details>');
     const svg = await page.evaluate(`(() => { const svg = Sanitize.sanitizeSvg(${JSON.stringify(`<svg id="m" onload="x()" aria-labelledby="t u"><title id="t">T</title><style>@import url("http://evil.test/a.css"); #m .a { fill: url(#g) }</style><style>#m .b { fill: url( "http://evil.test/b" ); stroke: #abcdef } .q { fill: url("http://evil.test/q'x).png"); mask: url('//evil.test/"') } .c { marker: url("#g") }</style><defs><linearGradient id="g"></linearGradient></defs><script>x()</script><a href="http://evil.test"><text style="fill:url(//evil.test/c)">in</text></a><image href="http://evil.test/d.png"></image><foreignObject><img src="x"></foreignObject><use href="http://evil.test/e#x"></use><path fill="url(#g)" marker-end="url(#g)" d="M0 0"></path></svg>`)}); Sanitize.uniqueIds(svg, 'D1-'); return svg.outerHTML; })()`);
     assert.doesNotMatch(svg, /evil|script|onload|foreign|<use|<a|import/i);
     assert.match(svg, /^<svg id="D1-m" aria-labelledby="D1-t u">/);

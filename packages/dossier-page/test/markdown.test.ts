@@ -11,7 +11,7 @@ test('anchors are the ones of dsl-docs, accents and repeated headings included',
 });
 
 test('every internal link of the real documents has its heading', () => {
-  for (const name of ['arcadia-architects', 'arcadia-stakeholders', 'arcadia-everything', 'arcadia-changed']) {
+  for (const name of ['arcadia-architects', 'arcadia-stakeholders', 'arcadia-everything', 'arcadia-changed', 'bookings']) {
     const { content } = fixture(name).document;
     const { headings, sections } = parseDossier(content);
     const anchors = new Set(headings.map((heading) => heading.anchor));

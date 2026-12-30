@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import {
-  addFilesMessage, checkMessage, compareMessage, exportMessage, fullMessage, listenToHost, openLinkMessage, openSourceMessage, orderMessage, postToHost, presetMessage, removeFileMessage, stopComparingMessage,
+  addFilesMessage, checkMessage, compareMessage, exportMessage, fullMessage, listenToHost, linkMessage, openSourceMessage, orderMessage, postToHost, presetMessage, removeFileMessage, stopComparingMessage,
 } from './bootstrap.ts';
 import { detectTheme, useKeptFocus, useTheme } from '@zenwave360/vistas-webview-bridge/react';
 import { Diagrams } from './diagrams.ts';
@@ -62,7 +62,7 @@ export function DossierPage() {
   const waiting = isWaiting(page);
   useLayoutEffect(() => {
     if (waiting) return undefined;
-    const made = new Preview({ root: root.current!, diagrams: diagrams.current!, theme: detectTheme(), onLink: (href) => postToHost(openLinkMessage(href)) });
+    const made = new Preview({ root: root.current!, diagrams: diagrams.current!, theme: detectTheme(), onLink: (href) => postToHost(linkMessage(href)) });
     preview.current = made;
     return () => made.dispose();
   }, [waiting]);
@@ -108,7 +108,7 @@ export function DossierPage() {
     dispatch({ type: 'act', action: { type: 'preset', preset: value } });
     postToHost(presetMessage(value));
   };
-  const openSource = useCallback((path: string) => postToHost(openSourceMessage(path)), []);
+  const openSource = useCallback((path: string, fragment?: string) => postToHost(openSourceMessage(path, fragment)), []);
   const goTo = useCallback((id: string) => { select(id); setReveal({ id }); }, [select]);
 
   // ---- the exports

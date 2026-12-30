@@ -47,7 +47,7 @@ test('a diagram that only talks about addresses is not', () => {
     ]) assert.equal(refused(source), undefined, source);
   }
   for (const source of ['stateDiagram-v2\n  A --> B : url(orderId)', 'classDiagram\n  class A {\n    +url(orderId) String\n    +String image\n  }\n  classDef k fill:red', 'erDiagram\n  A ||--o{ B : "url(orderId)"']) assert.equal(refused(source), undefined, source);
-  for (const name of ['arcadia-everything', 'shop']) for (const source of parseDossier(fixture(name).document.content).diagrams) assert.equal(refused(source), undefined, source);
+  for (const name of ['arcadia-everything', 'shop', 'bookings']) for (const source of parseDossier(fixture(name).document.content).diagrams) assert.equal(refused(source), undefined, source);
 });
 
 test('one that is too long is refused before Mermaid draws a picture that says so', () => {

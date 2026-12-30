@@ -92,7 +92,7 @@ what the page has, so `{ revision, busy: true }` only says that the host is work
 | `order` | `{ items, ordered? }` | Puts the `items` of the selection it has in this order, by `id`, and asks. **It never changes a check**: take nothing else from them. With `ordered: true` the parts were moved, so it sets `ordered` in the selection |
 | `addFiles` | none | Asks the user for files and adds them to `selection.files` |
 | `removeFile` | `{ path }` | Takes it out of `selection.files` |
-| `openSource` | `{ path }` | Opens the file of `sources` with that `path` |
+| `openSource` | `{ path, fragment? }` | Opens the file of `sources` with that `path`, and no other: a link of the document may have been written by someone else. `fragment` is a line, `L12`, or the anchor of a heading (spec:flows/dossier#dos-r28) |
 | `openLink` | `{ href }` | Opens an `http`, `https` or `mailto` link of the document, asking as it does for any other link |
 | `compare` | none | Asks the user with which version, and sends a state with `since`. If the user leaves it, nothing |
 | `stopComparing` | none | Sends a state with `since: null` |

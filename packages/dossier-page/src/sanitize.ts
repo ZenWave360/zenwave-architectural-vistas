@@ -5,8 +5,8 @@
  */
 import DOMPurify from 'dompurify';
 
-/** Inside the document, the web, and mail. A relative link has nowhere to go: the page does not know where the document will be. */
-export const LINK = /^(?:#|https?:\/\/|mailto:)/i;
+/** Inside the document, the web, mail, and the path of a file from the dossier, which is for the host to open (spec:flows/dossier#dos-r28). */
+export const LINK = /^(?:#|https?:\/\/|mailto:|(?![a-z][\w+.-]*:|[\\/]))/i;
 
 const DOCUMENT = {
   ALLOWED_TAGS: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'hr', 'ul', 'ol', 'li', 'strong', 'em', 's', 'code', 'pre', 'blockquote', 'a',

@@ -58,8 +58,12 @@ function seen(node: DossierNode): DossierNode {
   return node.new || node.children.length > 0 ? { ...node, new: false, children: node.children.map(seen) } : node;
 }
 
+/** What an event model of a use case is in the files, `path#heading`, or undefined for any other element. */
+export const eventModelOf = (id: string): string | undefined => id.split('#eventModel:')[1];
+
+/** A use case is in the document also without its diagrams. */
 function anyLeafChecked(node: DossierNode): boolean {
-  return node.children.length === 0 ? node.checked && node.kind !== 'MISSING' && !node.id.endsWith('#apis') : node.children.some(anyLeafChecked);
+  return node.children.length === 0 || node.kind === 'USE_CASE' ? node.checked && node.kind !== 'MISSING' && !node.id.endsWith('#apis') : node.children.some(anyLeafChecked);
 }
 
 /** Checking a node also checks what is above it, and everything inside when nothing there is checked. */

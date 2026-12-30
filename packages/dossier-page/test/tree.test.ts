@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyCheck, applyFull, applyMove, find, markOf, moveBeside, rowsOf, shown, toItems } from '../src/tree.ts';
+import { applyCheck, applyFull, applyMove, find, markOf, moveBeside, rowsOf, shown, toItems, eventModelOf } from '../src/tree.ts';
 import type { DossierNode } from '../src/types.ts';
 import { all, fixture, node, raw } from './fixtures.ts';
 
@@ -156,4 +156,14 @@ test('only what changed since a version, with what is above it', () => {
   assert.deepEqual(new Set(rows.filter((row) => row.matches).map((row) => row.node.id)), new Set(Object.keys(changes)));
   assert.match(document.content, /## Changes since `v1\.0`/);
   assert.doesNotMatch(JSON.stringify(toItems(outline.parts, null)), /"change"/);
+});
+
+test('a use case is there without its diagrams, and an event model says its file and its heading', () => {
+  const { parts } = fixture('bookings').outline;
+  const diagram = 'use-cases/Book.md#eventModel:em/citizen.md#book-a-slot';
+  assert.equal(eventModelOf(diagram), 'em/citizen.md#book-a-slot');
+  assert.equal(eventModelOf('use-cases/Book.md'), undefined);
+  const without = applyCheck(applyCheck(parts, diagram, false), 'use-cases/Book.md', false);
+  assert.equal(find(without, 'use-cases/Book.md')!.checked, false);
+  assert.equal(find(applyCheck(without, diagram, true), 'use-cases/Book.md')!.checked, true);
 });

@@ -22,12 +22,26 @@ export const presetMessage = (preset: string) => ({ type: 'preset', payload: { p
 export const orderMessage = (order: { items: DossierItem[]; ordered?: true }) => ({ type: 'order', payload: order }) as const;
 export const addFilesMessage = () => ({ type: 'addFiles' }) as const;
 export const removeFileMessage = (path: string) => ({ type: 'removeFile', payload: { path } }) as const;
-export const openSourceMessage = (path: string) => ({ type: 'openSource', payload: { path } }) as const;
+/** `fragment` is a line, `L12`, or a heading. */
+export const openSourceMessage = (path: string, fragment?: string) => ({ type: 'openSource', payload: { path, ...(fragment ? { fragment } : {}) } }) as const;
 /** The user wants to see what changed since a version: the host asks which. */
 export const compareMessage = () => ({ type: 'compare' }) as const;
 export const stopComparingMessage = () => ({ type: 'stopComparing' }) as const;
 /** An `http`, `https` or `mailto` link of the document. */
 export const openLinkMessage = (href: string) => ({ type: 'openLink', payload: { href } }) as const;
+/** What a link of the document asks of the host: one with a scheme is of the web, and the others are the path of a file, as Markdown writes it. */
+export function linkMessage(href: string) {
+  if (/^[a-z][\w+.-]*:/i.test(href)) return openLinkMessage(href);
+  const decoded = (text: string) => {
+    try {
+      return decodeURIComponent(text);
+    } catch {
+      return text;
+    }
+  };
+  const [path, ...fragment] = href.split('#');
+  return openSourceMessage(decoded(path!), decoded(fragment.join('#')));
+}
 export const exportMessage = (format: 'markdown' | 'html', content: string) => ({ type: 'export', payload: { format, content } }) as const;
 
 export interface HostListener {

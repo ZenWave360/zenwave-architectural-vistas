@@ -1,10 +1,10 @@
 import { kindOf } from './Outline.tsx';
-import { ancestors, find, markOf, placeOf } from './tree.ts';
+import { ancestors, eventModelOf, find, markOf, placeOf } from './tree.ts';
 import type { DossierNode, DossierProblem, DossierSelection, DossierSource } from './types.ts';
 
-/** The path of the file an element comes from: its id starts with it, after `term:` for a word that is an element. */
+/** The path of the file an element comes from: its id starts with it, after `term:` for a word that is an element. An event model has its own, after the one of its use case. */
 export function sourceOf(id: string, sources: readonly DossierSource[]): string | undefined {
-  const path = id.replace(/^term:/, '').split('#')[0]!;
+  const path = (eventModelOf(id) ?? id.replace(/^term:/, '')).split('#')[0]!;
   return sources.some((source) => source.path === path) ? path : undefined;
 }
 
@@ -17,7 +17,7 @@ interface SelectedProps {
   onCheck(id: string, checked: boolean): void;
   onFull(id: string, full: boolean): void;
   onMove(id: string, index: number): void;
-  onOpenSource(path: string): void;
+  onOpenSource(path: string, fragment?: string): void;
   /** Shows it in the document, where the outline covers it. */
   onShow(id: string): void;
 }
@@ -52,7 +52,7 @@ export function Selected({ node, parts, sources, located, onCheck, onFull, onMov
         <button type="button" className="dossier-button" aria-disabled={first} onClick={() => { if (!first) onMove(node.id, place.index - 1); }}>Move up</button>
         <button type="button" className="dossier-button" aria-disabled={last} onClick={() => { if (!last) onMove(node.id, place.index + 1); }}>Move down</button>
         {located && <button type="button" className="dossier-button dossier-narrow" onClick={() => onShow(node.id)}>Show in the document</button>}
-        {path && <button type="button" className="dossier-button" onClick={() => onOpenSource(path)}>Open file</button>}
+        {path && <button type="button" className="dossier-button" onClick={() => onOpenSource(path, eventModelOf(node.id)?.split('#')[1])}>Open file</button>}
       </div>
     </section>
   );
@@ -96,7 +96,7 @@ export function Problems({ problems, parts, sources, onSelect, onOpenSource }: P
   );
 }
 
-const SOURCE_KINDS: Record<string, string> = { ZDL: 'Model', ZFL: 'Flow', USE_CASE: 'Use case', ADR: 'Decision', GLOSSARY: 'Glossary', OPENAPI: 'OpenAPI', ASYNCAPI: 'AsyncAPI' };
+const SOURCE_KINDS: Record<string, string> = { ZDL: 'Model', ZFL: 'Flow', USE_CASE: 'Use case', EVENT_MODEL: 'Event model', ADR: 'Decision', GLOSSARY: 'Glossary', OPENAPI: 'OpenAPI', ASYNCAPI: 'AsyncAPI' };
 
 interface FilesProps {
   selection: DossierSelection;
