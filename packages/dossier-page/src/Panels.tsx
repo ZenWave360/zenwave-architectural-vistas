@@ -96,7 +96,7 @@ export function Problems({ problems, parts, sources, onSelect, onOpenSource }: P
   );
 }
 
-const SOURCE_KINDS: Record<string, string> = { ZDL: 'Model', ZFL: 'Flow', USE_CASE: 'Use case', EVENT_MODEL: 'Event model', ADR: 'Decision', GLOSSARY: 'Glossary', OPENAPI: 'OpenAPI', ASYNCAPI: 'AsyncAPI' };
+const SOURCE_KINDS: Record<string, string> = { ZDL: 'Model', ZFL: 'Flow', USE_CASE: 'Use case', EVENT_MODEL: 'Event model', ADR: 'Decision', GLOSSARY: 'Glossary', ITERATION: 'Iteration', VERIFICATION_CONTRACT: 'Contract', PROJECT: 'Project', OPENAPI: 'OpenAPI', ASYNCAPI: 'AsyncAPI' };
 
 interface FilesProps {
   selection: DossierSelection;
