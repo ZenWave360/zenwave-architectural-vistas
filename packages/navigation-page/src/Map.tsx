@@ -17,6 +17,8 @@ export interface MapProps {
   /** The last aim that the user asked for: the keyboard goes to the card too. */
   followed: number;
   showErrors: boolean;
+  /** In a tour: the camera goes to the marked card, at a size that can be read. */
+  isClose: boolean;
   /** The bands with what is behind their screens. */
   open: Open;
   /** The lanes to draw, or all of them. */
@@ -28,6 +30,8 @@ export interface MapProps {
 
 /** Below this the buttons of a card cannot be read, and are not there to be pressed by mistake: the title has their room. */
 const FAR = 0.4;
+/** The size of the cards that a tour shows. */
+const NEAR = 0.55;
 /** With more cards than this the map goes to its place at once: each frame of a flight draws them all. */
 const JUMPS = 120;
 /** As long as `.nm-flight` in page.css, and a bit. */
@@ -76,7 +80,7 @@ function drawnAt(id: string | undefined, graph: Graph, { all, notes, cards, boxe
 /** Of the window with its panel, which is beside the map where there is room: opening it or not moves no card. */
 const windowShape = () => shapeFor({ w: window.innerWidth - (window.matchMedia(NARROW).matches ? 0 : 330), h: window.innerHeight });
 
-export function MapView({ graph, marked: wanted, aim, followed, showErrors, open, lanes, onToggle, onOpen, onSeeAll }: MapProps) {
+export function MapView({ graph, marked: wanted, aim, followed, showErrors, isClose, open, lanes, onToggle, onOpen, onSeeAll }: MapProps) {
   const view = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   /** The last card that had the focus, and where the camera was going then. */
@@ -184,7 +188,12 @@ export function MapView({ graph, marked: wanted, aim, followed, showErrors, open
     }
     if (before?.aim === aim) return;
     if (!box) return before ? showAll(true) : undefined;
-    if (!isInSight(camera.current, box, size())) show(box);
+    if (isClose) {
+      const { w, h } = size();
+      const k = Math.max(NEAR, camera.current.k);
+      holds.current = false;
+      paint({ k, x: w / 2 - (box.x + box.w / 2) * k, y: h / 2 - (box.y + box.h / 2) * k }, true);
+    } else if (!isInSight(camera.current, box, size())) show(box);
     if (followed !== aim) return;
     aiming.current = true;
     cardElement(marked!)?.focus({ preventScroll: true });

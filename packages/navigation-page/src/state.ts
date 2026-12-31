@@ -1,5 +1,6 @@
 /* What the page has, the card that is marked on the map and what was walked over it (spec:flows/navigation-map#nav-r12, #nav-r19). Pure. */
 import { behindOf } from './behind.ts';
+import type { Tour } from './tour.ts';
 import type { Graph, StatePayload } from './types.ts';
 
 export interface PageState {
@@ -19,9 +20,11 @@ export interface PageState {
   aim: number;
   /** The aim that the keyboard follows: the last one of the user. What the host asks for does not take the focus. */
   followed: number;
+  /** The tour that the host sent, until it or the user closes it. */
+  tour: Tour | undefined;
 }
 
-export const INITIAL: PageState = { revision: -Infinity, title: '', graph: undefined, error: undefined, trail: [], marked: undefined, wanted: undefined, asked: undefined, aim: 0, followed: -1 };
+export const INITIAL: PageState = { revision: -Infinity, title: '', graph: undefined, error: undefined, trail: [], marked: undefined, wanted: undefined, asked: undefined, aim: 0, followed: -1, tour: undefined };
 
 /** What can be opened of a graph: its screens, their actions, what no journey uses, and what is behind them. */
 export function cardsOf(graph: Graph | undefined): Set<string> {
@@ -43,7 +46,7 @@ export function receive(page: PageState, state: StatePayload): PageState {
   if (state.revision < page.revision) return page;
   const graph = state.graph ?? page.graph;
   const cards = cardsOf(graph);
-  let next: PageState = { ...page, revision: state.revision, title: state.title ?? page.title, graph, error: state.revision > page.revision ? undefined : page.error };
+  let next: PageState = { ...page, revision: state.revision, title: state.title ?? page.title, graph, tour: state.tour === undefined ? page.tour : state.tour ?? undefined, error: state.revision > page.revision ? undefined : page.error };
   const trail = withoutRepeats(page.trail.filter((id) => cards.has(id)));
   if (trail.length > 0) next = over(next, trail.length === page.trail.length ? page.trail : trail);
   else next = { ...next, trail, marked: page.trail.length === 0 && page.marked !== undefined && cards.has(page.marked) ? page.marked : undefined };
@@ -56,6 +59,12 @@ export function receive(page: PageState, state: StatePayload): PageState {
 /** Opens a card over the map: another walk. */
 export function open(page: PageState, id: string): PageState {
   return cardsOf(page.graph).has(id) ? over(page, [id]) : page;
+}
+
+/** Where a slide goes (spec:flows/spec-walkthrough#walk-r5): the keyboard stays in the tour. */
+export function visit(page: PageState, id: string | undefined, isOpen: boolean): PageState {
+  const on = id === undefined ? { ...page, trail: [] } : mark({ ...page, trail: [] }, id, false);
+  return isOpen && id !== undefined ? open(on, id) : on;
 }
 
 /** To another card, in the overlay. */

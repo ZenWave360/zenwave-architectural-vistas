@@ -305,12 +305,57 @@ button.nm-finding:hover span { text-decoration: underline; }
 .nm-help dl > div { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; padding: 1px 0; }
 .nm-help dt { color: var(--nm-muted); }
 
+/* A Spec Tour (spec:flows/spec-walkthrough): its panel, and what it shows in the place of the map */
+.nm-area { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; }
+.nm-area[data-staged] > :not(.nm-stage) { visibility: hidden; }
+.nm-overlay[data-beside] { position: absolute; z-index: 1; width: 100%; height: 100%; }
+.nm-tour { flex: none; display: flex; flex-direction: column; width: 390px; min-height: 0; border-left: 1px solid var(--nm-border); background: var(--nm-panel); overflow-wrap: anywhere; }
+.nm-tour header, .nm-tour footer { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 12px; }
+.nm-tour header > strong { flex: 1 1 auto; font-size: 13px; }
+.nm-tour footer { border-top: 1px solid var(--nm-border); }
+.nm-tour footer > .nm-next { margin-left: auto; color: var(--vscode-button-foreground, #ffffff); background: var(--vscode-button-background, #0e639c); }
+.nm-tour .nm-tool[aria-pressed='true'] { outline: 2px solid var(--nm-focus); outline-offset: -2px; }
+.nm-tour progress { flex: none; appearance: none; width: 100%; height: 3px; border: 0; background: var(--nm-grey); }
+.nm-tour progress::-webkit-progress-bar { background: var(--nm-grey); }
+.nm-tour progress::-webkit-progress-value { background: var(--nm-screen); }
+.nm-slide { flex: 1 1 auto; min-height: 0; padding: 12px 16px 20px; overflow: hidden auto; }
+.nm-page .nm-slide:focus { outline: none; }
+.nm-slide h2 { margin: 2px 0 10px; font-size: 19px; font-weight: 600; line-height: 1.25; }
+.nm-story { font-size: 15px; line-height: 1.5; }
+.nm-slide :is(p, ul) + :is(p, ul), .nm-stage :is(p, ul) + :is(p, ul) { margin-top: 8px; }
+.nm-story ul, .nm-doubt ul, .nm-note ul { padding-left: 1.3em; }
+.nm-tour code, .nm-stage code { padding: 0 3px; border-radius: 3px; background: var(--nm-grey); font-family: var(--vscode-editor-font-family, monospace); font-size: .92em; }
+.nm-note { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--nm-border); color: var(--nm-muted); }
+.nm-note h3 { margin-bottom: 4px; font-size: 12px; font-weight: 600; }
+.nm-doubt { margin-top: 14px; padding: 8px 12px 10px; border-left: 4px solid var(--nm-gap); background: var(--nm-gap-bg); }
+.nm-doubt h3 { margin: 2px 0 6px; font-size: 14px; font-weight: 600; }
+.nm-doubt-kind { font-size: 12px; font-weight: 600; }
+.nm-doubt > .nm-tool { margin-top: 8px; }
+.nm-outdated { margin: 6px 0; padding: 5px 9px; border-left: 4px solid var(--nm-info); background: var(--nm-band); }
+.nm-cited { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 16px !important; padding: 0; list-style: none; font-size: 12px; }
+.nm-stage { position: absolute; inset: 0; z-index: 2; padding: 28px 32px; overflow: auto; background: var(--nm-bg); }
+.nm-stage > * { max-width: 860px; margin: 0 auto 18px; }
+.nm-stage > .nm-diagram { max-width: 1240px; }
+.nm-use-case { font-size: 15px; line-height: 1.55; }
+.nm-use-case h2 { margin: 18px 0 6px; font-size: 18px; }
+.nm-use-case p { margin: 0 !important; padding: 3px 10px; border-left: 4px solid transparent; }
+.nm-use-case p[data-inner] { padding-left: 32px; }
+.nm-stage .nm-use-case [data-marked] { border-left-color: var(--nm-gap); background: var(--nm-gap-bg); }
+.nm-excerpt figcaption { padding: 6px 10px; border: 1px solid var(--nm-border); border-bottom: 0; background: var(--nm-panel); font-size: 12px; }
+.nm-excerpt pre { margin: 0; padding: 8px 0; border: 1px solid var(--nm-border); background: var(--nm-card); font-family: var(--vscode-editor-font-family, monospace); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.nm-excerpt pre > div { padding: 0 10px 0 4em; border-left: 4px solid transparent; text-indent: -3.2em; }
+.nm-excerpt pre > [data-marked] { border-left-color: var(--nm-gap); background: var(--nm-gap-bg); }
+.nm-excerpt i { display: inline-block; width: 2.6em; margin-right: .6em; color: var(--nm-muted); font-style: normal; text-align: right; text-indent: 0; user-select: none; }
+
 /* No room for both: the panel goes over the map when it is asked for. */
 @media (max-width: 760px) {
   .nm-header { gap: 5px 8px; padding: 6px 8px; }
   .nm-header h1 { flex: 1 1 100%; max-width: none; margin: 0; }
   .nm-toggle { margin-left: auto; }
   .nm-overlay { padding: 8px; }
+  .nm-columns:has(> .nm-tour) { flex-direction: column; }
+  .nm-tour { flex: 0 0 55%; width: auto; border-left: 0; border-top: 1px solid var(--nm-border); }
+  .nm-stage { padding: 12px; }
   .nm-panel { position: absolute; inset: 0 0 0 auto; z-index: 2; width: min(330px, 100%); box-shadow: -4px 0 14px rgba(0, 0, 0, .3); }
 }
 

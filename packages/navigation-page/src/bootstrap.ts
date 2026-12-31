@@ -2,7 +2,7 @@
  * Host bridge bootstrap (spec:flows/navigation-map#nav-r12). This module must be the first import of main.tsx so that it is evaluated
  * before React. It is part of the entry chunk, so the page needs no inline script.
  *
- * Host to page: state, error. Page to host: ready, openSource. See the package README.
+ * Host to page: state, error. Page to host: ready, openSource, tourSlide. See the package README.
  */
 import { announceReady, hostInbox, postToHost } from '@zenwave360/vistas-webview-bridge';
 import { NAVIGATION_WEBVIEW_PROTOCOL, NAVIGATION_WEBVIEW_PROTOCOL_VERSION } from './protocol.ts';
@@ -15,6 +15,9 @@ export const readyMessage = {
 } as const;
 
 export const openSourceMessage = ({ file, line, column }: Place) => ({ type: 'openSource', payload: { file, line, column } }) as const;
+
+/** Where the person is in the tour, or null when it closes: an agent beside the page knows what they look at (spec:flows/spec-walkthrough#walk-r3). */
+export const tourSlideMessage = (payload: { useCase: string; mode: string; slide: number; title: string; at?: string } | null) => ({ type: 'tourSlide', payload }) as const;
 
 export interface HostListener {
   state(state: StatePayload): void;

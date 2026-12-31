@@ -3,7 +3,7 @@ export declare const NAVIGATION_WEBVIEW_PROTOCOL_VERSION: 1;
 export declare const NAVIGATION_WEBVIEW_DIRECTORY: 'webview';
 export declare const NAVIGATION_WEBVIEW_ENTRY: 'webview/index.html';
 export declare const NAVIGATION_WEBVIEW_INBOUND_MESSAGES: readonly ['state', 'error'];
-export declare const NAVIGATION_WEBVIEW_OUTBOUND_MESSAGES: readonly ['ready', 'openSource'];
+export declare const NAVIGATION_WEBVIEW_OUTBOUND_MESSAGES: readonly ['ready', 'openSource', 'tourSlide'];
 
 /** Where something is in a file. Lines and columns are 1-based. */
 export interface NavigationPlace {
@@ -28,6 +28,19 @@ export interface NavigationGraph {
   [extra: string]: unknown;
 }
 
+/**
+ * The `tour` of zenwave/specTour, passed through unchanged, with its `sources` as `files`: where each path of the tour is. The page reads the
+ * inside itself and ignores what it does not know.
+ */
+export interface NavigationTour {
+  useCase: string;
+  language: string;
+  stories: unknown[];
+  doubts: unknown[];
+  files: { path: string; uri: string }[];
+  [extra: string]: unknown;
+}
+
 /** Host to page: what to show. A field that is left out keeps what the page has. */
 export interface StateMessage {
   type: 'state';
@@ -43,6 +56,8 @@ export interface StateMessage {
      * One that is not in the graph yet waits for it. To ask again for the same one, send `null` before.
      */
     focus?: string | null;
+    /** A Spec Tour over the map, or null to close it. Left out, the one of the page stays. */
+    tour?: NavigationTour | null;
   };
 }
 
@@ -63,4 +78,7 @@ export interface ReadyMessage {
 /** The user wants to see where what a screen has, or a finding, comes from. */
 export interface OpenSourceMessage { type: 'openSource'; payload: NavigationPlace }
 
-export type NavigationWebviewOutboundMessage = ReadyMessage | OpenSourceMessage;
+/** Where the user is in the tour, each time it changes, and null when it closes. The slides begin at 1. */
+export interface TourSlideMessage { type: 'tourSlide'; payload: { useCase: string; mode: 'stakeholder' | 'architect'; slide: number; title: string; at?: string } | null }
+
+export type NavigationWebviewOutboundMessage = ReadyMessage | OpenSourceMessage | TourSlideMessage;

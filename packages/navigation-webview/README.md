@@ -71,7 +71,7 @@ The page sends on the first channel that exists: `window.__zenwaveHost.postMessa
 
 | Message | Payload |
 | --- | --- |
-| `state` | `{ revision, title, graph, focus? }` |
+| `state` | `{ revision, title, graph, focus?, tour? }` |
 | `error` | `{ message }` |
 
 - `graph` is the one of `zenwave/navigationMap` (spec:flows/navigation-map#nav-r13), passed through unchanged. A field that is left out keeps what the page has.
@@ -81,6 +81,8 @@ The page sends on the first channel that exists: `window.__zenwaveHost.postMessa
 - `focus` is the id of a screen, an action or an unused service. The page marks its card and brings it into sight, without opening it. With a wireframe open,
   it shows that card there. It acts the first time, and then only when it is another one, so a host can put it in every state. To ask again for the same one, send `focus: null` before. An id that is not in the graph
   yet does nothing until a state has it, and then it acts, unless there is another `focus` by then.
+- `tour` is a Spec Tour (spec:flows/spec-walkthrough): the `tour` of `zenwave/specTour` with its `sources` as `files`. It opens in the place of the details, and each slide takes the
+  map to its card. `null` closes it. The same tour again, by its `useCase`, stays on its slide. The voice is off until the user asks for it, and only a local one is used.
 - `error` shows the message over the map, which stays. A state with a greater `revision`, or the user, takes it away. Without a graph yet, it is all there is.
 - A graph that the page fails to draw leaves a message, and the next graph is drawn.
 - Until a state has a `graph` the page says that it is reading the event models.
@@ -90,6 +92,7 @@ The page sends on the first channel that exists: `window.__zenwaveHost.postMessa
 | Message | Payload | The host |
 | --- | --- | --- |
 | `ready` | `{ protocol, protocolVersion }` | Sends the first `state`. Sent once, when the page has loaded |
+| `tourSlide` | `{ useCase, mode, slide, title, at? }` or `null` | May keep it, to know what the user looks at. Sent with each slide, and `null` when the tour closes |
 | `openSource` | `{ file, line, column }` | Opens the file there. `file` is as in the graph, and the numbers begin at 1. For a file that could not be read they are 1 |
 
 ## Tests

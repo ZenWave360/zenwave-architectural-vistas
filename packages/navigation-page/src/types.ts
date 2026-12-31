@@ -1,5 +1,7 @@
 /* The graph as dsl-kotlin writes it (spec:flows/navigation-map#nav-r9), read by read.ts: a list is always there. */
 
+import type { Tour } from './tour.ts';
+
 /** Lines and columns are 1-based. */
 export interface Place {
   file: string;
@@ -234,4 +236,6 @@ export interface StatePayload {
   graph?: Graph;
   /** The card to go to: a screen, an action or an unused service. Undefined when the state says nothing of it. */
   focus?: string | null;
+  /** The tour over the map, null to close it. Undefined when the state says nothing of it. */
+  tour?: Tour | null;
 }

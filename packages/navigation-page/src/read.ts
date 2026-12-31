@@ -2,6 +2,7 @@
  * What the page keeps of a host's payload. The JSON is trusted for its meaning but not for its completeness: `null` and nothing are the
  * same, one without an id is left out, and what the page does not know is ignored.
  */
+import { readTour } from './tour.ts';
 import { isRecord, list, strings } from '@zenwave360/vistas-webview-bridge/read';
 import { EDGE_KINDS, FLOW_KINDS, type Action, type Command, type DomainEvent, type Edge, type EdgeKind, type Field, type Flow, type FlowKind, type Reaction, type FieldsFrom, type Finding, type Fix, type Graph, type Operation, type Place, type Result, type Screen, type Sequence, type StatePayload, type Unused, type View } from './types.ts';
 
@@ -224,12 +225,13 @@ export function readGraph(value: Json): Graph {
 /** The state in a payload, or undefined when it is not one: without a revision it cannot be told from an older one. */
 export function readState(payload: unknown): StatePayload | undefined {
   if (!isRecord(payload) || typeof payload.revision !== 'number' || !Number.isFinite(payload.revision)) return undefined;
-  const { graph, focus } = payload;
+  const { graph, focus, tour } = payload;
   return {
     revision: payload.revision,
     ...(typeof payload.title === 'string' ? { title: payload.title } : {}),
     ...(isRecord(graph) ? { graph: readGraph(graph) } : {}),
     ...(typeof focus === 'string' || focus === null ? { focus } : {}),
+    ...(tour === undefined ? {} : { tour: readTour(tour) ?? null }),
   };
 }
 

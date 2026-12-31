@@ -186,6 +186,76 @@ describe('the navigation map in a browser', { skip }, () => {
     await assertClean(await openPage(shop, { url: '/nonce/index.html' }));
   });
 
+  // ---- the tour
+
+  test('a Spec Tour takes the map to its cards, waits for who explores, and says where it is', async () => {
+    const PAGE = `document.querySelector('.nm-tour')`;
+    const on = (text) => `[...document.querySelectorAll('.nm-tour button, .nm-stage button')].find((one) => one.textContent === ${JSON.stringify(text)})`;
+    const title = (page) => page.evaluate(`${PAGE}?.querySelector('h2').textContent`);
+    const slide = (more) => ({ title: 'S', view: 'map', open: false, diagram: false, text: 'Some **text**.', note: '', signals: [], sources: [], doubts: [], ...more });
+    const cited = { path: 'models/orders.zdl', from: 4, to: 5 };
+    const tour = {
+      useCase: 'docs/use-cases/01.md', title: 'Buy', useCaseText: '---\nid: 1\n---\n# Buy\n\n1. Choose\n2. Pay', language: 'en', problems: [], files: [{ path: 'models/orders.zdl', uri: 'file:///orders.zdl' }],
+      doubts: [{ title: 'Who pays?', kind: 'unsaid', text: 'Nobody says it.', looked: 'the brief', foundBy: 'a model', sources: [cited] }],
+      stories: [
+        { mode: 'stakeholder', title: 'Buy, for all', isOutdated: true, slides: [
+          slide({ title: 'All' }), slide({ title: 'The cart', at: CART, doubts: [0], note: 'Look here.' }), slide({ title: 'The form', at: PLACE, open: true, sources: [cited] }),
+          slide({ title: 'The rule', view: 'source', sources: [{ ...cited, firstLine: 3, lines: ['a', 'b', '', 'd'] }] }), slide({ title: 'The case', view: 'use-case', highlight: { path: 'docs/use-cases/01.md', from: 7, to: 7, lines: [] } }), slide({ title: '', view: 'doubts', doubts: [0] }),
+        ] },
+        { mode: 'architect', title: 'Buy, inside', isOutdated: false, slides: [slide({ title: 'The command' })] },
+      ],
+    };
+    const page = await openPage(shop, { tour });
+    assert.equal(await title(page), 'All');
+    assert.equal(await page.evaluate(`document.querySelectorAll('.nm-panel, .nm-toggle').length`), 0, 'in the place of the details');
+    assert.match(await page.evaluate(`${PAGE}.textContent`), /1 of 6.*changed since/);
+    await press(page, 'ArrowRight');
+    assert.deepEqual([await title(page), await marked(page), await opened(page)], ['The cart', CART, undefined]);
+    assert.ok(await zoom(page) >= 0.54, 'at a size that is read');
+    assert.match(await page.evaluate(`${PAGE}.textContent`), /Doubt: not said.*Who pays.*Look here/);
+    await shot(page, 'tour-map');
+    await click(page, on('Next'));
+    assert.deepEqual([await title(page), await opened(page), await page.evaluate(`${PAGE}.contains(document.activeElement)`)], ['The form', PLACE, true]);
+    const [over, panel] = [await box(page, `document.querySelector('.nm-overlay')`), await box(page, PAGE)];
+    assert.ok(over.right <= panel.left + 1, 'the form is beside the tour');
+    await shot(page, 'tour-form');
+    await click(page, on('orders.zdl:4-5'));
+    assert.deepEqual((await sent(page, 'openSource')).at(-1).payload, { file: 'file:///orders.zdl', line: 4, column: 1 });
+    assert.equal(await page.evaluate(`${on('Continue')}.getAttribute('aria-pressed')`), 'true');
+    await press(page, 'ArrowRight');
+    assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.nm-excerpt [data-marked]')].map((one) => one.textContent)`), ['4b', '5 ']);
+    assert.equal(await page.evaluate(`getComputedStyle(document.querySelector('.nm-view-port')).visibility`), 'hidden');
+    await click(page, on('Next'));
+    assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.nm-use-case > *')].map((one) => one.textContent + (one.dataset.marked ? '!' : ''))`), ['Buy', '1. Choose', '2. Pay!']);
+    await click(page, on('Next'));
+    assert.equal(await title(page), 'What is left to decide');
+    await shot(page, 'tour-doubts');
+    await click(page, on('Go to slide 2'));
+    assert.deepEqual([await title(page), await marked(page)], ['The cart', CART]);
+
+    // Who touches the map explores, and Continue comes back.
+    await openCard(page, ORDERS);
+    assert.deepEqual([await opened(page), await title(page), await page.evaluate(`Boolean(${on('Continue')})`)], [ORDERS, 'The cart', true]);
+    await click(page, on('Continue'));
+    assert.deepEqual([await opened(page), await marked(page)], [undefined, CART]);
+    await send(page, { revision: 2, graph: shop, tour: { ...tour, title: 'Again' } });
+    assert.equal(await title(page), 'The cart', 'written again, it stays there');
+    assert.deepEqual((await sent(page, 'tourSlide')).at(-1).payload, { useCase: tour.useCase, mode: 'stakeholder', slide: 2, title: 'The cart', at: CART });
+    await click(page, on('Architect'));
+    assert.equal(await title(page), 'The command');
+    await click(page, `${PAGE}.querySelector('.nm-close')`);
+    assert.deepEqual([await page.evaluate(`document.querySelectorAll('.nm-tour').length`), (await sent(page, 'tourSlide')).at(-1).payload], [0, null]);
+    await send(page, { revision: 3, graph: shop });
+    assert.equal(await page.evaluate(`document.querySelectorAll('.nm-tour').length`), 0, 'closed by the user, it stays closed');
+    await assertClean(page);
+
+    const small = await openPage(shop, { tour, width: 600, height: 800 });
+    const [map, below] = [await box(small, `document.querySelector('.nm-area')`), await box(small, PAGE)];
+    assert.ok(below.top >= map.bottom - 1 && map.height > 150, 'the panel is below the map');
+    await shot(small, 'tour-narrow');
+    await assertClean(small);
+  });
+
   // ---- the map
 
   test('all the screens are there at once, in the band of their actor, and none over another', async () => {
