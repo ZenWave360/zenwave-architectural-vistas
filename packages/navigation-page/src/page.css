@@ -311,9 +311,11 @@ button.nm-finding:hover span { text-decoration: underline; }
 .nm-overlay[data-beside] { position: absolute; z-index: 1; width: 100%; height: 100%; }
 .nm-tour { flex: none; display: flex; flex-direction: column; width: 390px; min-height: 0; border-left: 1px solid var(--nm-border); background: var(--nm-panel); overflow-wrap: anywhere; }
 .nm-tour header, .nm-tour footer { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 12px; }
-.nm-tour header > strong { flex: 1 1 auto; font-size: 13px; }
+.nm-tour .nm-tool { flex: none; white-space: nowrap; }
+.nm-tour header > strong { flex: 1 1 0; min-width: 0; font-size: 13px; }
 .nm-tour footer { border-top: 1px solid var(--nm-border); }
 .nm-tour footer > .nm-next { margin-left: auto; color: var(--vscode-button-foreground, #ffffff); background: var(--vscode-button-background, #0e639c); }
+.nm-tour footer > .nm-next:hover:not([aria-disabled='true']) { background: var(--vscode-button-hoverBackground, #1177bb); }
 .nm-tour .nm-tool[aria-pressed='true'] { outline: 2px solid var(--nm-focus); outline-offset: -2px; }
 .nm-tour progress { flex: none; appearance: none; width: 100%; height: 3px; border: 0; background: var(--nm-grey); }
 .nm-tour progress::-webkit-progress-bar { background: var(--nm-grey); }
