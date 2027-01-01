@@ -1,27 +1,36 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { ExportFormat, ExportLinks, ExportOptions } from './types.ts';
+import type { ExportChoice, ExportDesign, ExportFormat, ExportLinks, ExportOptions } from './types.ts';
 
 export interface ExportProgress { done: number; total: number; cancel(): void }
 
 interface ExportsProps {
-  /** The document is the one of the checks on the screen. */
+  /** The document is there, and it is the last one. */
   exportable: boolean;
   progress: ExportProgress | undefined;
   /** What the host said since the menu was opened. */
   options: ExportOptions | undefined;
   onOpen(): void;
-  onExport(format: ExportFormat, links: ExportLinks): void;
+  onExport(choice: ExportChoice): void;
 }
 
 const ANOTHER = '\n';
 
-/** *Export*, one button with the whole choice in the page: the format and where the links go (spec:flows/dossier#dos-r33). */
+const DESIGN: { key: keyof ExportDesign; label: string; hint: string }[] = [
+  { key: 'aggregates', label: 'Aggregates and states', hint: 'Their class and state diagrams' },
+  { key: 'commands', label: 'Commands', hint: 'What each one takes, returns and publishes' },
+  { key: 'events', label: 'Events', hint: 'The fields of the domain events' },
+  { key: 'apis', label: 'APIs', hint: 'The methods and topics, in a table' },
+];
+
+/** *Export*, one button with the whole choice in the page: the format, the annex and where the links go (spec:flows/dossier#dos-r33, spec:flows/dossier#dos-r37). */
 export function Exports({ exportable, progress, options, onOpen, onExport }: ExportsProps) {
   const [open, setOpen] = useState(false);
   const [format, setFormat] = useState<ExportFormat>('html');
   const [links, setLinks] = useState<ExportLinks['kind']>('relative');
   const [chosen, setChosen] = useState<string>();
   const [typed, setTyped] = useState('');
+  const [isDesign, setIsDesign] = useState(false);
+  const [design, setDesign] = useState<ExportDesign>({ aggregates: true, commands: false, events: false, apis: false });
   const whole = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const refs = options?.refs ?? [];
@@ -29,7 +38,8 @@ export function Exports({ exportable, progress, options, onOpen, onExport }: Exp
   const kind = links === 'github' && !canLink ? 'relative' : links;
   const ref = chosen ?? refs[0]?.name ?? ANOTHER;
   const name = ref === ANOTHER ? typed.trim() : ref;
-  const ready = exportable && !(kind === 'github' && name === '');
+  const isEmpty = isDesign && !Object.values(design).includes(true);
+  const ready = exportable && !(kind === 'github' && name === '') && !isEmpty;
 
   useEffect(() => {
     if (!open) return undefined;
@@ -44,7 +54,7 @@ export function Exports({ exportable, progress, options, onOpen, onExport }: Exp
     event.preventDefault();
     if (!ready) return;
     close();
-    onExport(format, kind === 'github' ? { kind, ref: name } : { kind });
+    onExport({ format, links: kind === 'github' ? { kind, ref: name } : { kind }, ...(isDesign ? { design } : {}) });
   };
   const radio = <T extends string>(group: string, value: T, now: T, set: (value: T) => void, label: string, hint: string) => (
     <label className="dossier-export-choice">
@@ -53,12 +63,19 @@ export function Exports({ exportable, progress, options, onOpen, onExport }: Exp
     </label>
   );
 
+  const box = (name: string, checked: boolean, set: (checked: boolean) => void, label: string, hint: string) => (
+    <label key={name} className="dossier-export-choice">
+      <input type="checkbox" name={name} checked={checked} onChange={(event) => set(event.target.checked)} />
+      <span>{label}<span className="dossier-muted">{hint}</span></span>
+    </label>
+  );
+
   return (
     <span ref={whole} className="dossier-exports" onKeyDown={(event) => { if (open && event.key === 'Escape') { event.stopPropagation(); close(); } }}>
       {progress && (
         <>
-          <progress max={progress.total || 1} value={progress.done} aria-label="Drawing the diagrams" />
-          <span className="dossier-muted">Drawing diagrams, {progress.done} of {progress.total}</span>
+          <progress max={progress.total || 1} value={progress.done} aria-label="Making the document" />
+          <span className="dossier-muted">{progress.total === 0 ? 'Making the document…' : `Drawing diagrams, ${progress.done} of ${progress.total}`}</span>
         </>
       )}
       {/* One button, which keeps the focus. The second click of a double one does not cancel what the first began. */}
@@ -79,6 +96,16 @@ export function Exports({ exportable, progress, options, onOpen, onExport }: Exp
             <legend>Format</legend>
             {radio('format', 'html', format, setFormat, 'HTML', 'One file with its diagrams drawn, to read anywhere')}
             {radio('format', 'markdown', format, setFormat, 'Markdown', 'The text, with its diagrams as Mermaid')}
+          </fieldset>
+          <fieldset>
+            <legend>Design</legend>
+            {box('design', isDesign, setIsDesign, 'Export design', 'An annex at the end, for who builds it')}
+            {isDesign && (
+              <span className="dossier-export-design" role="group" aria-label="What the annex has">
+                {DESIGN.map(({ key, label, hint }) => box(key, design[key], (checked) => setDesign({ ...design, [key]: checked }), label, hint))}
+                {isEmpty && <span className="dossier-muted" role="status">Choose what the annex has.</span>}
+              </span>
+            )}
           </fieldset>
           <fieldset>
             <legend>Links to the files of the spec</legend>

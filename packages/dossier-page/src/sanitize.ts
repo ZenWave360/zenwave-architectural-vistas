@@ -11,12 +11,12 @@ export const LINK = /^(?:#|https?:\/\/|mailto:|(?![a-z][\w+.-]*:|[\\/]))/i;
 const DOCUMENT = {
   ALLOWED_TAGS: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'hr', 'ul', 'ol', 'li', 'strong', 'em', 's', 'code', 'pre', 'blockquote', 'a',
     'table', 'thead', 'tbody', 'tr', 'th', 'td', 'details', 'summary'],
-  ALLOWED_ATTR: ['href', 'open', 'start', 'class', 'data-anchor'],
+  ALLOWED_ATTR: ['href', 'open', 'start', 'class', 'title', 'data-anchor'],
   ALLOW_DATA_ATTR: false,
   ALLOW_ARIA_ATTR: false,
   ALLOWED_URI_REGEXP: LINK,
   // The others are checked as if they were addresses.
-  ADD_URI_SAFE_ATTR: ['open', 'start', 'data-anchor'],
+  ADD_URI_SAFE_ATTR: ['open', 'start', 'title', 'data-anchor'],
   RETURN_DOM_FRAGMENT: true as const,
 };
 

@@ -11,7 +11,7 @@ test('anchors are the ones of dsl-docs, accents and repeated headings included',
 });
 
 test('every internal link of the real documents has its heading', () => {
-  for (const name of ['arcadia-architects', 'arcadia-stakeholders', 'arcadia-everything', 'arcadia-changed', 'bookings']) {
+  for (const name of ['arcadia', 'arcadia-design', 'project', 'iteration', 'iteration-design', 'iteration-since']) {
     const { content } = fixture(name).document;
     const { headings, sections } = parseDossier(content);
     const anchors = new Set(headings.map((heading) => heading.anchor));
@@ -53,7 +53,7 @@ test('a document is cut at its headings, but not inside a collapsed block or a l
 });
 
 test('a change only changes its own section', () => {
-  const { content } = fixture('arcadia-architects').document;
+  const { content } = fixture('arcadia-design').document;
   const before = parseDossier(content);
   const after = parseDossier(content.replace('get a piece of a limited edition', 'get one'));
   const changed = after.sections.filter((section, index) => section.html !== before.sections[index]!.html);
@@ -62,7 +62,7 @@ test('a change only changes its own section', () => {
 });
 
 test('the diagrams are the fences, with CRLF too', () => {
-  const { content } = fixture('arcadia-architects').document;
+  const { content } = fixture('arcadia-design').document;
   assert.equal(parseDossier(content).diagrams.length, content.split('```mermaid').length - 1);
   assert.deepEqual(parseDossier('# A\r\n\r\n```mermaid\r\ngraph TD\r\n  a-->b\r\n```\r\n').diagrams, ['graph TD\n  a-->b\n']);
 });
