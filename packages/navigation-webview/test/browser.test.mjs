@@ -876,7 +876,7 @@ describe('the navigation map in a browser', { skip }, () => {
     const screen = shop.actions.find((one) => one.id === PLACE).screen;
     await openCard(page, screen);
     const small = await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-buttons small')].map((one) => one.textContent)`);
-    assert.ok(small.includes('Order, if OPEN or PAID'), small.join(' | '));
+    assert.ok(small.includes('Order') && !small.some((one) => /OPEN/.test(one)), small.join(' | '));
     await click(page, button('Place order'));
     assert.match(await page.evaluate(`${SHEET}.querySelector('.nm-note').textContent`), / · Order$/);
     const results = await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-results button')].slice(0, 3).map((one) => [one.dataset.kind, one.querySelector('.nm-mark').textContent, one.querySelector('small').textContent.replace(/^→ [^,]*/, ''), one.title.split(':')[0]])`);
@@ -1130,26 +1130,26 @@ describe('the navigation map in a browser', { skip }, () => {
   const pressed = (page) => page.evaluate(`[...document.querySelectorAll('.nm-actor[aria-pressed=true] span')].map((one) => one.textContent)`);
   const titles = (page) => page.evaluate(`[...document.querySelectorAll('.nm-sequence')].map((one) => one.textContent)`);
 
-  test('the actors above open and close their lanes, several at once', async () => {
+  test('the row above shows one actor or all of them', async () => {
     const page = await openPage(club);
-    assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.nm-actor')].map((one) => one.textContent)`), ['Member3', 'Staff1']);
+    assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.nm-actor')].map((one) => one.textContent)`), ['All4', 'Member3', 'Staff1']);
     assert.deepEqual(await pressed(page), ['Member'], 'the first is open at the start');
     assert.deepEqual(await titles(page), ['Find a free slot', 'Book a slot', 'Cancel a booking']);
     await shot(page, 'actors');
-    await click(page, actor('Staff'));
-    assert.deepEqual(await pressed(page), ['Member', 'Staff']);
+    await click(page, actor('All'));
+    assert.deepEqual(await pressed(page), ['All']);
     assert.equal((await titles(page)).length, 4);
     assert.deepEqual(await overlaps(page), []);
     await shot(page, 'actors-both');
-    await click(page, actor('Member'));
-    assert.deepEqual([await pressed(page), await titles(page)], [['Staff'], ['Close a court']]);
-    await click(page, actor('Staff'));
-    assert.deepEqual([await pressed(page), await titles(page)], [[], []], 'none may be open');
+    for (let twice = 0; twice < 2; twice++) {
+      await click(page, actor('Staff'));
+      assert.deepEqual([await pressed(page), await titles(page)], [['Staff'], ['Close a court']]);
+    }
     await click(page, actor('Member'));
     assert.equal((await titles(page)).length, 3, 'and they come back');
-    // The editor asks for a card of a lane that is closed.
+    // The editor asks for a card of another actor.
     await send(page, { revision: 2, title: 'Club', graph: club, focus: 'Staff.AllCourts' });
-    assert.deepEqual([await pressed(page), await marked(page)], [['Member', 'Staff'], 'Staff.AllCourts']);
+    assert.deepEqual([await pressed(page), await marked(page)], [['Staff'], 'Staff.AllCourts']);
     await assertClean(page);
   });
 

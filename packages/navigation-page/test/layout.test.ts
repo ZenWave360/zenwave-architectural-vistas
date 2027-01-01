@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CARD, edgesOn, fit, isInSight, laneOf, lanesOf, layoutOf, neighbour, pathOf, reveal, routesOf, sectionsOf, shapeFor, zoomAt, type MapLayout } from '../src/layout.ts';
+import { CARD, edgesOn, fit, isInSight, laneOf, lanesOf, lanesShown, layoutOf, neighbour, pathOf, reveal, routesOf, sectionsOf, shapeFor, zoomAt, type MapLayout } from '../src/layout.ts';
 import type { Graph } from '../src/types.ts';
 import { linksOf } from '../src/behind.ts';
 import { CANCEL, graph, ORDER, PLACE } from './fixtures.ts';
@@ -126,6 +126,14 @@ test('each sequence is a row that starts at the left, with its title, and a scre
   const edges = edgesOn(club.edges, layout);
   assert.ok(edges.every(({ from, to }) => layout.boxes.get(from)!.row === layout.boxes.get(to)!.row && layout.boxes.get(from)!.column < layout.boxes.get(to)!.column), 'every arrow goes on in its sequence');
   assert.equal(routesOf(edges, layout).length, 7);
+});
+
+test('one actor is drawn, or all of them', () => {
+  const lanes = lanesOf(graph('club'));
+  const shown = (chosen?: string) => { const { chosen: key, open } = lanesShown(lanes, chosen); return [key, [...open]]; };
+  assert.deepEqual([shown(), shown('gone')], Array(2).fill(['actor:Member', ['actor:Member']]));
+  assert.deepEqual(shown('actor:Staff'), ['actor:Staff', ['actor:Staff']]);
+  assert.deepEqual(shown('all'), ['all', ['actor:Member', 'actor:Staff']]);
 });
 
 test('the actors choose the lanes, and one alone has no choice', () => {

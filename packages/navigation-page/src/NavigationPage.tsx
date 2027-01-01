@@ -2,7 +2,7 @@ import { Component, useCallback, useEffect, useMemo, useReducer, useRef, useStat
 import { detectTheme, useKeptFocus, useTheme } from '@zenwave360/vistas-webview-bridge/react';
 import { hasBehind, idOf } from './behind.ts';
 import { listenToHost, openSourceMessage, postToHost, tourSlideMessage } from './bootstrap.ts';
-import { laneOf, lanesOf, sectionsOf, type Open } from './layout.ts';
+import { laneOf, lanesOf, lanesShown, sectionsOf, type Open } from './layout.ts';
 import { Lanes } from './Lanes.tsx';
 import { ArrowTips, MapView } from './Map.tsx';
 import { Overlay } from './Overlay.tsx';
@@ -72,7 +72,7 @@ class Drawn extends Component<{ page: PageState; children: ReactNode }, { failed
 function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> }) {
   const [showErrors, setShowErrors] = useState(false);
   const [behind, setBehind] = useState<Open>(new Set());
-  const [chosen, setChosen] = useState<Open>();
+  const [chosen, setChosen] = useState<string>();
   const [said, setSaid] = useState('');
   const theme = useTheme();
   const narrow = useNarrow();
@@ -148,19 +148,18 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
   }), []);
   const isAllOpen = bands.length > 0 && bands.every((band) => behind.has(band));
 
-  // Who has a lane on the map (spec:flows/navigation-map#nav-r24): the first one until the user chooses, and always the one of the marked card.
+  // Who has a lane on the map (spec:flows/navigation-map#nav-r24): one or all the actors, the first one until the user chooses, and always the one of the marked card.
   const all = useMemo(() => (graph ? lanesOf(graph) : []), [graph]);
-  const lanes = useMemo(() => (all.length === 0 ? undefined : chosen && (chosen.size === 0 || all.some(({ key }) => chosen.has(key))) ? chosen : new Set([all[0]!.key])), [all, chosen]);
+  const shown = useMemo(() => (all.length === 0 ? undefined : lanesShown(all, chosen)), [all, chosen]);
   const [aimed, setAimed] = useState(page.aim);
   if (page.aim !== aimed) {
     setAimed(page.aim);
     const lane = graph && marked !== undefined ? laneOf(graph, marked) : undefined;
-    if (lanes && lane !== undefined && !lanes.has(lane)) setChosen(new Set([...lanes, lane]));
+    if (shown && lane !== undefined && !shown.open.has(lane)) setChosen(lane);
   }
-  const toggleLane = (key: string) => {
-    const next = new Set(lanes);
-    if (!next.delete(key)) next.add(key);
-    setChosen(next);
+  const choose = (key: string) => {
+    setChosen(key);
+    goAll();
   };
 
   const titles = useMemo(() => new Map([...(graph?.screens ?? []), ...(graph?.actions ?? []), ...(graph?.unused ?? []).map(({ id, service }) => ({ id, title: service })),
@@ -198,12 +197,12 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
         {!tour && <button ref={toggle} type="button" className="nm-tool nm-toggle" aria-expanded={isOpen} aria-controls="nm-panel" onClick={() => setAsked({ narrow, open: !isOpen })}>Details{count > 0 && <span className="nm-count" title={`${count} to look at`}>{count}</span>}</button>}
       </header>
       {(trail.length === 0 || tour) && error}
-      {lanes && <Lanes all={all} open={lanes} onToggle={toggleLane} />}
+      {shown && <Lanes all={all} chosen={shown.chosen} onChoose={choose} />}
       <div className="nm-columns">
         <div className="nm-area" data-staged={stage ? '' : undefined}>
           {isEmpty
             ? <p className="nm-loading">There is no screen in these event models.</p>
-            : lanes?.size === 0 ? <p className="nm-loading">Choose above whose screens to see.</p> : <MapView graph={graph} marked={marked} aim={page.aim} followed={page.followed} showErrors={showErrors} isClose={tour !== undefined} open={behind} lanes={lanes} onToggle={toggleBand} onOpen={openCard} onSeeAll={goAll} />}
+            : <MapView graph={graph} marked={marked} aim={page.aim} followed={page.followed} showErrors={showErrors} isClose={tour !== undefined} open={behind} lanes={shown?.open} onToggle={toggleBand} onOpen={openCard} onSeeAll={goAll} />}
           {trail.length > 0 && (
             <Overlay
               key={String(tour !== undefined)} isBeside={tour !== undefined}

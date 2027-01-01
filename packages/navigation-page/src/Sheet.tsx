@@ -136,8 +136,8 @@ function ScreenSheet({ screen, graph, actions }: { screen: Screen; graph: Graph;
       {(own.length > 0 || onwards.length > 0) && (
         <div className="nm-buttons">
           {own.map((action) => (
-            <button key={action.id} type="button" className="nm-button" onClick={() => actions.walk(action.id)}>
-              {action.title}{(ownerOf(action) || action.states.length > 0) && <small>{[ownerOf(action), action.states.length > 0 && `if ${action.states.join(' or ')}`].filter(Boolean).join(', ')}</small>}
+            <button key={action.id} type="button" className="nm-button" title={action.states.length > 0 ? `Only if it is ${action.states.join(' or ')}` : undefined} onClick={() => actions.walk(action.id)}>
+              {action.title}{ownerOf(action) && <small>{ownerOf(action)}</small>}
             </button>
           ))}
           {onwards.map((edge) => {

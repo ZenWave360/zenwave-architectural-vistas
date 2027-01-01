@@ -275,6 +275,17 @@ export function lanesOf(graph: Graph): Lane[] {
   return lanes.length > 1 ? lanes : [];
 }
 
+/** The choice of every actor at once. */
+export const ALL_ACTORS = 'all';
+
+/** The lanes that are drawn when one of `lanes`, or all the actors, is chosen: the first one while nothing that there is was chosen. */
+export function lanesShown(lanes: readonly Lane[], chosen: string | undefined): { chosen: string; open: Open } {
+  const actors = lanes.filter(({ kind }) => kind === 'actor');
+  if (chosen === ALL_ACTORS && actors.length > 1) return { chosen, open: new Set(actors.map(({ key }) => key)) };
+  const key = lanes.some((lane) => lane.key === chosen) ? chosen! : lanes[0]!.key;
+  return { chosen: key, open: new Set([key]) };
+}
+
 /** The lane where a card, or what is behind one, is drawn. */
 export function laneOf(graph: Graph, id: string): string | undefined {
   const card = noteOf(id) ? cardAbove(graph, id) : id;
