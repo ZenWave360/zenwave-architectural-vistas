@@ -8,8 +8,9 @@ test('a card has a button for each card that follows, and says by what', () => {
   assert.deepEqual(ways.get('Buyer.Cart')!.map(({ title, how, kind }) => [title, how, kind]), [['Place order', 'Place order', 'action']]);
   // What stays on the form or leads to no screen has none.
   assert.deepEqual(ways.get(PLACE)!.map(({ title, how, kind }) => [title, how, kind]), [['My orders', 'Order placed → My orders', 'success'], ['Cart', 'Out of stock → Cart', 'failure']]);
-  // First the actions, whatever the order of the graph.
-  assert.deepEqual(ways.get('Buyer.MyOrders')!.map(({ how }) => how), ['Cancel order', 'Open one → Order', 'Go on → Thanks']);
+  // First the links, whatever the order of the graph.
+  assert.deepEqual(ways.get('Buyer.MyOrders')!.map(({ how }) => how), ['Go on → Thanks', 'getOrder → Order', 'Cancel order']);
+  assert.deepEqual(['Clerk.Desk/addNote', PLACE].map((id) => ways.get(id)!.map(({ mark }) => mark)), [['•'], ['✓', '✕']], 'of one in no ZDL nobody said whether it is good');
   assert.equal(ways.get('Orders.StockService'), undefined);
 });
 

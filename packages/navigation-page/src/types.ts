@@ -89,6 +89,7 @@ export interface Action {
 
 export interface View {
   id: string;
+  service?: string;
   name: string;
   /** As the event model writes it: `Booking.listMyBookings`. */
   label: string;
@@ -230,6 +231,15 @@ export interface Graph {
   files: GraphFile[];
 }
 
+/** Something of a ZDL whose diagram a host can open (spec:flows/navigation-map#nav-r12). `Command` is also a query. */
+export interface DiagramTarget {
+  /** The ZDL. */
+  file: string;
+  kind: 'Command' | 'Event';
+  /** Its exact name there: `OrderService.placeOrder`, or the event. */
+  name: string;
+}
+
 export interface StatePayload {
   revision: number;
   title?: string;
@@ -238,4 +248,6 @@ export interface StatePayload {
   focus?: string | null;
   /** The tour over the map, null to close it. Undefined when the state says nothing of it. */
   tour?: Tour | null;
+  /** Whether the host opens diagrams. Undefined when the state says nothing of it. */
+  canOpenDiagrams?: boolean;
 }

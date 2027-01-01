@@ -7,4 +7,6 @@ Graphs as dsl-kotlin writes them (spec:flows/navigation-map#nav-r9).
 - `lanes.json`: `shop.json` with what is behind its screens (NAV-R20): a read model after its command and another after an event, a command that nobody asks for, an event from outside, and a
   command and an event in no ZDL.
 - `failure.json`: what zenwave-lsp answers for *Place the order* of Arcadia Editions, with the event of a command that does not end well (NAV-R25).
+- `library.json`: what zenwave-lsp answers for a library written for it: a screen with commands of two states and ten results, a failure with a screen of its own, and one command in no
+  ZDL. `library-em.json`: the same event models without the ZDL.
 - `club.json`: what zenwave-lsp answers for a tennis club written for it: two actors, four sequences (NAV-R21), a screen in several of them, and a screen that asks for something to go on (NAV-R23).

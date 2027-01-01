@@ -22,9 +22,11 @@ export interface PageState {
   followed: number;
   /** The tour that the host sent, until it or the user closes it. */
   tour: Tour | undefined;
+  /** The host opens a diagram beside the page. */
+  canOpenDiagrams: boolean;
 }
 
-export const INITIAL: PageState = { revision: -Infinity, title: '', graph: undefined, error: undefined, trail: [], marked: undefined, wanted: undefined, asked: undefined, aim: 0, followed: -1, tour: undefined };
+export const INITIAL: PageState = { revision: -Infinity, title: '', graph: undefined, error: undefined, trail: [], marked: undefined, wanted: undefined, asked: undefined, aim: 0, followed: -1, tour: undefined, canOpenDiagrams: false };
 
 /** What can be opened of a graph: its screens, their actions, what no journey uses, and what is behind them. */
 export function cardsOf(graph: Graph | undefined): Set<string> {
@@ -46,7 +48,7 @@ export function receive(page: PageState, state: StatePayload): PageState {
   if (state.revision < page.revision) return page;
   const graph = state.graph ?? page.graph;
   const cards = cardsOf(graph);
-  let next: PageState = { ...page, revision: state.revision, title: state.title ?? page.title, graph, tour: state.tour === undefined ? page.tour : state.tour ?? undefined, error: state.revision > page.revision ? undefined : page.error };
+  let next: PageState = { ...page, revision: state.revision, title: state.title ?? page.title, graph, tour: state.tour === undefined ? page.tour : state.tour ?? undefined, canOpenDiagrams: state.canOpenDiagrams ?? page.canOpenDiagrams, error: state.revision > page.revision ? undefined : page.error };
   const trail = withoutRepeats(page.trail.filter((id) => cards.has(id)));
   if (trail.length > 0) next = over(next, trail.length === page.trail.length ? page.trail : trail);
   else next = { ...next, trail, marked: page.trail.length === 0 && page.marked !== undefined && cards.has(page.marked) ? page.marked : undefined };
@@ -71,6 +73,9 @@ export function visit(page: PageState, id: string | undefined, isOpen: boolean):
 export function go(page: PageState, id: string): PageState {
   return cardsOf(page.graph).has(id) ? over(page, withoutRepeats([...page.trail, id])) : page;
 }
+
+/** To where a result on a screen leads, with its form in what was walked: Back goes to it (spec:flows/navigation-map#nav-r19). */
+export const through = (page: PageState, form: string, to: string): PageState => go(go(page, form), to);
 
 /** To the map, with the last card marked. */
 export function close(page: PageState): PageState {

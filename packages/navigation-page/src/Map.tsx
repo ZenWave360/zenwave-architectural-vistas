@@ -5,9 +5,10 @@ import { cardAbove, linksOf, noteOf } from './behind.ts';
 import { Card, NoteCard, type CardFacts } from './Cards.tsx';
 import { DASHES, NARROW } from './Panel.tsx';
 import { dropsOf, edgesOn, fit, isInSight, layoutOf, neighbour, pathOf, reveal, routesOf, shapeFor, zoomAt, type Arrow, type Box, type Camera, type MapLayout, type Open } from './layout.ts';
-import { EDGE_KINDS, type Graph } from './types.ts';
+import { EDGE_KINDS, type DiagramTarget, type Graph } from './types.ts';
 import { waysOf } from './ways.ts';
-import { ORIGIN_NOTES } from './words.ts';
+import type { OpenDiagram } from './Sources.tsx';
+import { ORIGIN_NOTES, targetOf } from './words.ts';
 
 export interface MapProps {
   graph: Graph;
@@ -25,6 +26,7 @@ export interface MapProps {
   lanes: ReadonlySet<string> | undefined;
   onToggle(band: string): void;
   onOpen(id: string): void;
+  onDiagram: OpenDiagram;
   onSeeAll(): void;
 }
 
@@ -80,7 +82,7 @@ function drawnAt(id: string | undefined, graph: Graph, { all, notes, cards, boxe
 /** Of the window with its panel, which is beside the map where there is room: opening it or not moves no card. */
 const windowShape = () => shapeFor({ w: window.innerWidth - (window.matchMedia(NARROW).matches ? 0 : 330), h: window.innerHeight });
 
-export function MapView({ graph, marked: wanted, aim, followed, showErrors, isClose, open, lanes, onToggle, onOpen, onSeeAll }: MapProps) {
+export function MapView({ graph, marked: wanted, aim, followed, showErrors, isClose, open, lanes, onToggle, onOpen, onDiagram, onSeeAll }: MapProps) {
   const view = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   /** The last card that had the focus, and where the camera was going then. */
@@ -101,6 +103,9 @@ export function MapView({ graph, marked: wanted, aim, followed, showErrors, isCl
     ...graph.commands.map(({ id, name, module, service }) => [`command:${id}`, { name, of: service ?? module }] as const),
     ...graph.views.map(({ id, name }) => [`view:${id}`, { name, of: id.endsWith(`.${name}`) ? id.slice(0, -name.length - 1).split('.').at(-1) : undefined }] as const),
     ...graph.events.map(({ id, name, module }) => [`event:${id}`, { name, of: module }] as const),
+  ]), [graph]);
+  const diagrams = useMemo(() => new Map<string, DiagramTarget | undefined>([
+    ...graph.commands.map((one) => [`command:${one.id}`, targetOf(one, 'Command')] as const), ...graph.views.map((one) => [`view:${one.id}`, targetOf(one, 'Command')] as const), ...graph.events.map((one) => [`event:${one.id}`, targetOf(one, 'Event')] as const),
   ]), [graph]);
   const failures = useMemo(() => new Set(graph.events.flatMap(({ id, isFailure }) => (isFailure ? [`event:${id}`] : []))), [graph]);
   const marked = drawnAt(wanted, graph, layout, last?.id);
@@ -354,7 +359,7 @@ export function MapView({ graph, marked: wanted, aim, followed, showErrors, isCl
           <Card key={key} facts={facts.get(layout.cards.get(key)!)!} place={key} isMarked={key === marked} tabbable={key === tabbable} x={x} y={y} onOpen={onOpen} />
         ))}
         {[...layout.notes.values()].map(({ key, id, kind, x, y, w }) => (
-          <NoteCard key={key} noteKey={key} kind={kind} name={names.get(id)?.name ?? id} of={names.get(id)?.of} isFailure={failures.has(id)} isMarked={key === marked} tabbable={key === tabbable} x={x} y={y} w={w} />
+          <NoteCard key={key} noteKey={key} kind={kind} name={names.get(id)?.name ?? id} of={names.get(id)?.of} isFailure={failures.has(id)} diagram={diagrams.get(id)} onDiagram={onDiagram} isMarked={key === marked} tabbable={key === tabbable} x={x} y={y} w={w} />
         ))}
       </div>
       <div className="nm-zoom" onPointerDown={(event) => event.stopPropagation()}>

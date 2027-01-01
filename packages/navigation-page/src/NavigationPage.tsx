@@ -1,17 +1,17 @@
 import { Component, useCallback, useEffect, useMemo, useReducer, useRef, useState, type Dispatch, type KeyboardEvent, type ReactNode } from 'react';
 import { detectTheme, useKeptFocus, useTheme } from '@zenwave360/vistas-webview-bridge/react';
 import { hasBehind, idOf } from './behind.ts';
-import { listenToHost, openSourceMessage, postToHost, tourSlideMessage } from './bootstrap.ts';
+import { listenToHost, openDiagramMessage, openSourceMessage, postToHost, tourSlideMessage } from './bootstrap.ts';
 import { laneOf, lanesOf, lanesShown, sectionsOf, type Open } from './layout.ts';
 import { Lanes } from './Lanes.tsx';
 import { ArrowTips, MapView } from './Map.tsx';
 import { Overlay } from './Overlay.tsx';
 import { NARROW, Panel } from './Panel.tsx';
 import type { SheetActions } from './Sheet.tsx';
-import { back, backTo, cancel, close, go, INITIAL, mark, open, receive, seeAll, visit, type PageState } from './state.ts';
+import { back, backTo, cancel, close, go, INITIAL, mark, open, receive, seeAll, through, visit, type PageState } from './state.ts';
 import { slideOf, stageOf, startOf, storyOf, TourPanel, type TourPosition } from './Tour.tsx';
 import { wordsOf } from './tour.ts';
-import type { Place, StatePayload } from './types.ts';
+import type { DiagramTarget, Place, StatePayload } from './types.ts';
 
 type Event =
   | { type: 'state'; state: StatePayload }
@@ -80,7 +80,7 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
   const [asked, setAsked] = useState<{ narrow: boolean; open: boolean }>();
   const isOpen = asked?.narrow === narrow ? asked.open : !narrow;
 
-  const { graph, trail, marked, tour } = page;
+  const { graph, trail, marked, tour, canOpenDiagrams } = page;
   const whole = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
 
@@ -89,15 +89,21 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
     dispatch({ type: 'walk', step });
   }, [dispatch]);
   const openSource = useCallback((place: Place) => postToHost(openSourceMessage(place)), []);
+  const openDiagram = useMemo(() => (canOpenDiagrams ? (target: DiagramTarget) => postToHost(openDiagramMessage(target)) : undefined), [canOpenDiagrams]);
   const actions = useMemo<SheetActions>(() => ({
     walk: (to) => {
       wander.current();
       take((now) => go(now, to));
     },
     cancel: (action, screen) => take((now) => cancel(now, action, screen)),
-    stay: (result) => setSaid(`${result.title}: the person stays on this form.`),
+    end: (form, name, to) => {
+      wander.current();
+      take((now) => (to === undefined ? go(now, form) : through(now, form, to)));
+      if (to === undefined) setSaid(`${name}: the person stays on this form.`);
+    },
     openSource,
-  }), [take, openSource]);
+    openDiagram,
+  }), [take, openSource, openDiagram]);
   // What is by itself has a band only when there is something: naming it always does no harm.
   const bands = useMemo(() => (graph && hasBehind(graph) ? [...sectionsOf(graph).filter(({ kind }) => kind === 'actor').map(({ key }) => key), 'loose'] : []), [graph]);
   // The tour over the map (spec:flows/spec-walkthrough). The same one again, written again, stays where the person is.
@@ -202,7 +208,7 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
         <div className="nm-area" data-staged={stage ? '' : undefined}>
           {isEmpty
             ? <p className="nm-loading">There is no screen in these event models.</p>
-            : <MapView graph={graph} marked={marked} aim={page.aim} followed={page.followed} showErrors={showErrors} isClose={tour !== undefined} open={behind} lanes={shown?.open} onToggle={toggleBand} onOpen={openCard} onSeeAll={goAll} />}
+            : <MapView graph={graph} marked={marked} aim={page.aim} followed={page.followed} showErrors={showErrors} isClose={tour !== undefined} open={behind} lanes={shown?.open} onToggle={toggleBand} onOpen={openCard} onDiagram={openDiagram} onSeeAll={goAll} />}
           {trail.length > 0 && (
             <Overlay
               key={String(tour !== undefined)} isBeside={tour !== undefined}

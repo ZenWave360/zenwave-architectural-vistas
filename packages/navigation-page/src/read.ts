@@ -99,6 +99,7 @@ function readView(value: Json): View | undefined {
   const name = text(value.name) ?? id;
   return {
     id,
+    service: text(value.service),
     name,
     label: text(value.label) ?? name,
     title: text(value.title) ?? name,
@@ -225,13 +226,14 @@ export function readGraph(value: Json): Graph {
 /** The state in a payload, or undefined when it is not one: without a revision it cannot be told from an older one. */
 export function readState(payload: unknown): StatePayload | undefined {
   if (!isRecord(payload) || typeof payload.revision !== 'number' || !Number.isFinite(payload.revision)) return undefined;
-  const { graph, focus, tour } = payload;
+  const { graph, focus, tour, canOpenDiagrams } = payload;
   return {
     revision: payload.revision,
     ...(typeof payload.title === 'string' ? { title: payload.title } : {}),
     ...(isRecord(graph) ? { graph: readGraph(graph) } : {}),
     ...(typeof focus === 'string' || focus === null ? { focus } : {}),
     ...(tour === undefined ? {} : { tour: readTour(tour) ?? null }),
+    ...(typeof canOpenDiagrams === 'boolean' ? { canOpenDiagrams } : {}),
   };
 }
 
