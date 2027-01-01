@@ -1,23 +1,14 @@
 # @zenwave360/vistas-dossier-webview
 
-The page of a dossier (spec:flows/dossier#dos-r16) as a static web page, for IDE hosts: VS Code webviews, or any page that embeds it in an iframe. The
+The page of a dossier (spec:flows/dossier#dos-r38) as a static web page, for IDE hosts: VS Code webviews, or any page that embeds it in an iframe. The
 page has no runtime dependencies. It is built from `packages/dossier-page` (the page) and `apps/dossier-webview` (the entry).
 
-- **Outline**, on the left: one tree with checks in the order of the document. A dash is an element that is in the document without all it has inside. What is
-  inside an unchecked element is dimmed: it is not shown, and keeps its check. New elements are marked `new`, and the ones the models no longer have
-  `missing`. With a comparison the elements that changed since are marked `added` or `changed`, and a button leaves only them. An element of a kind the page does not know has a neutral badge. Choosing a use case marks what it uses. A row is dragged by its handle, among its siblings only. The filter finds elements by name.
-- **Preview**, on the right: the Markdown of the dossier with its diagrams, which are drawn as they come near the screen. Choosing an element goes to it. A new
-  version changes only the sections that differ, so the reader stays at the same line.
-- Under 600 px wide, one of the two at a time, with two buttons to choose.
-- **Under the outline**: what can be done with the chosen element, the problems, and the files.
-
-| Key in the outline | Does |
-| --- | --- |
-| Up, Down, Home, End, letters | Move |
-| Right, Left, `*` | Open, close, open all the siblings |
-| Space | Check or uncheck |
-| Enter | Choose: the preview goes to it |
-| Alt+Up, Alt+Down | Reorder |
+- **Index**, on the left: the parts of the document and what is in each one. Choosing one goes to it, and the one that is being read is marked.
+- **Preview**, on the right: the Markdown of the dossier with its diagrams, which are drawn as they come near the screen. A new version changes only the
+  sections that differ, so the reader stays at the same line. A name of the design, such as a command, opens its diagram in the host.
+- **Under the index**: the problems of the files, each one with its file. They are never in the document.
+- **Export**: HTML or Markdown, where the links go, and *Export design*, which adds an annex with what is chosen.
+- Under 600 px wide, the document or the index, with two buttons to choose.
 
 `pnpm demo:dossier` in the repository makes `apps/dossier-webview/dist-demo/dossier-demo.html`, the page with a host inside, which opens without a server.
 
@@ -29,7 +20,7 @@ webview/
   assets/index-*.js              the page script, including the host bridge
   assets/index-*.css             all styles; system fonts only, no url()
   assets/mermaid-12.2.0.min.js   the bundle that Mermaid publishes, unchanged; loaded by the first diagram
-  protocol.json                  {"protocol":"zenwave.dossier.webview","protocolVersion":1}
+  protocol.json                  {"protocol":"zenwave.dossier.webview","protocolVersion":2}
 index.js                         protocol constants (no Node API)
 index.d.ts                       the message types
 ```
@@ -65,41 +56,37 @@ The page sends on the first channel that exists: `window.__zenwaveHost.postMessa
 
 | Message | Payload |
 | --- | --- |
-| `state` | `{ revision, title, selection, outline, document, sources, since?, canCompare?, busy? }` |
+| `state` | `{ revision, title, document, sources, since?, canCompare?, busy? }` |
 | `error` | `{ message }` |
+| `exportOptions` | `{ github, refs: [{ name, kind }] }` |
+| `designDocument` | `{ request, content }` |
 
-`selection`, `outline`, `document` and `sources` are the result of `zenwave/dossier` (spec:flows/dossier#dos-r24), passed through unchanged. A field that is left out keeps
-what the page has, so `{ revision, busy: true }` only says that the host is working.
+`document` and `sources` are the result of `zenwave/dossier` (spec:flows/dossier#dos-r42), passed through unchanged. A field that is left out keeps what the page
+has, so `{ revision, busy: true }` only says that the host is working.
 
 - `revision` grows with every new state. The page drops a state with a smaller one than it has.
-- What the user checks is shown at once. While `busy`, it stays on top of the state. A state without `busy` is the answer to everything the user did, and it wins: send
-  one when there is nothing left to do.
-- `error` shows the message and undoes what the user did since the last state. The message stays while the states that follow have the same `revision` as the last one, so
-  sending that state again does not hide it. A greater `revision`, or the next thing the user does, takes it away.
+- `error` shows the message, which stays while the states that follow have the same `revision` as the last one, so sending that state again does not hide it. A
+  greater `revision` takes it away. An export that was waiting for `designDocument` is left.
 - `canCompare: true` says that the host can compare with another version: only then the page has the button. `since: { label }` is the version it is compared with, and
-  `since: null` that it is not any more. What changed is in `change` of each node, `NEW` or `CHANGED`, as dsl-docs writes it.
-- Until a state has an `outline` the page says that it is reading the dossier, also after `{ revision, busy: true }`.
-- The exports wait while there is something without an answer, because the document is not yet the one of the checks on the screen.
+  `since: null` that it is not any more.
+- Until a state has a `document` the page says that it is reading the dossier, also after `{ revision, busy: true }`.
+- Nothing is exported while the host is `busy`: a newer document is coming.
 
 ### Page to host
 
 | Message | Payload | The host |
 | --- | --- | --- |
 | `ready` | `{ protocol, protocolVersion }` | Sends the first `state`. Sent once, when the page has loaded |
-| `check` | `{ id, checked }` | Asks `zenwave/dossier` with `action: { check: { id, checked } }` |
-| `full` | `{ id, full }` | The same, with `action.full` |
-| `preset` | `{ preset }` | The same, with `action.preset` |
-| `order` | `{ items, ordered? }` | Puts the `items` of the selection it has in this order, by `id`, and asks. **It never changes a check**: take nothing else from them. With `ordered: true` the parts were moved, so it sets `ordered` in the selection |
-| `addFiles` | none | Asks the user for files and adds them to `selection.files` |
-| `removeFile` | `{ path }` | Takes it out of `selection.files` |
-| `openSource` | `{ path }` | Opens the file of `sources` with that `path` |
+| `openSource` | `{ path, fragment?, element? }` | Opens the file of `sources` with that `path`, and no other: a link of the document may have been written by someone else. `fragment` is a line, `L12`, or the anchor of a heading (spec:flows/dossier#dos-r28). `element` is `{ kind, name }`, with `Command`, `Aggregate`, `Entity`, `Event` or `Flow`: the host shows its diagram, and the file when it cannot |
 | `openLink` | `{ href }` | Opens an `http`, `https` or `mailto` link of the document, asking as it does for any other link |
 | `compare` | none | Asks the user with which version, and sends a state with `since`. If the user leaves it, nothing |
 | `stopComparing` | none | Sends a state with `since: null` |
-| `export` | `{ format, content }` | Saves `content`: the Markdown as it was received, or one HTML file |
+| `exportMenu` | none | Sends `exportOptions`: whether the files are in a repository of GitHub, and its branches and tags, the one to offer first at the start |
+| `designDocument` | `{ request, design }` | Asks `zenwave/dossier` with that `design`, `{ aggregates, commands, events, apis }`, and answers with `designDocument` and the same `request`. The document on the screen does not change |
+| `export` | `{ format, content, links }` | Saves `content`: the Markdown as it was received, or one HTML file. It asks only where. Its links to the files of the spec go where `links` says: `{ kind: "relative" }`, `{ kind: "none" }` or `{ kind: "github", ref }`, whose `ref` may have been typed |
 
-`order` is sent when everything the user did before has its answer, and it is made from that answer with the moves of the user, by `id`. Several moves meanwhile are one
-`order`. The `items` are the whole tree, with the marks of dsl-docs (`new`, `byHand`, `stale`) and the fields the page does not know.
+An `element` is the title of a link of the document, as dsl-docs writes it: `[`bookSlot`](models/bookings.zdl#L27 "Command BookingService.bookSlot")`. In the HTML export it is the
+tooltip of the link.
 
 ## The HTML export
 
@@ -111,5 +98,5 @@ or 2,000 edges, and one that asks for something outside the document, such as a 
 ## Tests
 
 `pnpm test` runs the static checks of the package (`test/package.test.mjs`) and the browser tests (`test/browser.test.mjs`), which load the page under the policy above with the
-real dossiers of Arcadia (`test/fixtures`). They need a Chromium-based browser: set `ZENWAVE_TEST_BROWSER` (CI requires one). Set `ZENWAVE_SCREENSHOT_DIR` to also save
-screenshots. The tree, the state, the Markdown and the places have unit tests in `packages/dossier-page/test`.
+real output of the server (`test/fixtures`). They need a Chromium-based browser: set `ZENWAVE_TEST_BROWSER` (CI requires one). Set `ZENWAVE_SCREENSHOT_DIR` to also save
+screenshots. The index, the state, the messages and the Markdown have unit tests in `packages/dossier-page/test`.

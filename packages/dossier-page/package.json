@@ -1,7 +1,7 @@
 {
   "name": "@zenwave360/vistas-dossier-page",
   "version": "0.0.0",
-  "description": "The dossier page (spec:flows/dossier#dos-r16): the outline with its checks beside the preview of the Markdown, the HTML export, and the host bridge. Source only.",
+  "description": "The dossier page (spec:flows/dossier#dos-r38): the index beside the preview of the Markdown, the HTML export, and the host bridge. Source only.",
   "private": true,
   "type": "module",
   "exports": {

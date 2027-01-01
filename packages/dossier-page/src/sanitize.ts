@@ -5,18 +5,18 @@
  */
 import DOMPurify from 'dompurify';
 
-/** Inside the document, the web, and mail. A relative link has nowhere to go: the page does not know where the document will be. */
-export const LINK = /^(?:#|https?:\/\/|mailto:)/i;
+/** Inside the document, the web, mail, and the path of a file from the dossier, which is for the host to open (spec:flows/dossier#dos-r28). */
+export const LINK = /^(?:#|https?:\/\/|mailto:|(?![a-z][\w+.-]*:|[\\/]))/i;
 
 const DOCUMENT = {
   ALLOWED_TAGS: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'hr', 'ul', 'ol', 'li', 'strong', 'em', 's', 'code', 'pre', 'blockquote', 'a',
     'table', 'thead', 'tbody', 'tr', 'th', 'td', 'details', 'summary'],
-  ALLOWED_ATTR: ['href', 'open', 'start', 'class', 'data-anchor'],
+  ALLOWED_ATTR: ['href', 'open', 'start', 'class', 'title', 'data-anchor'],
   ALLOW_DATA_ATTR: false,
   ALLOW_ARIA_ATTR: false,
   ALLOWED_URI_REGEXP: LINK,
   // The others are checked as if they were addresses.
-  ADD_URI_SAFE_ATTR: ['open', 'start', 'data-anchor'],
+  ADD_URI_SAFE_ATTR: ['open', 'start', 'title', 'data-anchor'],
   RETURN_DOM_FRAGMENT: true as const,
 };
 
@@ -66,9 +66,58 @@ function safeCss(css: string): string {
   });
 }
 
+const SVG = 'http://www.w3.org/2000/svg';
+const LINE = 18.4;
+
+/** What is written in some HTML, by lines, with what is `code` apart: only its text and its line breaks count. */
+function linesOf(html: Element): { text: string; code: boolean }[] {
+  const lines = [{ text: '', code: false }];
+  const read = (node: Node, code: boolean) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const line = lines[lines.length - 1]!;
+      line.text += node.nodeValue ?? '';
+      line.code ||= code;
+    } else if (node instanceof Element && node.localName === 'br') lines.push({ text: '', code });
+    else for (const child of node.childNodes) read(child, code || (node as Element).localName === 'code');
+  };
+  read(html, false);
+  while (lines.length > 1 && lines[lines.length - 1]!.text.trim() === '') lines.pop();
+  return lines;
+}
+
+/**
+ * The boxes of an event model as text of the drawing: Mermaid writes them as HTML in a `foreignObject` whatever its configuration says, and no HTML
+ * goes through (spec:flows/dossier#dos-r26). They are light in every theme, so their text is dark.
+ */
+function boxesAsText(svg: Element): void {
+  for (const html of svg.querySelectorAll('.em-box > foreignObject')) {
+    const [x, y, width, height] = ['x', 'y', 'width', 'height'].map((name) => parseFloat(html.getAttribute(name) ?? '') || 0) as [number, number, number, number];
+    const lines = linesOf(html);
+    const longest = Math.max(1, ...lines.filter((line) => line.code).map((line) => line.text.length));
+    const group = document.createElementNS(SVG, 'g');
+    lines.forEach(({ text, code }, index) => {
+      if (text.trim() === '') return;
+      const line = document.createElementNS(SVG, 'text');
+      line.textContent = text;
+      line.setAttribute('x', String(code ? x : x + width / 2));
+      line.setAttribute('y', String(y + height / 2 + (index - (lines.length - 1) / 2) * LINE));
+      line.setAttribute('dominant-baseline', 'central');
+      line.setAttribute('fill', '#111111');
+      // A letter of a monospaced font is 0.6 of its size wide, and Mermaid does not measure the data.
+      if (code) line.setAttribute('style', `font-family: monospace; font-size: ${Math.min(14, Math.floor((width / longest / 0.6) * 10) / 10)}px`);
+      else line.setAttribute('style', 'font-weight: bold; text-anchor: middle');
+      group.append(line);
+    });
+    html.replaceWith(group);
+  }
+}
+
 /** Mermaid sanitises what it draws. This does not trust it: no script, no link, no picture, no address outside the drawing. */
 export function sanitizeSvg(markup: string): SVGSVGElement {
-  const clean = DOMPurify.sanitize(markup, {
+  // In a document that is not on the page, nothing of it is asked for.
+  const drawn = new DOMParser().parseFromString(markup, 'text/html').body;
+  boxesAsText(drawn);
+  const clean = DOMPurify.sanitize(drawn.innerHTML, {
     USE_PROFILES: { svg: true, svgFilters: true },
     ADD_TAGS: ['style'],
     ADD_ATTR: ['dominant-baseline', 'marker-start', 'marker-end', 'marker-mid', 'marker-width', 'marker-height'],

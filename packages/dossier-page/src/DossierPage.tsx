@@ -1,57 +1,60 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import {
-  addFilesMessage, checkMessage, compareMessage, exportMessage, fullMessage, listenToHost, openLinkMessage, openSourceMessage, orderMessage, postToHost, presetMessage, removeFileMessage, stopComparingMessage,
-} from './bootstrap.ts';
+import { flushSync } from 'react-dom';
+import { compareMessage, designDocumentMessage, exportMenuMessage, exportMessage, linkMessage, listenToHost, openSourceMessage, postToHost, stopComparingMessage } from './bootstrap.ts';
 import { detectTheme, useKeptFocus, useTheme } from '@zenwave360/vistas-webview-bridge/react';
 import { Diagrams } from './diagrams.ts';
+import { entryAt, indexOf } from './documentIndex.ts';
 import { exportHtml } from './exportHtml.ts';
-import { locate } from './locate.ts';
+import { Exports, type ExportProgress } from './Exports.tsx';
 import { parseDossier } from './markdown.ts';
-import { Outline } from './Outline.tsx';
-import { Files, Problems, Selected } from './Panels.tsx';
+import { Index } from './IndexPanel.tsx';
+import { Problems } from './Panels.tsx';
 import { Preview } from './preview.ts';
-import { act, allProblems, currentParts, currentPreset, dueOrder, fail, INITIAL, isWaiting, ordered, receive, type PageState, type Pending } from './state.ts';
-import { applyMove, besideOf, find, placeOf } from './tree.ts';
-import type { StatePayload } from './types.ts';
+import { fail, INITIAL, receive, type PageState } from './state.ts';
+import type { DossierProblem, ExportChoice, ExportDesign, ExportOptions, StatePayload } from './types.ts';
 
-type Event = { type: 'state'; state: StatePayload } | { type: 'error'; message: string } | { type: 'act'; action: Pending } | { type: 'ordered' } | { type: 'dismiss' };
+type Event = { type: 'state'; state: StatePayload } | { type: 'error'; message: string } | { type: 'dismiss' };
 
 function reduce(page: PageState, event: Event): PageState {
   switch (event.type) {
     case 'state': return receive(page, event.state);
     case 'error': return fail(page, event.message);
-    case 'act': return act(page, event.action);
-    case 'ordered': return ordered(page);
     case 'dismiss': return { ...page, error: undefined };
   }
 }
 
-const PRESETS = [{ value: 'stakeholders', label: 'Stakeholders' }, { value: 'architects', label: 'Architects' }];
+const NO_PROBLEMS: DossierProblem[] = [];
 
-interface ExportProgress { done: number; total: number; cancel(): void }
+/** The document with an annex that the host was asked for. */
+interface Asked { request: number; done(content: string): void; fail(reason: unknown): void }
 
 /**
- * The dossier: its outline with checks beside the preview of its document (spec:flows/dossier#dos-r16). The host has the models, the file
- * and the server; the page asks, shows the answer, and makes the exports. ./bootstrap must be imported before this module runs.
+ * The dossier: the index of its document beside the preview (spec:flows/dossier#dos-r38). The host has the files and the server; the page
+ * shows the document, and makes the exports. ./bootstrap must be imported before this module runs.
  */
 export function DossierPage() {
   const [page, dispatch] = useReducer(reduce, INITIAL);
-  const [selected, setSelected] = useState<string>();
-  const [useCaseId, setUseCaseId] = useState<string>();
-  const [reveal, setReveal] = useState<{ id: string }>();
+  const [current, setCurrent] = useState<number>();
   const [progress, setProgress] = useState<ExportProgress>();
+  const [exportOptions, setExportOptions] = useState<ExportOptions>();
   const [said, setSaid] = useState('');
   const theme = useTheme();
-  useEffect(() => listenToHost({ state: (state) => dispatch({ type: 'state', state }), error: (message) => dispatch({ type: 'error', message }) }), []);
+  const asked = useRef<Asked>();
+  useEffect(() => listenToHost({
+    state: (state) => dispatch({ type: 'state', state }),
+    error: (message) => {
+      asked.current?.fail(new DOMException('The host could not', 'AbortError'));
+      dispatch({ type: 'error', message });
+    },
+    exportOptions: setExportOptions,
+    // One that was cancelled is not wanted any more.
+    designDocument: (request, content) => { if (request === asked.current?.request) asked.current.done(content); },
+  }), []);
 
-  const parts = useMemo(() => currentParts(page), [page]);
-  const preset = currentPreset(page);
-  const problems = useMemo(() => allProblems(page), [page]);
   const content = page.document?.content;
+  const problems = page.document?.problems ?? NO_PROBLEMS;
   const parsed = useMemo(() => (content === undefined ? undefined : parseDossier(content)), [content]);
-  const places = useMemo(() => (parsed && page.document ? locate(page.document.parts, parsed.headings) : undefined), [parsed, page.document]);
-  const node = selected === undefined ? undefined : find(parts, selected);
-  const useCase = useCaseId === undefined ? undefined : find(parts, useCaseId);
+  const parts = useMemo(() => (parsed ? indexOf(parsed.headings) : []), [parsed]);
 
   // ---- the preview
 
@@ -59,80 +62,70 @@ export function DossierPage() {
   const preview = useRef<Preview>();
   const diagrams = useRef<Diagrams>();
   diagrams.current ??= new Diagrams();
-  const waiting = isWaiting(page);
+  const waiting = page.document === undefined;
   useLayoutEffect(() => {
     if (waiting) return undefined;
-    const made = new Preview({ root: root.current!, diagrams: diagrams.current!, theme: detectTheme(), onLink: (href) => postToHost(openLinkMessage(href)) });
+    const made = new Preview({ root: root.current!, diagrams: diagrams.current!, theme: detectTheme(), onLink: (href, title) => postToHost(linkMessage(href, title)) });
     preview.current = made;
     return () => made.dispose();
   }, [waiting]);
   useLayoutEffect(() => { if (parsed) preview.current?.show(parsed); }, [parsed, waiting]);
   useEffect(() => preview.current?.setTheme(theme), [theme, waiting]);
 
-  // ---- what the user does
-
-  const latest = useRef({ parts, places });
-  latest.current = { parts, places };
-
-  const select = useCallback((id: string) => {
-    setSelected(id);
-    const chosen = find(latest.current.parts, id);
-    // What it uses stays marked while the user looks at it.
-    if (chosen?.kind === 'USE_CASE') setUseCaseId(id);
-    const place = latest.current.places?.get(id);
-    if (place) preview.current?.scrollTo(place);
-  }, []);
-  const check = useCallback((id: string, checked: boolean) => {
-    dispatch({ type: 'act', action: { type: 'check', id, checked } });
-    postToHost(checkMessage(id, checked));
-  }, []);
-  const full = useCallback((id: string, value: boolean) => {
-    dispatch({ type: 'act', action: { type: 'full', id, full: value } });
-    postToHost(fullMessage(id, value));
-  }, []);
-  const move = useCallback((id: string, index: number) => {
-    const { parts: before } = latest.current;
-    const after = applyMove(before, id, index);
-    if (after === before) return;
-    dispatch({ type: 'act', action: { type: 'move', ...besideOf(after, id)! } });
-    const place = placeOf(after, id)!;
-    setSaid(`${find(after, id)!.title}: ${place.index + 1} of ${place.size}`);
-  }, []);
+  // What is being read is marked in the index.
   useEffect(() => {
-    const due = dueOrder(page);
-    if (!due) return;
-    dispatch({ type: 'ordered' });
-    if (due.order) postToHost(orderMessage(due.order));
-  }, [page]);
-  const choosePreset = (value: string) => {
-    dispatch({ type: 'act', action: { type: 'preset', preset: value } });
-    postToHost(presetMessage(value));
-  };
+    if (waiting) return undefined;
+    const scrolled = root.current!;
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      const at = preview.current?.headingInView();
+      setCurrent(at === undefined ? undefined : entryAt(parts, at));
+    };
+    const onScroll = () => { frame ||= requestAnimationFrame(read); };
+    read();
+    scrolled.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      scrolled.removeEventListener('scroll', onScroll);
+    };
+  }, [parts, waiting]);
+
   const openSource = useCallback((path: string) => postToHost(openSourceMessage(path)), []);
-  const goTo = useCallback((id: string) => { select(id); setReveal({ id }); }, [select]);
 
   // ---- the exports
 
-  const working = page.busy || page.pending.length > 0;
-  // The document is not the one of the checks on the screen until the host answers.
-  const exportable = content !== undefined && !working;
-  const exportAsHtml = async () => {
+  const exportable = content !== undefined && !page.busy;
+  const requests = useRef(0);
+  const withDesign = (design: ExportDesign, signal: AbortSignal) => new Promise<string>((done, fail) => {
+    requests.current += 1;
+    asked.current = { request: requests.current, done, fail };
+    signal.addEventListener('abort', () => fail(signal.reason), { once: true });
+    postToHost(designDocumentMessage(requests.current, design));
+  }).finally(() => { asked.current = undefined; });
+  const exportAs = async ({ format, links, design }: ExportChoice) => {
     if (!exportable || progress) return;
+    setSaid('');
+    if (format === 'markdown' && !design) return postToHost(exportMessage(format, content, links));
     const cancelled = new AbortController();
+    const { signal } = cancelled;
     const cancel = () => cancelled.abort();
     setProgress({ done: 0, total: 0, cancel });
-    setSaid('');
     try {
-      const made = await exportHtml(content, {
+      const source = design ? await withDesign(design, signal) : content;
+      if (format === 'markdown') return postToHost(exportMessage(format, source, links));
+      const made = await exportHtml(source, {
         title: page.title || 'Dossier',
         diagrams: diagrams.current!,
-        signal: cancelled.signal,
+        signal,
         onProgress: (done, total) => setProgress({ done, total, cancel }),
       });
-      postToHost(exportMessage('html', made.content));
-      setSaid(made.failed === 0 ? '' : `Exported. ${made.failed === 1 ? '1 diagram could not be drawn and is' : `${made.failed} diagrams could not be drawn and are`} there as text.`);
+      postToHost(exportMessage('html', made.content, links));
+      if (made.failed > 0) setSaid(`Exported. ${made.failed === 1 ? '1 diagram could not be drawn and is' : `${made.failed} diagrams could not be drawn and are`} there as text.`);
     } catch (error) {
-      setSaid(cancelled.signal.aborted ? 'Export cancelled.' : `The HTML could not be made: ${error instanceof Error ? error.message : String(error)}`);
+      const isStopped = error instanceof DOMException && error.name === 'AbortError';
+      // What the host could not do is said by its own message.
+      setSaid(signal.aborted ? 'Export cancelled.' : isStopped ? 'Nothing was exported.' : `The file could not be made: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       setProgress(undefined);
     }
@@ -141,8 +134,8 @@ export function DossierPage() {
   // ---- the two columns
 
   const body = useRef<HTMLDivElement>(null);
-  const [share, setShare] = useState(36);
-  const resize = (value: number) => setShare(Math.round(Math.max(20, Math.min(70, value))));
+  const [share, setShare] = useState(26);
+  const resize = (value: number) => setShare(Math.round(Math.max(15, Math.min(60, value))));
   const onDivider = (event: PointerEvent<HTMLDivElement>) => {
     event.preventDefault();
     const divider = event.currentTarget;
@@ -160,17 +153,21 @@ export function DossierPage() {
     resize(share + (event.key === 'ArrowLeft' ? -4 : 4));
   };
 
-  // ---- narrow: one of the two at a time, and both laid out, so that going to an element works behind
+  // ---- narrow: one of the two at a time, and both laid out, so that going to a heading works behind
 
-  const [view, setView] = useState<'outline' | 'document'>('outline');
-  // It takes the focus once it is in sight.
-  const [arriving, setArriving] = useState<object>();
-  const show = useCallback((id: string) => { setView('document'); select(id); setArriving({}); }, [select]);
-  useLayoutEffect(() => { if (arriving) root.current?.focus({ preventScroll: true }); }, [arriving]);
+  const [view, setView] = useState<'index' | 'document'>('document');
+  const select = useCallback((heading: number) => {
+    // Out of sight where there is no room for both: the keyboard goes where the user looks, once it is there.
+    if (getComputedStyle(body.current!.querySelector('.dossier-divider')!).display === 'none') {
+      flushSync(() => setView('document'));
+      root.current!.focus({ preventScroll: true });
+    }
+    preview.current?.scrollTo(heading);
+  }, []);
 
   const compare = useRef<HTMLButtonElement>(null);
   const whole = useRef<HTMLDivElement>(null);
-  useKeptFocus(whole, () => whole.current?.querySelector<HTMLElement>('.dossier-tree [tabindex="0"]'));
+  useKeptFocus(whole, () => whole.current?.querySelector<HTMLElement>('.dossier-entry'));
 
   const error = page.error !== undefined && (
     <div className="dossier-error" role="alert">
@@ -180,15 +177,9 @@ export function DossierPage() {
   );
   if (waiting) return <div className={`dossier-page dossier-page--${theme}`}>{error || <p className="dossier-loading" role="status">Reading the dossier…</p>}</div>;
   return (
-    <div ref={whole} className={`dossier-page dossier-page--${theme}`} data-revision={page.revision} data-busy={working}>
+    <div ref={whole} className={`dossier-page dossier-page--${theme}`} data-revision={page.revision} data-busy={page.busy}>
       <header className="dossier-header">
         <h1>{page.title || 'Dossier'}</h1>
-        <label className="dossier-option">For{' '}
-          <select value={preset} onChange={(event) => choosePreset(event.target.value)}>
-            {PRESETS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-            {!PRESETS.some(({ value }) => value === preset) && <option value={preset}>{preset}</option>}
-          </select>
-        </label>
         {(page.canCompare || page.since !== undefined) && (
           <span className="dossier-compare">
             {page.canCompare
@@ -199,39 +190,22 @@ export function DossierPage() {
             )}
           </span>
         )}
-        <span className="dossier-working" role="status">{working ? 'Updating…' : ''}</span>
-        <span className="dossier-exports">
-          {progress && (
-            <>
-              <progress max={progress.total || 1} value={progress.done} aria-label="Drawing the diagrams" />
-              <span className="dossier-muted">Drawing diagrams, {progress.done} of {progress.total}</span>
-            </>
-          )}
-          <button type="button" className="dossier-button" aria-disabled={!exportable} onClick={() => { if (exportable) postToHost(exportMessage('markdown', content)); }}>Export Markdown</button>
-          {/* One button, which keeps the focus. The second click of a double one does not cancel what the first began. */}
-          <button
-            type="button" className="dossier-button" aria-disabled={!progress && !exportable}
-            onClick={(event) => { if (!progress) void exportAsHtml(); else if (event.detail < 2) progress.cancel(); }}
-          >
-            {progress ? 'Cancel' : 'Export HTML'}
-          </button>
-        </span>
+        <span className="dossier-working" role="status">{page.busy ? 'Updating…' : ''}</span>
+        <Exports exportable={exportable} progress={progress} options={exportOptions} onOpen={() => postToHost(exportMenuMessage())} onExport={(choice) => void exportAs(choice)} />
       </header>
       {error}
       <p className="dossier-said" role="status">{said}</p>
       <div className="dossier-views dossier-narrow" role="group" aria-label="What is shown">
-        <button type="button" className="dossier-button" aria-pressed={view === 'outline'} onClick={() => setView('outline')}>Outline{problems.length > 0 && `, ${problems.length === 1 ? '1 problem' : `${problems.length} problems`}`}</button>
+        <button type="button" className="dossier-button" aria-pressed={view === 'index'} onClick={() => setView('index')}>Index{problems.length > 0 && `, ${problems.length === 1 ? '1 problem' : `${problems.length} problems`}`}</button>
         <button type="button" className="dossier-button" aria-pressed={view === 'document'} onClick={() => setView('document')}>Document</button>
       </div>
       <div ref={body} className="dossier-body" data-view={view} style={{ gridTemplateColumns: `${share}% 5px minmax(0, 1fr)` }}>
         <div className="dossier-side">
-          <Outline parts={parts} selected={selected} useCase={useCase} reveal={reveal} onSelect={select} onClearUseCase={() => setUseCaseId(undefined)} onCheck={check} onFull={full} onMove={move} />
-          {node && <Selected node={node} parts={parts} sources={page.sources} located={places?.has(node.id) ?? false} onCheck={check} onFull={full} onMove={move} onOpenSource={openSource} onShow={show} />}
-          <Problems problems={problems} parts={parts} sources={page.sources} onSelect={goTo} onOpenSource={openSource} />
-          <Files selection={page.selection} sources={page.sources} onAdd={() => postToHost(addFilesMessage())} onRemove={(path) => postToHost(removeFileMessage(path))} onOpenSource={openSource} />
+          <Index parts={parts} current={current} onSelect={select} />
+          <Problems problems={problems} sources={page.sources} onOpenSource={openSource} />
         </div>
         <div
-          className="dossier-divider" role="separator" aria-orientation="vertical" aria-label="Width of the outline" aria-valuenow={share} aria-valuemin={20} aria-valuemax={70} tabIndex={0}
+          className="dossier-divider" role="separator" aria-orientation="vertical" aria-label="Width of the index" aria-valuenow={share} aria-valuemin={15} aria-valuemax={60} tabIndex={0}
           onPointerDown={onDivider} onKeyDown={onDividerKey}
         />
         <div ref={root} className="dossier-preview dossier-document" role="region" aria-label="Preview of the document" tabIndex={0} />

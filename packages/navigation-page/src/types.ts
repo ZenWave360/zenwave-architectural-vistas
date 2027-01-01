@@ -1,5 +1,7 @@
 /* The graph as dsl-kotlin writes it (spec:flows/navigation-map#nav-r9), read by read.ts: a list is always there. */
 
+import type { Tour } from './tour.ts';
+
 /** Lines and columns are 1-based. */
 export interface Place {
   file: string;
@@ -38,6 +40,15 @@ export interface Screen {
   sources: Place[];
 }
 
+/** What a person does in a journey, step by step (spec:flows/navigation-map#nav-r21). */
+export interface Sequence {
+  name: string;
+  file?: string;
+  actor?: string;
+  /** Ids of screens and actions. One may be there again later. */
+  steps: string[];
+}
+
 export interface Result {
   /** `event`, `error`, or `view` for what comes back without an event. Another one is drawn as neither. */
   kind: string;
@@ -49,6 +60,8 @@ export interface Result {
   page?: string;
   /** `response` when the command returns what the screen shows, `redirect` when a query loads it. */
   arrival?: string;
+  /** It did not end well: an error, or an event that the ZDL publishes then. */
+  isFailure: boolean;
 }
 
 export interface Action {
@@ -61,6 +74,7 @@ export interface Action {
   /** The one that the command changes. */
   aggregate?: string;
   name: string;
+  /** The command as the event model writes it, `Booking.bookSlot`: it is what one looks for in the model and in the code. */
   title: string;
   description?: string;
   isInZdl: boolean;
@@ -75,7 +89,10 @@ export interface Action {
 
 export interface View {
   id: string;
+  service?: string;
   name: string;
+  /** As the event model writes it: `Booking.listMyBookings`. */
+  label: string;
   title: string;
   description?: string;
   /** `list`, `detail`; none when it is in no ZDL. */
@@ -119,6 +136,8 @@ export interface Reaction {
 }
 
 export interface DomainEvent {
+  /** Published only when a command does not end well, by the ZDL (spec:flows/navigation-map#nav-r25). */
+  isFailure: boolean;
   id: string;
   module?: string;
   name: string;
@@ -199,6 +218,8 @@ export interface GraphFile {
 
 export interface Graph {
   screens: Screen[];
+  /** None from a server that does not say them. */
+  sequences: Sequence[];
   actions: Action[];
   views: View[];
   commands: Command[];
@@ -210,10 +231,23 @@ export interface Graph {
   files: GraphFile[];
 }
 
+/** Something of a ZDL whose diagram a host can open (spec:flows/navigation-map#nav-r12). `Command` is also a query. */
+export interface DiagramTarget {
+  /** The ZDL. */
+  file: string;
+  kind: 'Command' | 'Event';
+  /** Its exact name there: `OrderService.placeOrder`, or the event. */
+  name: string;
+}
+
 export interface StatePayload {
   revision: number;
   title?: string;
   graph?: Graph;
   /** The card to go to: a screen, an action or an unused service. Undefined when the state says nothing of it. */
   focus?: string | null;
+  /** The tour over the map, null to close it. Undefined when the state says nothing of it. */
+  tour?: Tour | null;
+  /** Whether the host opens diagrams. Undefined when the state says nothing of it. */
+  canOpenDiagrams?: boolean;
 }

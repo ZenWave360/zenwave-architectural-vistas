@@ -1,17 +1,16 @@
 # Fixtures
 
-Real output of `dsl-docs`, for the models of Arcadia Editions but for one, not written by hand. `slugs.json` has headings with the anchor `Anchors.kt` gives them.
-The others are the payload of a `state` without its `revision`:
+Real output of `zenwave/dossier`, not written by hand. `slugs.json` has headings with the anchor `Anchors.kt` gives them. The others are the payload of a `state` without
+its `revision`, with `file:///workspace/` in the place of the folder they were made in:
 
-| File | Selection |
+| File | What it is |
 | --- | --- |
-| `arcadia-architects.json` | The architects' preset. Its document is the snapshot `arcadia-architects.md` of dsl-docs. |
-| `arcadia-stakeholders.json` | The stakeholders' preset, the same way. |
-| `arcadia-everything.json` | Every element checked. The demo puts its documents together from this one. |
-| `shop.json` | Not of Arcadia: two flows in one file, entities that no aggregate has, and names that end like others. Everything checked. |
-| `shop-since.json` | The same shop compared with an older version of it, `v1.0`. |
-| `arcadia-changed.json` | The architects' selection, saved before the models changed: a use case and a model are gone, and a command, an event and a model are new. |
+| `arcadia.json` | The dossier of the project of Arcadia Editions, from `dsl-docs/src/commonTest/resources/arcadia-dossier`. Two use cases, a flow and six lifecycles. |
+| `arcadia-design.json` | The same with the whole annex: a long document, with 69 diagrams. |
+| `project.json` | The dossier of an invented club: two use cases with event models, a lifecycle, a glossary and an ADR. |
+| `iteration.json` | The dossier of its iteration `01-first`, with its guarantee. |
+| `iteration-design.json` | The same with *Export design* as it comes: the aggregates and states. |
+| `iteration-since.json` | The same compared with `baseline/01-1`: a use case is new and a command changed. |
 
-They were made from dsl-kotlin `acdb5ed` with a scratch JVM test in `dsl-docs` that calls `dossierOutline` and `dossier` over
-`src/commonTest/resources/arcadia-dossier` and writes the JSON of the result, without default values as the server does. To make them again, do the
-same with a newer version: the tests read ids and texts of Arcadia, but no line numbers.
+They were made with zenwave-lsp `487194a`, by asking its Node server (`lsp-js/build/npm-package`) for the dossier of `project.md` and of `iteration.md`. To make them again, do the same
+with a newer version: the files of the club can be read from the documents.

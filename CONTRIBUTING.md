@@ -27,9 +27,9 @@ pnpm install
 | `packages/stategraph-webview` | `@zenwave360/vistas-stategraph-webview` | Yes. The state graph panel (FX-R18) built by `apps/stategraph-webview`, packaged for IDE hosts. Its tests are the browser tests of the panel. |
 | `apps/stategraph-webview` | `@zenwave360/vistas-stategraph-webview-app` | No. Private host that builds the state graph page. |
 | `packages/stategraph-page` | `@zenwave360/vistas-stategraph-page` | No. Source-only: the panel (F, A, simulation, detail, findings, and E with the EventFlow component), its model and its host bridge. |
-| `packages/dossier-webview` | `@zenwave360/vistas-dossier-webview` | Yes. The page of a dossier (DOS-R16) built by `apps/dossier-webview`, packaged for IDE hosts. Its tests are the browser tests of the page. |
+| `packages/dossier-webview` | `@zenwave360/vistas-dossier-webview` | Yes. The page of a dossier (DOS-R38) built by `apps/dossier-webview`, packaged for IDE hosts. Its tests are the browser tests of the page. |
 | `apps/dossier-webview` | `@zenwave360/vistas-dossier-webview-app` | No. Private host that builds the dossier page, and its demo (`pnpm demo:dossier`). |
-| `packages/dossier-page` | `@zenwave360/vistas-dossier-page` | No. Source-only: the outline, the preview, the HTML export and the host bridge. |
+| `packages/dossier-page` | `@zenwave360/vistas-dossier-page` | No. Source-only: the index, the preview, the HTML export and the host bridge. |
 | `packages/navigation-webview` | `@zenwave360/vistas-navigation-webview` | Yes. The navigation map (NAV-R10) built by `apps/navigation-webview`, packaged for IDE hosts. Its tests are the browser tests of the page. |
 | `apps/navigation-webview` | `@zenwave360/vistas-navigation-webview-app` | No. Private host that builds the navigation map. |
 | `packages/navigation-page` | `@zenwave360/vistas-navigation-page` | No. Source-only: the layout, the cards, the wireframes, the walk and the host bridge. |

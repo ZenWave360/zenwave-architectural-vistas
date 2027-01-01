@@ -67,7 +67,8 @@ export async function exportHtml(content: string, { title, diagrams, signal, onP
   }
   signal.throwIfAborted();
   onProgress(fences.length, fences.length);
-  for (const element of main.querySelectorAll('[title]')) element.removeAttribute('title');
+  // The one of a link stays: it says what the name is.
+  for (const element of main.querySelectorAll('[title]:not(a)')) element.removeAttribute('title');
   if (failed > 0) {
     const notice = document.createElement('p');
     notice.className = 'dossier-notice';

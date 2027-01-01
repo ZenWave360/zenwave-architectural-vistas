@@ -1,21 +1,23 @@
 /* What is in a screen, a form or a service: its wireframe (spec:flows/navigation-map#nav-r11), which is read in the overlay. */
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { actionArchetype, screenArchetype, WORDS, type Archetype } from './archetype.ts';
 import { idOf, noteOf, type NoteKind } from './behind.ts';
-import { Name, NOTE_WORDS } from './Cards.tsx';
-import { Diagram } from './Diagram.tsx';
-import { SourceButtons, type Source } from './Sources.tsx';
-import type { Action, Command, DomainEvent, Field, FlowKind, Graph, Place, Reaction, Result, Screen, Unused, View } from './types.ts';
-import { hintOf, listType, ONWARDS, ORIGIN_NOTES, placeName, RESULTS, shownFields } from './words.ts';
+import { FAILURE, Name, NOTE_WORDS } from './Cards.tsx';
+import { SourceButtons, type Drawn, type OpenDiagram, type Source } from './Sources.tsx';
+import type { Action, Command, DiagramTarget, DomainEvent, Edge, Field, FieldsFrom, FlowKind, Graph, Place, Reaction, Result, Screen, Unused, View } from './types.ts';
+import { asksFor, groupsOf, hintOf, inJourneys, journeysOn, listType, lookOf, noticeOf, ONWARDS, ORIGIN_NOTES, placeName, resultName, resultsOf, shownFields, targetOf, whenOf } from './words.ts';
 
 export interface SheetActions {
   walk(to: string): void;
   cancel(action: string, screen: string): void;
-  stay(result: Result): void;
+  /** A result of a form, by its name: it goes where it leads, or says that the person stays. */
+  end(form: string, result: string, to: string | undefined): void;
   openSource(place: Place): void;
+  openDiagram: OpenDiagram;
 }
 
 const placesOf = (places: (Place | undefined)[]): Source[] => places.flatMap((place) => (place ? [{ place }] : []));
+const drawnOf = (target: DiagramTarget | undefined, what: string): Drawn[] => (target ? [{ target, what }] : []);
 const titleOf = (graph: Graph, id: string): string | undefined => (graph.screens.find((one) => one.id === id) ?? graph.actions.find((one) => one.id === id))?.title;
 
 export const SHEET_TITLE = 'nm-sheet-title';
@@ -25,27 +27,32 @@ interface SheetProps {
   kind: 'screen' | 'form' | 'unused' | NoteKind;
   origin?: string;
   archetype?: Archetype;
+  isFailure?: boolean;
   note: string;
   title: string;
   /** Where it is in the event models and in the ZDLs. */
   model?: Source[];
   zdl?: Source[];
+  diagrams?: Drawn[];
   actions: SheetActions;
   children: ReactNode;
 }
 
-function Sheet({ id, kind, origin, archetype, note, title, model, zdl, actions, children }: SheetProps) {
+function Sheet({ id, kind, origin, archetype, isFailure, note, title, model, zdl, diagrams, actions, children }: SheetProps) {
   return (
-    <article className="nm-sheet" data-id={id} data-kind={kind} data-origin={origin}>
+    <article className="nm-sheet" data-id={id} data-kind={kind} data-origin={origin} data-failure={isFailure || undefined}>
       <header className="nm-bar">
         <span className="nm-kind">{archetype ? WORDS[archetype] : NOTE_WORDS[kind as NoteKind]}{note && <span className="nm-note"> · {note}</span>}</span>
         <h2 id={SHEET_TITLE} tabIndex={-1}><Name text={title} /></h2>
-        <SourceButtons title={title} model={model} zdl={zdl} onOpen={actions.openSource} />
+        <SourceButtons title={title} model={model} zdl={zdl} diagrams={diagrams} onOpen={actions.openSource} onDiagram={actions.openDiagram} />
       </header>
       <div className="nm-body">{children}</div>
     </article>
   );
 }
+
+/** The aggregate of an action, unless its name says it already. */
+const ownerOf = ({ aggregate, title }: Action) => (aggregate !== undefined && !title.startsWith(`${aggregate}.`) ? aggregate : undefined);
 
 // ---- a screen
 
@@ -82,7 +89,7 @@ function nothingIn(view: View): string {
 }
 
 /** A list is a table, a detail its fields, with a table for each one that is a list. */
-function Wireframe({ view, hasNote, actions }: { view: View; hasNote: boolean; actions: SheetActions }) {
+function Wireframe({ view, actions }: { view: View; actions: SheetActions }) {
   const isList = view.kind === 'list';
   const tables = isList ? [] : view.output.filter(isTable);
   const { fields, rest } = shownFields({ output: view.output.filter((field) => !tables.includes(field)) }, 8);
@@ -90,7 +97,7 @@ function Wireframe({ view, hasNote, actions }: { view: View; hasNote: boolean; a
     <section className="nm-view">
       <header>
         <h3 title={view.description}>{view.title}</h3>
-        <SourceButtons title={view.title} model={placesOf(view.sources)} zdl={placesOf([view.zdl])} onOpen={actions.openSource} />
+        <SourceButtons title={view.title} model={placesOf(view.sources)} zdl={placesOf([view.zdl])} diagrams={drawnOf(targetOf(view, 'Command'), view.title)} onOpen={actions.openSource} onDiagram={actions.openDiagram} />
       </header>
       {isList && view.input.length > 0 && <p className="nm-by" title={names(view.input)}>by {names(view.input)}</p>}
       {view.output.length === 0 && <p className="nm-empty">{nothingIn(view)}</p>}
@@ -108,39 +115,74 @@ function Wireframe({ view, hasNote, actions }: { view: View; hasNote: boolean; a
       {!isList && <More fields={rest} />}
       {tables.map((field) => <div key={field.name} className="nm-table"><h4 title={field.description ?? listType(field)}>{field.title}</h4><Rows of={field.fields} count={2} /></div>)}
       {view.fieldsFrom === 'model' && view.output.length > 0 && FROM_MODEL}
-      {hasNote && <p className="nm-behind"><BehindLink kind="view" id={view.id} name={view.name} actions={actions} /></p>}
     </section>
   );
 }
 
-const BehindLink = ({ kind, id, name, actions }: { kind: NoteKind; id: string; name: string; actions: SheetActions }) => (
-  <button type="button" className="nm-link" onClick={() => actions.walk(idOf(kind, id))}>{NOTE_WORDS[kind]} {name}</button>
-);
+/** The way on without a command (spec:flows/navigation-map#nav-r11): where it goes, and below it what is asked for. */
+function Onward({ edge, screen, graph, actions }: { edge: Edge; screen: Screen; graph: Graph; actions: SheetActions }) {
+  const asks = asksFor(graph, edge);
+  const text = [asks ? `${asks.name}${asks.needs && `, with ${asks.needs}`}` : ONWARDS.get(edge.kind), inJourneys(screen, journeysOn(graph, edge))].filter(Boolean).join(' · ');
+  return (
+    <li>
+      <button type="button" className="nm-link" data-kind={edge.kind} onClick={() => actions.walk(edge.to)}><span aria-hidden="true">→</span> {titleOf(graph, edge.to)}</button>
+      <small>{text}</small>
+    </li>
+  );
+}
+
+/** A command of a screen and, below it, all that it returns. */
+function Doing({ action, screen, graph, actions }: { action: Action; screen: Screen; graph: Graph; actions: SheetActions }) {
+  // With states, the title of the group has the aggregate.
+  const beside = [action.states.length === 0 && ownerOf(action) && `changes ${ownerOf(action)}`, inJourneys(screen, action.journeys)].filter(Boolean).join(', ');
+  return (
+    <div className="nm-command" data-action={action.id}>
+      <button type="button" className="nm-button" data-kind="action" title={action.description} onClick={() => actions.walk(action.id)}>{action.title}</button>
+      {beside && <small>{beside}</small>}
+      {action.results.length > 0 && (
+        <ul aria-label={`What ${action.title} returns`}>
+          {resultsOf(action).map((result) => {
+            const { does, title, text } = leads(result, graph);
+            const { look, mark } = lookOf(result, action);
+            // That a failure stays is the usual case, so it is not said (spec:flows/navigation-map#nav-r11).
+            const said = does === 'go' ? `→ ${title}` : does === 'stay' && result.isFailure ? '' : text;
+            return (
+              <li key={`${result.kind} ${result.name}`}>
+                <button type="button" className="nm-result" data-kind={look} aria-disabled={does === 'nothing' || undefined} title={result.description ?? result.title} onClick={() => { if (does !== 'nothing') actions.end(action.id, resultName(graph, action, result), does === 'go' ? result.to : undefined); }}>
+                  <span className="nm-mark" aria-hidden="true">{mark}</span>{resultName(graph, action, result)}{said && <small> {said}</small>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 function ScreenSheet({ screen, graph, actions }: { screen: Screen; graph: Graph; actions: SheetActions }) {
   const note = ORIGIN_NOTES.get(screen.origin);
   const views = screen.views.flatMap((id) => graph.views.filter((view) => view.id === id));
   const own = graph.actions.filter((action) => action.screen === screen.id);
   const onwards = graph.edges.filter((edge) => edge.from === screen.id && ONWARDS.has(edge.kind));
+  const notice = noticeOf(graph, own);
   return (
     <Sheet
       id={screen.id} kind="screen" origin={screen.origin} note={[note, screen.isEntry && 'opens a journey'].filter(Boolean).join(', ')} title={screen.title}
-      model={placesOf(screen.sources)} zdl={views.flatMap((view) => (view.zdl ? [{ place: view.zdl, what: view.title }] : []))} archetype={screenArchetype(views)} actions={actions}
+      model={placesOf(screen.sources)} zdl={views.flatMap((view) => (view.zdl ? [{ place: view.zdl, what: view.title }] : []))} diagrams={views.flatMap((view) => drawnOf(targetOf(view, 'Command'), view.title))} archetype={screenArchetype(views)} actions={actions}
     >
-      {views.map((view) => <Wireframe key={view.id} view={view} hasNote={view.diagram !== undefined || graph.flows.some(({ to }) => to === view.id)} actions={actions} />)}
+      {views.map((view) => <Wireframe key={view.id} view={view} actions={actions} />)}
       {views.length === 0 && <p className="nm-empty">No view goes to this screen.</p>}
-      {(own.length > 0 || onwards.length > 0) && (
-        <div className="nm-buttons">
-          {own.map((action) => (
-            <button key={action.id} type="button" className="nm-button" onClick={() => actions.walk(action.id)}>
-              {action.title}{(action.aggregate || action.states.length > 0) && <small>{[action.aggregate, action.states.length > 0 && `if ${action.states.join(' or ')}`].filter(Boolean).join(', ')}</small>}
-            </button>
+      {onwards.length > 0 && <ul className="nm-on" aria-label="Where it goes on without a command">{onwards.map((edge) => <Onward key={`${edge.kind} ${edge.to}`} edge={edge} screen={screen} graph={graph} actions={actions} />)}</ul>}
+      {own.length > 0 && (
+        <div className="nm-does">
+          {groupsOf(own).map(({ when, actions: group }) => (
+            <section key={when ?? ''} className="nm-group" data-when={when}>
+              {when && <h3>When {when}</h3>}
+              {group.map((action) => <Doing key={action.id} action={action} screen={screen} graph={graph} actions={actions} />)}
+            </section>
           ))}
-          {onwards.map((edge) => (
-            <button key={`${edge.kind} ${edge.to}`} type="button" className="nm-button" data-kind={edge.kind} onClick={() => actions.walk(edge.to)}>
-              {ONWARDS.get(edge.kind)}<small>→ {titleOf(graph, edge.to)}</small>
-            </button>
-          ))}
+          {notice && <p className="nm-notice">{notice}</p>}
         </div>
       )}
     </Sheet>
@@ -169,7 +211,7 @@ function Datum({ field }: { field: Field }) {
 
 function nothingAsked({ fieldsFrom, isInZdl }: Action): string {
   if (fieldsFrom === null || fieldsFrom === 'model') return NOT_WRITTEN;
-  return isInZdl ? 'It asks for no data.' : 'It is in no ZDL: its data and its errors are not known.';
+  return isInZdl ? 'It asks for no data.' : 'Its data are not known.';
 }
 
 /** How the screen after a result has its data (spec:flows/navigation-map#nav-r18). */
@@ -178,10 +220,11 @@ const ARRIVALS: ReadonlyMap<string | undefined, { text: string; title: string }>
   ['redirect', { text: 'loads its data', title: 'A redirect: the screen loads its data with a query.' }],
 ]);
 
-function leads(result: Result, title: string | undefined): { text: string; does: 'go' | 'stay' | 'nothing' } {
-  if (result.to !== undefined && title !== undefined) {
+function leads(result: Result, graph: Graph): { text: string; title?: string; does: 'go' | 'stay' | 'nothing' } {
+  const title = result.to === undefined ? undefined : titleOf(graph, result.to);
+  if (title !== undefined) {
     const arrival = ARRIVALS.get(result.arrival);
-    return { text: `→ ${title}${arrival ? `, ${arrival.text}` : ''}`, does: 'go' };
+    return { text: `→ ${title}${arrival ? `, ${arrival.text}` : ''}`, title, does: 'go' };
   }
   if (result.staysOnForm) return { text: 'stays on this form', does: 'stay' };
   if (result.page) return { text: `to ${result.page}, on no screen`, does: 'nothing' };
@@ -190,28 +233,40 @@ function leads(result: Result, title: string | undefined): { text: string; does:
 
 function FormSheet({ action, graph, actions }: { action: Action; graph: Graph; actions: SheetActions }) {
   const command = graph.commands.find(({ id }) => id === action.command);
+  const notice = noticeOf(graph, [action]);
+  const returns = useRef<HTMLDivElement>(null);
+  /** With one way to end well it goes there. With several, one of them has to be chosen. */
+  const submit = () => {
+    const ends = new Set(action.results.filter(({ isFailure, to }) => !isFailure && to !== undefined).map(({ to }) => to!));
+    if (ends.size === 1) actions.walk([...ends][0]!);
+    else returns.current?.querySelector('button')?.focus();
+  };
   return (
-    <Sheet id={action.id} kind="form" note={[`on ${titleOf(graph, action.screen)}`, action.aggregate].filter(Boolean).join(' · ')} title={action.title} model={placesOf(action.sources)} zdl={placesOf([action.zdl])} archetype={actionArchetype(action)} actions={actions}>
-      {command && <p className="nm-behind"><BehindLink kind="command" id={command.id} name={command.name} actions={actions} /></p>}
-      {action.states.length > 0 && <p className="nm-empty">Only if {action.states.join(' or ')}.</p>}
+    <Sheet id={action.id} kind="form" note={[`on ${titleOf(graph, action.screen)}`, ownerOf(action)].filter(Boolean).join(' · ')} title={action.title} model={placesOf(action.sources)} zdl={placesOf([action.zdl])} diagrams={drawnOf(targetOf(command, 'Command'), action.title)} archetype={actionArchetype(action)} actions={actions}>
+      {whenOf(action) && <p className="nm-empty">Only when {whenOf(action)}.</p>}
       {action.input.map((field) => <Datum key={field.name} field={field} />)}
       {action.input.length === 0 && <p className="nm-empty">{nothingAsked(action)}</p>}
       {action.fieldsFrom === 'model' && action.input.length > 0 && FROM_MODEL}
-      <div className="nm-buttons">
-        {action.results.map((result) => {
-          const { text, does } = leads(result, result.to === undefined ? undefined : titleOf(graph, result.to));
-          const known = RESULTS.get(result.kind);
+      <div className="nm-buttons nm-submit">
+        <button type="button" className="nm-button" data-kind="submit" onClick={submit}>{action.title}</button>
+        <button type="button" className="nm-button" onClick={() => actions.cancel(action.id, action.screen)}>Cancel</button>
+      </div>
+      {action.results.length > 0 && <h3 className="nm-returns">What it returns</h3>}
+      <div ref={returns} className="nm-buttons nm-results">
+        {resultsOf(action).map((result) => {
+          const { text, does } = leads(result, graph);
+          const { look, mark } = lookOf(result, action);
           return (
             <button
-              key={`${result.kind} ${result.name}`} type="button" className="nm-button" data-kind={known?.look ?? 'other'} aria-disabled={does === 'nothing' || undefined} title={result.description ?? ARRIVALS.get(result.arrival)?.title}
-              onClick={() => { if (does === 'go') actions.walk(result.to!); else if (does === 'stay') actions.stay(result); }}
+              key={`${result.kind} ${result.name}`} type="button" className="nm-button" data-kind={look} aria-disabled={does === 'nothing' || undefined} title={result.description ?? ARRIVALS.get(result.arrival)?.title ?? result.title}
+              onClick={() => { if (does !== 'nothing') actions.end(action.id, resultName(graph, action, result), does === 'go' ? result.to : undefined); }}
             >
-              {known && <span className="nm-mark" aria-hidden="true">{known.mark}</span>}{result.title}<small>{text}</small>
+              {mark && <span className="nm-mark" aria-hidden="true">{mark}</span>}{resultName(graph, action, result)}<small>{text}</small>
             </button>
           );
         })}
-        <button type="button" className="nm-button" onClick={() => actions.cancel(action.id, action.screen)}>Cancel</button>
       </div>
+      {notice && <p className="nm-notice">{notice}</p>}
     </Sheet>
   );
 }
@@ -231,14 +286,15 @@ function UnusedSheet({ unused, actions }: { unused: Unused; actions: SheetAction
 
 // ---- what is behind the screens (spec:flows/navigation-map#nav-r20)
 
-/** The diagram or, for what is in no ZDL, the fields that the event model writes. */
-function Inside({ of, fields }: { of: { title: string; diagram?: string; isInZdl: boolean }; fields: Field[] }) {
-  if (of.diagram !== undefined) return <Diagram source={of.diagram} title={of.title} />;
-  if (fields.length === 0) return <p className="nm-empty">{of.isInZdl ? 'It has no data.' : NOT_WRITTEN}</p>;
+/** The fields, as the ZDL or the event model writes them. The diagram is to the side (spec:flows/navigation-map#nav-r20). */
+function Fields({ of, fields, title }: { of: { fieldsFrom: FieldsFrom; zdl?: Place }; fields: Field[]; title?: string }) {
+  const isInZdl = of.fieldsFrom === 'zdl' || (of.fieldsFrom === undefined && of.zdl !== undefined);
+  if (fields.length === 0) return <p className="nm-empty">{isInZdl ? 'It has no data.' : NOT_WRITTEN}</p>;
   return (
     <section className="nm-view">
+      {title && <h3>{title}</h3>}
       <dl>{fields.map((field) => <div key={field.name}><dt title={field.description ?? field.title}>{field.name}</dt><dd className="nm-type">{field.isList ? listType(field) : hintOf(field)}</dd></div>)}</dl>
-      {!of.isInZdl && FROM_MODEL}
+      {!isInZdl && FROM_MODEL}
     </section>
   );
 }
@@ -265,9 +321,9 @@ function endsOf(graph: Graph, flow: FlowKind, end: 'from' | 'to', id: string): W
 function CommandSheet({ command, graph, actions }: { command: Command; graph: Graph; actions: SheetActions }) {
   const forms = graph.actions.filter(({ id }) => command.actions.includes(id)).map(({ id, title, screen }) => ({ id, name: `${title}, on ${titleOf(graph, screen)}` }));
   return (
-    <Sheet id={idOf('command', command.id)} kind="command" note={[command.module, command.service, command.aggregate].filter(Boolean).join(' · ')} title={command.name} model={placesOf(command.sources)} zdl={placesOf([command.zdl])} actions={actions}>
+    <Sheet id={idOf('command', command.id)} kind="command" note={[command.module, command.service, command.aggregate].filter(Boolean).join(' · ')} title={command.name} model={placesOf(command.sources)} zdl={placesOf([command.zdl])} diagrams={drawnOf(targetOf(command, 'Command'), command.name)} actions={actions}>
       {command.description && <p className="nm-text">{command.description}</p>}
-      <Inside of={{ ...command, isInZdl: command.fieldsFrom === 'zdl' }} fields={command.input} />
+      <Fields of={command} fields={command.input} />
       <Ways title="Asked for in" ways={forms} actions={actions} />
       <Ways title="Set off by" ways={endsOf(graph, 'triggers', 'from', command.id)} actions={actions} />
       <Ways title="Publishes" ways={endsOf(graph, 'publishes', 'to', command.id)} actions={actions} />
@@ -279,9 +335,10 @@ function CommandSheet({ command, graph, actions }: { command: Command; graph: Gr
 function ViewSheet({ view, graph, actions }: { view: View; graph: Graph; actions: SheetActions }) {
   const screens = graph.screens.filter(({ views }) => views.includes(view.id)).map(({ id, title, actorTitle }) => ({ id, name: [title, actorTitle].filter(Boolean).join(', of ') }));
   return (
-    <Sheet id={idOf('view', view.id)} kind="view" note={view.id.split('.').slice(0, -1).join(' · ')} title={view.name} model={placesOf(view.sources)} zdl={placesOf([view.zdl])} actions={actions}>
+    <Sheet id={idOf('view', view.id)} kind="view" note={view.id.split('.').slice(0, -1).join(' · ')} title={view.name} model={placesOf(view.sources)} zdl={placesOf([view.zdl])} diagrams={drawnOf(targetOf(view, 'Command'), view.name)} actions={actions}>
       {view.description && <p className="nm-text">{view.description}</p>}
-      <Inside of={{ ...view, isInZdl: view.fieldsFrom === 'zdl' }} fields={view.output} />
+      {view.input.length > 0 && <Fields title="Asks for" of={view} fields={view.input} />}
+      <Fields title={view.input.length > 0 ? 'Shows' : undefined} of={view} fields={view.output} />
       <Ways title="Seen on" ways={screens} actions={actions} />
       <Ways title="Comes from the command" ways={endsOf(graph, 'shows', 'from', view.id)} actions={actions} />
       <Ways title="Updated by the event" ways={endsOf(graph, 'updates', 'from', view.id)} actions={actions} />
@@ -318,9 +375,9 @@ function Reactions({ reactions, actions }: { reactions: Reaction[]; actions: She
 
 function EventSheet({ event, graph, actions }: { event: DomainEvent; graph: Graph; actions: SheetActions }) {
   return (
-    <Sheet id={idOf('event', event.id)} kind="event" note={event.module ?? ''} title={event.name} model={placesOf(event.sources)} zdl={placesOf([event.zdl])} actions={actions}>
+    <Sheet id={idOf('event', event.id)} kind="event" isFailure={event.isFailure} note={[event.isFailure && FAILURE, event.module].filter(Boolean).join(' · ')} title={event.name} model={placesOf(event.sources)} zdl={placesOf([event.zdl])} diagrams={drawnOf(targetOf(event, 'Event'), event.name)} actions={actions}>
       {event.description && <p className="nm-text">{event.description}</p>}
-      <Inside of={{ ...event, isInZdl: event.fieldsFrom === 'zdl' }} fields={event.fields} />
+      <Fields of={event} fields={event.fields} />
       <Ways title="Published by" ways={endsOf(graph, 'publishes', 'from', event.id)} actions={actions} />
       <Ways title="Updates" ways={endsOf(graph, 'updates', 'to', event.id)} actions={actions} />
       <Ways title="Sets off" ways={endsOf(graph, 'triggers', 'to', event.id)} actions={actions} />

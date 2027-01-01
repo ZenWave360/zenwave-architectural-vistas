@@ -1,11 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { back, backTo, cancel, close, go, INITIAL, mark, open, receive, seeAll } from '../src/state.ts';
+import { back, backTo, cancel, close, go, INITIAL, mark, open, receive, seeAll, through } from '../src/state.ts';
 import { graph, PLACE } from './fixtures.ts';
 
 const shop = graph('shop');
 const start = receive(INITIAL, { revision: 1, title: 'Shop', graph: shop });
 const without = (...ids: string[]) => ({ ...shop, screens: shop.screens.filter(({ id }) => !ids.includes(id)), actions: shop.actions.filter(({ id }) => !ids.includes(id)) });
+
+test('a result on a screen goes where it leads, and Back to its form', () => {
+  const page = through(open(start, 'Buyer.Cart'), PLACE, 'Buyer.Cart');
+  assert.deepEqual(page.trail, ['Buyer.Cart', PLACE, 'Buyer.Cart']);
+  assert.deepEqual(back(page).trail, ['Buyer.Cart', PLACE]);
+  assert.deepEqual(through(open(start, PLACE), PLACE, 'Buyer.MyOrders').trail, [PLACE, 'Buyer.MyOrders'], 'from the form itself');
+});
+
+test('the host says once that it opens diagrams', () => {
+  const able = receive(start, { revision: 2, canOpenDiagrams: true });
+  assert.deepEqual([start, able, receive(able, { revision: 3 }), receive(able, { revision: 4, canOpenDiagrams: false })].map((page) => page.canOpenDiagrams), [false, true, true, false]);
+});
 
 test('a card opens, is walked, and Back takes it up until it closes', () => {
   assert.deepEqual([start.trail, start.marked], [[], undefined]);

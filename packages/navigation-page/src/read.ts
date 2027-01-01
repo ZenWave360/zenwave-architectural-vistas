@@ -2,8 +2,9 @@
  * What the page keeps of a host's payload. The JSON is trusted for its meaning but not for its completeness: `null` and nothing are the
  * same, one without an id is left out, and what the page does not know is ignored.
  */
+import { readTour } from './tour.ts';
 import { isRecord, list, strings } from '@zenwave360/vistas-webview-bridge/read';
-import { EDGE_KINDS, FLOW_KINDS, type Action, type Command, type DomainEvent, type Edge, type EdgeKind, type Field, type Flow, type FlowKind, type Reaction, type FieldsFrom, type Finding, type Fix, type Graph, type Operation, type Place, type Result, type Screen, type StatePayload, type Unused, type View } from './types.ts';
+import { EDGE_KINDS, FLOW_KINDS, type Action, type Command, type DomainEvent, type Edge, type EdgeKind, type Field, type Flow, type FlowKind, type Reaction, type FieldsFrom, type Finding, type Fix, type Graph, type Operation, type Place, type Result, type Screen, type Sequence, type StatePayload, type Unused, type View } from './types.ts';
 
 type Json = Record<string, unknown>;
 
@@ -63,6 +64,7 @@ function readResult(value: Json): Result | undefined {
     staysOnForm: value.staysOnForm === true,
     page: text(value.page),
     arrival: text(value.arrival),
+    isFailure: value.isFailure === true || value.kind === 'error',
   };
 }
 
@@ -78,7 +80,7 @@ function readAction(value: Json): Action | undefined {
     service: text(value.service),
     aggregate: text(value.aggregate),
     name,
-    title: text(value.title) ?? name,
+    title: text(value.label) ?? text(value.title) ?? name,
     description: text(value.description),
     isInZdl: value.isInZdl !== false,
     fieldsFrom: readFieldsFrom(value),
@@ -97,7 +99,9 @@ function readView(value: Json): View | undefined {
   const name = text(value.name) ?? id;
   return {
     id,
+    service: text(value.service),
     name,
+    label: text(value.label) ?? name,
     title: text(value.title) ?? name,
     description: text(value.description),
     kind: text(value.kind),
@@ -142,13 +146,18 @@ function readReaction(value: Json): Reaction | undefined {
 
 function readEvent(value: Json): DomainEvent | undefined {
   const alike = readBehind(value);
-  return alike && { ...alike, fields: list(value.fields, (field) => readField(field)), reactions: list(value.reactions, readReaction) };
+  return alike && { ...alike, isFailure: value.isFailure === true, fields: list(value.fields, (field) => readField(field)), reactions: list(value.reactions, readReaction) };
 }
 
 function readFlow(value: Json): Flow | undefined {
   const [from, to] = [text(value.from), text(value.to)];
   if (!from || !to || !FLOW_KINDS.includes(value.kind as FlowKind)) return undefined;
   return { from, to, kind: value.kind as FlowKind };
+}
+
+function readSequence(value: Json): Sequence | undefined {
+  const name = text(value.name);
+  return name ? { name, file: text(value.file), actor: text(value.actor), steps: strings(value.steps) } : undefined;
 }
 
 function readEdge(value: Json): Edge | undefined {
@@ -201,6 +210,7 @@ export function readGraph(value: Json): Graph {
     && ends[kind === 'publishes' ? 'event' : kind === 'triggers' ? 'command' : 'view'].has(to));
   return {
     screens: screens.map((screen) => ({ ...screen, views: screen.views.filter((id) => known.has(id)), actions: actions.filter((action) => action.screen === screen.id).map((action) => action.id) })),
+    sequences: list(value.sequences, readSequence).map((one) => ({ ...one, steps: one.steps.filter((id) => cards.has(id)) })).filter(({ steps }) => steps.length > 0),
     actions,
     views,
     commands,
@@ -216,12 +226,14 @@ export function readGraph(value: Json): Graph {
 /** The state in a payload, or undefined when it is not one: without a revision it cannot be told from an older one. */
 export function readState(payload: unknown): StatePayload | undefined {
   if (!isRecord(payload) || typeof payload.revision !== 'number' || !Number.isFinite(payload.revision)) return undefined;
-  const { graph, focus } = payload;
+  const { graph, focus, tour, canOpenDiagrams } = payload;
   return {
     revision: payload.revision,
     ...(typeof payload.title === 'string' ? { title: payload.title } : {}),
     ...(isRecord(graph) ? { graph: readGraph(graph) } : {}),
     ...(typeof focus === 'string' || focus === null ? { focus } : {}),
+    ...(tour === undefined ? {} : { tour: readTour(tour) ?? null }),
+    ...(typeof canOpenDiagrams === 'boolean' ? { canOpenDiagrams } : {}),
   };
 }
 

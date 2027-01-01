@@ -1,7 +1,7 @@
 {
   "name": "@zenwave360/vistas-dossier-webview",
   "version": "0.1.0",
-  "description": "Static dossier webview bundle for IDE hosts such as VS Code webviews: the outline of a dossier with its checks, the live preview of its Markdown with its diagrams, and the HTML export",
+  "description": "Static dossier webview bundle for IDE hosts such as VS Code webviews: the index of a dossier, the live preview of its Markdown with its diagrams, and the HTML export",
   "license": "MIT",
   "type": "module",
   "repository": {

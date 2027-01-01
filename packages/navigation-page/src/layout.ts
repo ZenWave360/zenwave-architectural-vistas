@@ -5,9 +5,12 @@
  * All the cards have one size and are in the columns of one grid, so the gaps between columns run free from top to bottom, and the one above
  * each row from side to side. The arrows go by those gaps and never behind a card.
  *
+ * Each sequence of an actor has a row of its own that starts at the left, with its title (spec:flows/navigation-map#nav-r21). A screen that is
+ * in several sequences has a card in each.
+ *
  * A band can be open: what is behind its screens is below each card, and each form has a column of its own (spec:flows/navigation-map#nav-r20).
  */
-import { columnsBelow, hasBehind, type Column, type Link, type Note } from './behind.ts';
+import { cardAbove, columnsBelow, hasBehind, noteOf, type Column, type Link, type Note } from './behind.ts';
 import type { Edge, Graph } from './types.ts';
 
 /** The size of every card, whatever is in it. */
@@ -20,6 +23,12 @@ const BAND_TITLE = 62;
 /** The gap above each row, for the arrows. */
 const CHANNEL = 64;
 const BAND_GAP = 56;
+/** The title of a sequence, above its row. */
+const SEQUENCE_TITLE = 48;
+/** Above it, and between it and its cards: few arrows go that way in a sequence. */
+const SEQUENCE_TOP = 18;
+const SEQUENCE_CHANNEL = 36;
+const SEQUENCE_GAP = 40;
 const FORM_GAP = 30;
 const BAND_END = 34;
 
@@ -66,6 +75,9 @@ export interface Band {
 export interface MapLayout {
   bands: Band[];
   boxes: Map<string, Box>;
+  /** What each of the boxes is, by its key: the id of the card, which the first of them has as its key. */
+  cards: Map<string, string>;
+  titles: { key: string; title: string; x: number; y: number; w: number }[];
   /** The middle of the gap above each row. */
   channels: number[];
   /** What is behind the screens of the open bands, by its key. */
@@ -86,6 +98,8 @@ interface Section {
   key: string;
   kind: Band['kind'];
   title: string;
+  sequences: { title: string; steps: string[] }[];
+  /** What is in none. */
   blocks: Block[];
   isOpen?: boolean;
 }
@@ -94,7 +108,7 @@ interface Section {
 export type Open = ReadonlySet<string>;
 const NONE: Open = new Set();
 
-/** One section for each actor, in the order of the graph. The detail of a list goes after the screen that opens it. */
+/** One section for each actor, in the order of the graph, with its sequences. The detail of a list goes after the screen that opens it. */
 export function sectionsOf(graph: Graph): Section[] {
   const actors = [...new Set(graph.screens.map((screen) => screen.actor))];
   const opened = new Map<string, string[]>();
@@ -106,12 +120,21 @@ export function sectionsOf(graph: Graph): Section[] {
     opened.set(from, [...(opened.get(from) ?? []), to]);
   }
   const screens = new Map(graph.screens.map((screen) => [screen.id, screen]));
+  const inSequence = new Set(graph.sequences.flatMap(({ steps }) => steps));
   const sections: Section[] = actors.map((actor) => {
+    const sequences = graph.sequences.filter((one) => one.actor === actor).map(({ name, steps }) => ({ title: name, steps: [...steps] }));
+    // A detail that no sequence has is at the end of the first one with its list.
+    for (const [list, details] of opened) {
+      const first = sequences.find(({ steps }) => steps.includes(list));
+      if (!first) continue;
+      first.steps.push(...details);
+      details.forEach((id) => inSequence.add(id));
+    }
     const own = graph.screens.filter((screen) => screen.actor === actor && !placed.has(screen.id));
-    const blocks = own.flatMap((screen) => [screen.id, ...(opened.get(screen.id) ?? [])]).map((id) => ({ card: id, forms: screens.get(id)!.actions }));
-    return { key: `actor:${actor ?? ''}`, kind: 'actor', title: graph.screens.find((screen) => screen.actor === actor)!.actorTitle ?? actor ?? 'Screens', blocks };
+    const blocks = own.flatMap((screen) => [screen.id, ...(opened.get(screen.id) ?? [])]).filter((id) => !inSequence.has(id)).map((id) => ({ card: id, forms: screens.get(id)!.actions }));
+    return { key: `actor:${actor ?? ''}`, kind: 'actor', title: graph.screens.find((screen) => screen.actor === actor)!.actorTitle ?? actor ?? 'Screens', sequences, blocks };
   });
-  if (graph.unused.length > 0) sections.push({ key: 'unused', kind: 'unused', title: 'In no journey', blocks: graph.unused.map(({ id }) => ({ card: id, forms: [] })) });
+  if (graph.unused.length > 0) sections.push({ key: 'unused', kind: 'unused', title: 'In no journey', sequences: [], blocks: graph.unused.map(({ id }) => ({ card: id, forms: [] })) });
   return sections;
 }
 
@@ -152,8 +175,23 @@ function placeNotes(layout: MapLayout, columns: [number, Column | undefined][], 
 }
 
 function arrange(sections: Section[], columns: number, { below, loose }: ReturnType<typeof columnsBelow>): MapLayout {
-  const layout: MapLayout = { bands: [], boxes: new Map(), channels: [], notes: new Map(), below: [], width: 0, height: 0 };
+  const layout: MapLayout = { bands: [], boxes: new Map(), cards: new Map(), titles: [], channels: [], notes: new Map(), below: [], width: 0, height: 0 };
   let y = 0;
+  const put = (id: string, box: Omit<Box, 'w' | 'h'>): string => {
+    let key = id;
+    for (let again = 2; layout.boxes.has(key); again += 1) key = `${id}@${again}`;
+    layout.boxes.set(key, { ...box, ...CARD });
+    layout.cards.set(key, id);
+    return key;
+  };
+  /** What is behind a card, below that one of its places. */
+  const belowOf = (key: string): Column | undefined => {
+    const id = layout.cards.get(key)!;
+    const own = below.get(id);
+    if (!own || key === id) return own;
+    const here = (note: Note): Note => ({ ...note, key: `${note.id}@${key}`, card: key, of: id });
+    return { upper: own.upper.map(here), lower: own.lower.map(here) };
+  };
   for (const section of sections) {
     const top = y;
     let right = 0;
@@ -168,12 +206,27 @@ function arrange(sections: Section[], columns: number, { below, loose }: ReturnT
         right = Math.max(right, PAD + own.length * PITCH);
       }
     }
+    section.sequences.forEach(({ title, steps }, index) => {
+      if (index > 0) y += SEQUENCE_GAP;
+      y += SEQUENCE_TOP;
+      layout.titles.push({ key: `${section.key} ${index}`, title, x: PAD, y, w: Math.max(steps.length, 2) * PITCH - GAP });
+      y += SEQUENCE_TITLE;
+      const row = layout.channels.length;
+      layout.channels.push(y + SEQUENCE_CHANNEL / 2 - 4);
+      y += SEQUENCE_CHANNEL;
+      const keys = steps.map((id, column) => put(id, { x: PAD + column * PITCH, y, column, row }));
+      right = Math.max(right, PAD + steps.length * PITCH);
+      y += CARD.h;
+      layout.below.push(y + NOTE_CHANNEL / 2);
+      if (section.isOpen && steps.some((id) => below.has(id))) y = placeNotes(layout, keys.map((key, column) => [column, belowOf(key)]), row, y + NOTE_CHANNEL);
+    });
+    if (section.sequences.length > 0 && section.blocks.length > 0) y += SEQUENCE_GAP;
     for (const blocks of rowsOf(section.blocks, columns, section.isOpen)) {
       const row = layout.channels.length;
       layout.channels.push(y + CHANNEL / 2 - 6);
       y += CHANNEL;
       let column = 0;
-      const place = (id: string, down: number) => layout.boxes.set(id, { x: PAD + column * PITCH, y: y + down * (CARD.h + FORM_GAP), ...CARD, column, row });
+      const place = (id: string, down: number) => put(id, { x: PAD + column * PITCH, y: y + down * (CARD.h + FORM_GAP), column, row });
       const cards: string[] = [];
       for (const block of blocks) {
         place(block.card, 0);
@@ -203,16 +256,58 @@ function arrange(sections: Section[], columns: number, { below, loose }: ReturnT
   return layout;
 }
 
+export interface Lane {
+  key: string;
+  kind: Band['kind'];
+  title: string;
+  /** How many sequences it has, or cards when it has none. */
+  count: number;
+}
+
+/**
+ * Who has a lane, to choose from (spec:flows/navigation-map#nav-r24). None when there is only one, nor for a server that says no sequences.
+ */
+export function lanesOf(graph: Graph): Lane[] {
+  if (graph.sequences.length === 0) return [];
+  const lanes = sectionsOf(graph).map(({ key, kind, title, sequences, blocks }): Lane => ({ key, kind, title, count: sequences.length || blocks.length }));
+  const loose = hasBehind(graph) ? columnsBelow(graph).loose.length : 0;
+  if (loose > 0) lanes.push({ key: 'loose', kind: 'loose', title: 'By itself', count: loose });
+  return lanes.length > 1 ? lanes : [];
+}
+
+/** The choice of every actor at once. */
+export const ALL_ACTORS = 'all';
+
+/** The lanes that are drawn when one of `lanes`, or all the actors, is chosen: the first one while nothing that there is was chosen. */
+export function lanesShown(lanes: readonly Lane[], chosen: string | undefined): { chosen: string; open: Open } {
+  const actors = lanes.filter(({ kind }) => kind === 'actor');
+  if (chosen === ALL_ACTORS && actors.length > 1) return { chosen, open: new Set(actors.map(({ key }) => key)) };
+  const key = lanes.some((lane) => lane.key === chosen) ? chosen! : lanes[0]!.key;
+  return { chosen: key, open: new Set([key]) };
+}
+
+/** The lane where a card, or what is behind one, is drawn. */
+export function laneOf(graph: Graph, id: string): string | undefined {
+  const card = noteOf(id) ? cardAbove(graph, id) : id;
+  if (card === undefined) return 'loose';
+  const screen = graph.actions.find((action) => action.id === card)?.screen ?? card;
+  const own = graph.screens.find((one) => one.id === screen);
+  return own ? `actor:${own.actor ?? ''}` : graph.unused.some((one) => one.id === card) ? 'unused' : undefined;
+}
+
 /** A row goes on below when that makes the whole map easier to see: one actor with a hundred screens would be a line. */
-export function layoutOf(graph: Graph, shape: number, open: Open = NONE): MapLayout {
+export function layoutOf(graph: Graph, shape: number, open: Open = NONE, lanes?: ReadonlySet<string>): MapLayout {
   // A server that does not say what is behind the screens has only the screens.
   const behind: ReturnType<typeof columnsBelow> = hasBehind(graph) ? columnsBelow(graph) : { below: new Map(), loose: [] };
-  const sections = sectionsOf(graph);
+  const sections = sectionsOf(graph).filter(({ key }) => !lanes || lanes.has(key));
   for (const section of sections) {
-    if (section.blocks.some(({ card, forms }) => [card, ...forms].some((id) => behind.below.has(id)))) section.isOpen = open.has(section.key);
+    if ([...section.sequences.flatMap(({ steps }) => steps), ...section.blocks.flatMap(({ card, forms }) => [card, ...forms])].some((id) => behind.below.has(id))) section.isOpen = open.has(section.key);
   }
   // Without a screen or a form there is no card to put them below.
-  if (behind.loose.length > 0) sections.push({ key: 'loose', kind: 'loose', title: 'By itself', blocks: [], isOpen: open.has('loose') });
+  if (behind.loose.length > 0 && (!lanes || lanes.has('loose'))) sections.push({ key: 'loose', kind: 'loose', title: 'By itself', sequences: [], blocks: [], isOpen: open.has('loose') });
+  // A sequence is never cut, so the others may be as long.
+  const sequence = Math.max(0, ...sections.flatMap(({ sequences }) => sequences.map(({ steps }) => steps.length)));
+  if (sequence > 0) return arrange(sections, Math.max(3, sequence), behind);
   const longest = Math.max(1, ...sections.map((section) => section.blocks.reduce((sum, block) => sum + columnsOf(block, section.isOpen), section.kind === 'loose' && section.isOpen ? behind.loose.length : 0)));
   let best: MapLayout | undefined;
   let size = Infinity;
@@ -273,6 +368,33 @@ const gutterX = (column: number) => (column < 0 ? FIRST_GUTTER : gutter(column))
 
 /** The arrows of two notes go by the gap below the cards of a row, and the others by the one above. */
 const BELOW = 0.5;
+
+/**
+ * The arrows between the places of the cards. One is drawn in each sequence that has both ends, to the next one of its target, and
+ * between the first ones when no sequence has both.
+ */
+export function edgesOn(edges: Edge[], { boxes, cards }: Pick<MapLayout, 'boxes' | 'cards'>): Edge[] {
+  const places = new Map<string, string[]>();
+  for (const [key, id] of cards) places.set(id, [...(places.get(id) ?? []), key]);
+  return edges.flatMap((edge) => {
+    const [from, to] = [places.get(edge.from) ?? [], places.get(edge.to) ?? []];
+    if (from.length === 0 || to.length === 0) return [];
+    const drawn: Edge[] = [];
+    for (const row of new Set(from.map((key) => boxes.get(key)!.row))) {
+      const inRow = (keys: string[]) => keys.filter((key) => boxes.get(key)!.row === row);
+      const [own, targets] = [inRow(from), inRow(to)];
+      const at = (key: string) => boxes.get(key)!.column;
+      const onwards = own.flatMap((key, index) => {
+        const next = targets.find((target) => at(target) > at(key));
+        // The next time that it is there has its own.
+        return next === undefined || (own[index + 1] !== undefined && at(own[index + 1]!) < at(next)) ? [] : [{ ...edge, from: key, to: next }];
+      });
+      if (onwards.length > 0) drawn.push(...onwards);
+      else if (targets.length > 0) drawn.push({ ...edge, from: own.at(-1)!, to: targets.at(-1)! });
+    }
+    return drawn.length > 0 ? drawn : [{ ...edge, from: from[0]!, to: to[0]! }];
+  });
+}
 
 /** Those of the cards, and `links` between the notes: they share the gaps between columns, so none is over another. */
 export function routesOf(edges: Edge[], { boxes, channels, notes, below }: Pick<MapLayout, 'boxes' | 'channels'> & Partial<Pick<MapLayout, 'notes' | 'below'>>, links: Link[] = []): Route[] {

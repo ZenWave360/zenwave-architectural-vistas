@@ -3,7 +3,6 @@
  * their diagrams and their open blocks, and the reader stays at the same line.
  */
 import { DIAGRAM_SELECTOR, type DossierDocument } from './markdown.ts';
-import type { Place } from './locate.ts';
 import type { Diagrams, DiagramTheme } from './diagrams.ts';
 import { sanitizeDocument, uniqueIds } from './sanitize.ts';
 
@@ -18,8 +17,8 @@ export interface PreviewOptions {
   root: HTMLElement;
   diagrams: Diagrams;
   theme: DiagramTheme;
-  /** A link out of the document. */
-  onLink(href: string): void;
+  /** A link out of the document: to the web, or to a file by its path. The title says which element of the design it is, if any. */
+  onLink(href: string, title: string | null): void;
 }
 
 export class Preview {
@@ -109,26 +108,40 @@ export class Preview {
     }
   }
 
-  /** Scrolls to an element of the document and marks it for a moment. False when it is not there. */
-  scrollTo({ heading: at, item }: Place): boolean {
-    const heading = this.options.root.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6')[at];
-    if (!heading) return false;
-    this.arrive(heading, item);
-    return true;
+  private headings(): NodeListOf<HTMLElement> {
+    return this.options.root.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6');
   }
 
-  private arrive(heading: HTMLElement, item?: Place['item']): void {
-    let target: Element = heading;
-    if (item) {
-      const lines = heading.parentElement!.querySelectorAll(item.kind === 'row' ? ':scope > .dossier-table > table > tbody > tr' : ':scope > ul > li');
-      target = lines[item.index] ?? heading;
-    }
-    for (let block = target.closest('details'); block; block = block.parentElement?.closest('details') ?? null) block.open = true;
+  /** Scrolls to a heading by its place among them and marks it for a moment. */
+  scrollTo(at: number): void {
+    const heading = this.headings()[at];
+    if (heading) this.arrive(heading);
+  }
+
+  /** Which heading is being read: the last one that is at the top or above it. At the end of the document, the last one in sight. */
+  headingInView(): number | undefined {
     const { root } = this.options;
-    root.scrollTop += target.getBoundingClientRect().top - root.getBoundingClientRect().top - (item ? root.clientHeight / 4 : 12);
+    const box = root.getBoundingClientRect();
+    const isEnd = root.scrollTop > 0 && root.scrollTop + root.clientHeight >= root.scrollHeight - 1;
+    const limit = isEnd ? box.bottom : box.top + 40;
+    let found: number | undefined;
+    for (const [at, heading] of this.headings().entries()) {
+      const { top, height } = heading.getBoundingClientRect();
+      // One in a closed block is nowhere.
+      if (height === 0) continue;
+      if (top > limit) break;
+      found = at;
+    }
+    return found;
+  }
+
+  private arrive(heading: HTMLElement): void {
+    for (let block = heading.closest('details'); block; block = block.parentElement?.closest('details') ?? null) block.open = true;
+    const { root } = this.options;
+    root.scrollTop += heading.getBoundingClientRect().top - root.getBoundingClientRect().top - 12;
     for (const marked of root.querySelectorAll('.dossier-arrived')) marked.classList.remove('dossier-arrived');
-    target.classList.add('dossier-arrived');
-    target.addEventListener('animationend', () => target.classList.remove('dossier-arrived'), { once: true });
+    heading.classList.add('dossier-arrived');
+    heading.addEventListener('animationend', () => heading.classList.remove('dossier-arrived'), { once: true });
   }
 
   private readonly onClick = (event: MouseEvent): void => {
@@ -136,7 +149,7 @@ export class Preview {
     if (!link || (event.type === 'auxclick' && event.button !== 1)) return;
     event.preventDefault();
     const href = link.getAttribute('href')!;
-    if (!href.startsWith('#')) return this.options.onLink(href);
+    if (!href.startsWith('#')) return this.options.onLink(href, link.getAttribute('title'));
     let anchor = href.slice(1);
     try {
       anchor = decodeURIComponent(anchor);
@@ -161,7 +174,11 @@ export class Preview {
       waiting.className = 'dossier-diagram-waiting';
       waiting.textContent = 'Diagram';
       box.append(waiting);
-      code.parentElement!.replaceWith(box);
+      // Beside the box and not in it: a wide diagram scrolls there.
+      const figure = document.createElement('div');
+      figure.className = 'dossier-figure';
+      figure.append(box, copyButton(() => this.sources.get(box)!));
+      code.parentElement!.replaceWith(figure);
       this.visible.observe(box);
     }
     const names = new Map<string, number>();
@@ -231,6 +248,32 @@ export class Preview {
       const previous = same(before[index - distance]);
       if (previous) return move(previous, 0);
     }
+  }
+}
+
+const COPY = 'Copy Mermaid';
+
+/** Copies the source of a diagram, to use it in another document. */
+function copyButton(source: () => string): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'dossier-copy';
+  button.textContent = COPY;
+  button.addEventListener('click', () => {
+    void copyText(source().trimEnd()).then((copied) => {
+      button.textContent = copied ? 'Copied' : 'Could not copy';
+      setTimeout(() => { button.textContent = COPY; }, 1500);
+    });
+  });
+  return button;
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
   }
 }
 

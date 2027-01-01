@@ -20,6 +20,10 @@ const shop = fixture('shop');
 const arcadia = fixture('arcadia');
 const clinic = fixture('clinic');
 const lanes = fixture('lanes');
+const club = fixture('club');
+const failure = fixture('failure');
+const library = fixture('library');
+const libraryWithoutZdl = fixture('library-em');
 
 const CART = 'Buyer.Cart';
 const ORDERS = 'Buyer.MyOrders';
@@ -27,6 +31,7 @@ const PLACE = 'Buyer.Cart/Orders.OrderService.placeOrder';
 const CANCEL = 'Buyer.MyOrders/Orders.OrderService.cancelOrder';
 const ORDER = 'Buyer.#Orders.OrderService.getOrder';
 const NOTE = 'Clerk.Desk/addNote';
+const DAY = 'Staff.LoansOfTheDay';
 
 const executable = findBrowser();
 const requireBrowser = Boolean(process.env.CI) || process.env.ZENWAVE_REQUIRE_BROWSER === 'true';
@@ -44,8 +49,10 @@ const card = (id) => `document.querySelector('.nm-card[data-id="${id}"]')`;
 /** What is in the overlay: the wireframe of one card. */
 const SHEET = `document.querySelector('.nm-overlay .nm-sheet')`;
 const from = (origin, within = '.nm-bar') => `${SHEET}.querySelector('${within} .nm-source[data-origin=${origin}]')`;
-const button = (text) => `[...${SHEET}.querySelectorAll('.nm-buttons button')].find((one) => one.textContent.includes(${JSON.stringify(text)}))`;
+const button = (text) => `[...${SHEET}.querySelectorAll('.nm-body button')].find((one) => one.textContent.includes(${JSON.stringify(text)}))`;
 const onCard = (id, text) => `[...${card(id)}.querySelectorAll('button')].find((one) => one.textContent.includes(${JSON.stringify(text)}))`;
+/** A way on without a command, by where it goes. */
+const link = (text) => `[...${SHEET}.querySelectorAll('.nm-on button')].find((one) => one.textContent === ${JSON.stringify(`→ ${text}`)})`;
 const BACK = `document.querySelector('.nm-walk .nm-tool')`;
 const CLOSE = `document.querySelector('.nm-close')`;
 const tool = (text) => `[...document.querySelectorAll('.nm-header button')].find((one) => one.textContent.startsWith(${JSON.stringify(text)}))`;
@@ -184,6 +191,76 @@ describe('the navigation map in a browser', { skip }, () => {
     await assertClean(await openPage(shop, { url: '/nonce/index.html' }));
   });
 
+  // ---- the tour
+
+  test('a Spec Tour takes the map to its cards, waits for who explores, and says where it is', async () => {
+    const PAGE = `document.querySelector('.nm-tour')`;
+    const on = (text) => `[...document.querySelectorAll('.nm-tour button, .nm-stage button')].find((one) => one.textContent === ${JSON.stringify(text)})`;
+    const title = (page) => page.evaluate(`${PAGE}?.querySelector('h2').textContent`);
+    const slide = (more) => ({ title: 'S', view: 'map', open: false, diagram: false, text: 'Some **text**.', note: '', signals: [], sources: [], doubts: [], ...more });
+    const cited = { path: 'models/orders.zdl', from: 4, to: 5 };
+    const tour = {
+      useCase: 'docs/use-cases/01.md', title: 'Buy', useCaseText: '---\nid: 1\n---\n# Buy\n\n1. Choose\n2. Pay', language: 'en', problems: [], files: [{ path: 'models/orders.zdl', uri: 'file:///orders.zdl' }],
+      doubts: [{ title: 'Who pays?', kind: 'unsaid', text: 'Nobody says it.', looked: 'the brief', foundBy: 'a model', sources: [cited] }],
+      stories: [
+        { mode: 'stakeholder', title: 'Buy, for all', isOutdated: true, slides: [
+          slide({ title: 'All' }), slide({ title: 'The cart', at: CART, doubts: [0], note: 'Look here.' }), slide({ title: 'The form', at: PLACE, open: true, sources: [cited] }),
+          slide({ title: 'The rule', view: 'source', sources: [{ ...cited, firstLine: 3, lines: ['a', 'b', '', 'd'] }] }), slide({ title: 'The case', view: 'use-case', highlight: { path: 'docs/use-cases/01.md', from: 7, to: 7, lines: [] } }), slide({ title: '', view: 'doubts', doubts: [0] }),
+        ] },
+        { mode: 'architect', title: 'Buy, inside', isOutdated: false, slides: [slide({ title: 'The command' })] },
+      ],
+    };
+    const page = await openPage(shop, { tour });
+    assert.equal(await title(page), 'All');
+    assert.equal(await page.evaluate(`document.querySelectorAll('.nm-panel, .nm-toggle').length`), 0, 'in the place of the details');
+    assert.match(await page.evaluate(`${PAGE}.textContent`), /1 of 6.*changed since/);
+    await press(page, 'ArrowRight');
+    assert.deepEqual([await title(page), await marked(page), await opened(page)], ['The cart', CART, undefined]);
+    assert.ok(await zoom(page) >= 0.54, 'at a size that is read');
+    assert.match(await page.evaluate(`${PAGE}.textContent`), /Doubt: not said.*Who pays.*Look here/);
+    await shot(page, 'tour-map');
+    await click(page, on('Next'));
+    assert.deepEqual([await title(page), await opened(page), await page.evaluate(`${PAGE}.contains(document.activeElement)`)], ['The form', PLACE, true]);
+    const [over, panel] = [await box(page, `document.querySelector('.nm-overlay')`), await box(page, PAGE)];
+    assert.ok(over.right <= panel.left + 1, 'the form is beside the tour');
+    await shot(page, 'tour-form');
+    await click(page, on('orders.zdl:4-5'));
+    assert.deepEqual((await sent(page, 'openSource')).at(-1).payload, { file: 'file:///orders.zdl', line: 4, column: 1 });
+    assert.equal(await page.evaluate(`${on('Continue')}.getAttribute('aria-pressed')`), 'true');
+    await press(page, 'ArrowRight');
+    assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.nm-excerpt [data-marked]')].map((one) => one.textContent)`), ['4b', '5 ']);
+    assert.equal(await page.evaluate(`getComputedStyle(document.querySelector('.nm-view-port')).visibility`), 'hidden');
+    await click(page, on('Next'));
+    assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.nm-use-case > *')].map((one) => one.textContent + (one.dataset.marked ? '!' : ''))`), ['Buy', '1. Choose', '2. Pay!']);
+    await click(page, on('Next'));
+    assert.equal(await title(page), 'What is left to decide');
+    await shot(page, 'tour-doubts');
+    await click(page, on('Go to slide 2'));
+    assert.deepEqual([await title(page), await marked(page)], ['The cart', CART]);
+
+    // Who touches the map explores, and Continue comes back.
+    await openCard(page, ORDERS);
+    assert.deepEqual([await opened(page), await title(page), await page.evaluate(`Boolean(${on('Continue')})`)], [ORDERS, 'The cart', true]);
+    await click(page, on('Continue'));
+    assert.deepEqual([await opened(page), await marked(page)], [undefined, CART]);
+    await send(page, { revision: 2, graph: shop, tour: { ...tour, title: 'Again' } });
+    assert.equal(await title(page), 'The cart', 'written again, it stays there');
+    assert.deepEqual((await sent(page, 'tourSlide')).at(-1).payload, { useCase: tour.useCase, mode: 'stakeholder', slide: 2, title: 'The cart', at: CART });
+    await click(page, on('Architect'));
+    assert.equal(await title(page), 'The command');
+    await click(page, `${PAGE}.querySelector('.nm-close')`);
+    assert.deepEqual([await page.evaluate(`document.querySelectorAll('.nm-tour').length`), (await sent(page, 'tourSlide')).at(-1).payload], [0, null]);
+    await send(page, { revision: 3, graph: shop });
+    assert.equal(await page.evaluate(`document.querySelectorAll('.nm-tour').length`), 0, 'closed by the user, it stays closed');
+    await assertClean(page);
+
+    const small = await openPage(shop, { tour, width: 600, height: 800 });
+    const [map, below] = [await box(small, `document.querySelector('.nm-area')`), await box(small, PAGE)];
+    assert.ok(below.top >= map.bottom - 1 && map.height > 150, 'the panel is below the map');
+    await shot(small, 'tour-narrow');
+    await assertClean(small);
+  });
+
   // ---- the map
 
   test('all the screens are there at once, in the band of their actor, and none over another', async () => {
@@ -212,7 +289,7 @@ describe('the navigation map in a browser', { skip }, () => {
     const page = await openPage(shop);
     const cards = await page.evaluate(`Object.fromEntries([...document.querySelectorAll('.nm-card')].map((one) => [one.dataset.id, [one.dataset.archetype, one.querySelector('svg').dataset.archetype, one.querySelector('.nm-word').textContent, [...one.querySelectorAll('button')].map((each) => each.textContent + ' | ' + each.title)]]))`);
     assert.deepEqual(cards[CART], ['detail', 'detail', 'Detail', ['Place order | Place order']]);
-    assert.deepEqual(cards[ORDERS], ['list', 'list', 'List', ['Cancel order | Cancel order', '→Order | Open one → Order', '→Thanks | Go on → Thanks']]);
+    assert.deepEqual(cards[ORDERS], ['list', 'list', 'List', ['→Thanks | Go on → Thanks', '→Order | getOrder → Order', 'Cancel order | Cancel order']]);
     assert.deepEqual(cards[PLACE], ['form', 'form', 'Form', ['✓My orders | Order placed → My orders', '✕Cart | Out of stock → Cart']]);
     assert.deepEqual(cards[CANCEL], ['confirmation', 'confirmation', 'Confirmation', []]);
     assert.deepEqual(cards[ORDER], ['detail', 'detail', 'Detailonly in the ZDL', []]);
@@ -231,10 +308,10 @@ describe('the navigation map in a browser', { skip }, () => {
   test('the buttons that do not fit are one that says how many, and opens the card', async () => {
     const screens = Array.from({ length: 6 }, (_, index) => ({ ...shop.screens[4], id: `Buyer.S${index}`, actor: 'Buyer', actorTitle: 'Buyer', actions: [], title: `Screen ${index}` }));
     const page = await openPage({ ...shop, screens: [...shop.screens, ...screens], edges: [...shop.edges, ...screens.map(({ id }) => ({ from: CART, to: id, kind: 'next', names: [] }))] }, { width: 1800, height: 1300 });
-    assert.deepEqual(await page.evaluate(`[...${card(CART)}.querySelectorAll('button')].map((one) => one.textContent)`), ['Place order', '→Screen 0', '→Screen 1', '+4 more']);
+    assert.deepEqual(await page.evaluate(`[...${card(CART)}.querySelectorAll('button')].map((one) => one.textContent)`), ['→Screen 0', '→Screen 1', '→Screen 2', '+4 more']);
     await page.evaluate(`${onCard(CART, '+4 more')}.click()`);
     assert.equal(await opened(page), CART);
-    assert.equal(await page.evaluate(`${SHEET}.querySelectorAll('.nm-buttons button').length`), 7);
+    assert.equal(await page.evaluate(`${SHEET}.querySelectorAll('.nm-on button, .nm-command > button').length`), 7);
     await assertClean(page);
   });
 
@@ -248,23 +325,24 @@ describe('the navigation map in a browser', { skip }, () => {
     await shot(page, 'shop-form');
 
     // One that leads nowhere is disabled and says so, and one that stays says it too.
-    assert.deepEqual(await page.evaluate(`(() => { const one = ${button('Shop closed')}; return [one.getAttribute('aria-disabled'), one.querySelector('small').textContent]; })()`), ['true', 'to redirect:/closed, on no screen']);
-    await click(page, button('Shop closed'));
-    await click(page, button('Card refused'));
+    assert.deepEqual(await page.evaluate(`(() => { const one = ${button('ShopClosed')}; return [one.getAttribute('aria-disabled'), one.querySelector('small').textContent]; })()`), ['true', 'to redirect:/closed, on no screen']);
+    await click(page, button('ShopClosed'));
+    await click(page, button('CardRefused'));
     assert.equal(await opened(page), PLACE);
-    assert.match(await page.evaluate(`document.querySelector('.nm-overlay .nm-said').textContent`), /Card refused: the person stays/);
+    assert.match(await page.evaluate(`document.querySelector('.nm-overlay .nm-said').textContent`), /CardRefused: the person stays/);
 
-    await click(page, button('Order placed'));
+    await click(page, button('OrderPlaced'));
     assert.deepEqual([await opened(page), await crumbs(page)], [ORDERS, ['Cart', 'Place order', 'My orders']]);
-    await click(page, button('Open one'));
+    await click(page, link('Order'));
     assert.equal(await opened(page), ORDER);
     await click(page, BACK);
-    await click(page, button('Go on'));
+    await click(page, link('Thanks'));
     assert.equal(await opened(page), 'Buyer.Thanks');
     await click(page, BACK);
     await click(page, button('Cancel order'));
-    assert.equal(await page.evaluate(`${button('Order cancelled')}.querySelector('small').textContent`), 'leads to no screen');
-    await click(page, `[...${SHEET}.querySelectorAll('button')].at(-1)`);
+    assert.equal(await page.evaluate(`${button('OrderCancelled')}.querySelector('small').textContent`), 'leads to no screen');
+    assert.deepEqual(await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-submit button')].map((one) => one.textContent)`), ['Cancel order', 'Cancel'], 'cancel is beside the command, and the results are below');
+    await click(page, `[...${SHEET}.querySelectorAll('.nm-submit button')].at(-1)`);
     assert.deepEqual([await opened(page), await crumbs(page)], [ORDERS, ['Cart', 'Place order', 'My orders']], 'cancel goes back');
     await click(page, `document.querySelector('.nm-crumbs button')`);
     assert.deepEqual([await opened(page), await crumbs(page)], [CART, ['Cart']]);
@@ -336,10 +414,10 @@ describe('the navigation map in a browser', { skip }, () => {
     assert.ok(stops.includes('Close') && stops.includes('Back') && stops.some((one) => one.startsWith('Place order')), stops.join(' | '));
     await page.evaluate(`${BACK}.focus()`);
     await press(page, 'Tab', { shift: true });
-    assert.match(await focused(page), /Place order/, 'round and round');
+    assert.match(await focused(page), /ShopClosed/, 'round and round');
     // What is behind does not take the focus nor the mouse.
     await page.evaluate(`${card(ORDERS)}.focus()`);
-    assert.match(await focused(page), /Place order/);
+    assert.match(await focused(page), /ShopClosed/);
     const place = await camera(page);
     await mouse(page, 'mouseWheel', { x: 100, y: 300 }, { deltaX: 0, deltaY: -300 });
     await page.evaluate(FRAME);
@@ -360,7 +438,7 @@ describe('the navigation map in a browser', { skip }, () => {
     assert.ok(top >= 0 && bottom <= 600 && left >= 0 && right <= 400 && right - left > 350, `${top} ${bottom} ${left} ${right}`);
     const scroll = `document.querySelector('.nm-scroll')`;
     assert.ok(await page.evaluate(`${scroll}.scrollHeight > ${scroll}.clientHeight`));
-    await click(page, button('Out of stock'));
+    await click(page, button('OutOfStock'));
     assert.deepEqual([await opened(page), await page.evaluate(`${scroll}.scrollTop`)], [CART, 0]);
     await assertClean(page);
   });
@@ -574,7 +652,7 @@ describe('the navigation map in a browser', { skip }, () => {
     assert.deepEqual(await page.evaluate(`[...${SHEET}.querySelectorAll('th')].map((one) => one.textContent)`), ['Status', 'Total', 'Placed on', 'Note']);
     assert.match(await text(NOTE), /in no ZDL/);
     assert.match(await text('Buyer.Thanks'), /No view goes to this screen/);
-    assert.match(await text(CANCEL), /^Confirmation.*Only if OPEN or PAID/);
+    assert.match(await text(CANCEL), /^Confirmation.*Only when it is OPEN or PAID/);
     assert.match(await text(ORDER), /^Detail · only in the ZDL/);
     assert.match(await text('Clerk.?Orders.OrderService.listOrders'), /^List · without a name/);
     assert.match(await text('Orders.StockService'), /^Service.*Shows Stock.*Does Count stock/);
@@ -692,7 +770,7 @@ describe('the navigation map in a browser', { skip }, () => {
       { data: [], tables: [], says: ['Its data are not written.'] },
     ]);
     await shot(page, 'clinic-screen');
-    await click(page, button('Open one'));
+    await click(page, link('Visit'));
     assert.equal(await opened(page), 'Owner.Visit');
     await send(page, { revision: 2, focus: 'Owner.Agenda/bookVisit' });
     assert.deepEqual(await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-field')].map((one) => [one.querySelector('.nm-label').textContent, one.querySelector('.nm-box')?.textContent, [...one.querySelectorAll('th')].map((th) => th.textContent)])`), [
@@ -728,7 +806,7 @@ describe('the navigation map in a browser', { skip }, () => {
     const page = await openPage(shop);
     await click(page, card(CART));
     await click(page, button('Place order'));
-    await click(page, button('Order placed'));
+    await click(page, button('OrderPlaced'));
     // Another screen before it, and a form that is not there any more.
     const more = { ...without(shop, PLACE) };
     more.screens = [{ ...shop.screens[4], id: 'Buyer.Welcome', actor: 'Buyer', actorTitle: 'Buyer', actions: [] }, ...more.screens];
@@ -795,19 +873,18 @@ describe('the navigation map in a browser', { skip }, () => {
     await assertClean(page);
   });
 
-  test('a button says the aggregate, and a result whether its screen shows the answer or loads its data', async () => {
+  test('a command says the aggregate that its name does not, and a result whether its screen shows the answer or loads its data', async () => {
     const page = await openPage(replaced(shop, PLACE, (one) => ({
       ...one, aggregate: 'Order', states: ['OPEN', 'PAID'],
       results: [['response', 'Order'], ['redirect', 'my orders'], [null, 'Order placed']].map(([arrival, title]) => ({ kind: 'view', name: title, title, to: ORDERS, staysOnForm: false, arrival })),
     })));
     const screen = shop.actions.find((one) => one.id === PLACE).screen;
     await openCard(page, screen);
-    const small = await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-buttons small')].map((one) => one.textContent)`);
-    assert.ok(small.includes('Order, if OPEN or PAID'), small.join(' | '));
+    assert.deepEqual(await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-group > h3, .nm-command > small')].map((one) => one.textContent)`), ['When the Order is OPEN or PAID']);
     await click(page, button('Place order'));
     assert.match(await page.evaluate(`${SHEET}.querySelector('.nm-note').textContent`), / · Order$/);
-    const results = await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-buttons button')].slice(0, 3).map((one) => [one.dataset.kind, one.querySelector('.nm-mark').textContent, one.querySelector('small').textContent.replace(/^→ [^,]*/, ''), one.title.split(':')[0]])`);
-    assert.deepEqual(results, [['success', '✓', ', shows the answer', 'The command returns what the screen shows'], ['success', '✓', ', loads its data', 'A redirect'], ['success', '✓', '', '']]);
+    const results = await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-results button')].slice(0, 3).map((one) => [one.dataset.kind, one.querySelector('.nm-mark').textContent, one.querySelector('small').textContent.replace(/^→ [^,]*/, ''), one.title.split(':')[0]])`);
+    assert.deepEqual(results, [['success', '✓', ', shows the answer', 'The command returns what the screen shows'], ['success', '✓', ', loads its data', 'A redirect'], ['success', '✓', '', 'Order placed']]);
     await assertClean(page);
   });
 
@@ -819,7 +896,7 @@ describe('the navigation map in a browser', { skip }, () => {
     assert.match(await page.evaluate(`document.querySelector('.nm-panel').textContent`), /^My ordersScreen, Buyer(?!function)/);
     // A result of a kind that is not known is not a success.
     await openCard(page, PLACE);
-    const [first, second] = await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-buttons button')].slice(0, 2).map((one) => [one.dataset.kind, one.querySelector('.nm-mark')?.textContent])`);
+    const [first, second] = await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-results button')].slice(0, 2).map((one) => [one.dataset.kind, one.querySelector('.nm-mark')?.textContent])`);
     assert.deepEqual([first, second], [['other', null], ['failure', '✕']]);
     await assertClean(page);
 
@@ -896,6 +973,9 @@ describe('the navigation map in a browser', { skip }, () => {
       assert.deepEqual(await poor(), [], theme);
       await openCard(page, PLACE);
       assert.deepEqual(await poor(), [], `${theme}, the overlay`);
+      await press(page, 'Escape');
+      await openCard(page, CART);
+      assert.deepEqual(await poor(), [], `${theme}, a screen`);
       await shot(page, `theme-${theme}`);
       await assertClean(page);
     }
@@ -920,11 +1000,26 @@ describe('the navigation map in a browser', { skip }, () => {
 
   const O = 'Orders.OrderService';
   const piece = (id) => `document.querySelector('.nm-piece[data-id^="${id}@"]')`;
+  const actor = (name) => `[...document.querySelectorAll('.nm-actor')].find((one) => one.querySelector('span').textContent === ${JSON.stringify(name)})`;
   const drill = (title) => `document.querySelector('.nm-drill[aria-label$=${JSON.stringify(title)}]')`;
   const pieces = (page) => page.evaluate(`[...document.querySelectorAll('.nm-piece')].map((one) => one.dataset.id)`);
   const EVERY = `[...document.querySelectorAll('.nm-check')].find((one) => one.textContent.includes('Commands')).querySelector('input')`;
-  const isDrawn = (page) => page.waitFor(`document.querySelector('.nm-overlay[open] .nm-diagram[data-drawn] svg')`);
-  const sheetTitle = (page) => page.evaluate(`document.querySelector('.nm-overlay[open] .nm-sheet h2')?.textContent`);
+    const sheetTitle = (page) => page.evaluate(`document.querySelector('.nm-overlay[open] .nm-sheet h2')?.textContent`);
+
+  test('the event of a command that did not end well is told apart, and its result is an error', async () => {
+    const page = await openPage(failure);
+    await page.evaluate(`${EVERY}.click()`);
+    const looks = (name) => page.evaluate(`(() => { const one = ${piece(`event:OrdersCheckout.${name}`)}; return [one.dataset.failure ?? '', one.querySelector('b').textContent, one.getAttribute('aria-label'), getComputedStyle(one).backgroundColor]; })()`);
+    const [ends, fails] = [await looks('OrderCreated'), await looks('StockUnavailable')];
+    assert.deepEqual([ends.slice(0, 3), fails.slice(0, 3)], [['', 'Event', 'Event: OrderCreated'], ['true', 'Event · failure', 'Event failure: StockUnavailable']]);
+    assert.notEqual(ends[3], fails[3]);
+    await shot(page, 'failure');
+    await click(page, card('Customer.Checkout/OrdersCheckout.OrdersCheckoutService.startOrderCheckout'));
+    await page.waitFor(`document.querySelector('.nm-overlay[open]') !== null`);
+    assert.equal(await page.evaluate(`${button('StockUnavailable')}.dataset.kind`), 'failure');
+    await shot(page, 'failure-form');
+    await assertClean(page);
+  });
 
   test('a lane opens what is behind its screens, alone, and closes it', async () => {
     const page = await openPage(lanes);
@@ -963,32 +1058,94 @@ describe('the navigation map in a browser', { skip }, () => {
     await assertClean(page);
   });
 
-  test('a command, a read model and an event have their diagram, where they come from and where they lead', async () => {
+  const ways = `[...${SHEET}.querySelectorAll('.nm-onwards')].map((one) => [one.querySelector('h3').textContent, ...[...one.querySelectorAll('button')].map((each) => each.textContent)])`;
+  const DIAGRAM = '.nm-source[data-origin=diagram]';
+
+  test('a command, a read model and an event have their fields, where they come from and where they lead, and no diagram', async () => {
+    const page = await openPage(lanes, { canOpenDiagrams: true });
+    await page.evaluate(`${EVERY}.click()`);
+    await page.evaluate(`${piece(`command:${O}.placeOrder`)}.click()`);
+    assert.equal(await sheetTitle(page), 'placeOrder');
+    assert.deepEqual(await page.evaluate(ways), [['Asked for in', 'Place order, on Cart'], ['Publishes', 'OrderPlaced'], ['Then shows', 'listOrders']]);
+    await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-onwards button')].find((one) => one.textContent === 'OrderPlaced').click()`);
+    assert.deepEqual([await sheetTitle(page), await crumbs(page)], ['OrderPlaced', ['placeOrder', 'OrderPlaced']]);
+    assert.deepEqual(await page.evaluate(ways), [['Published by', 'placeOrder'], ['Sets off', 'reserveStock'], ['Flows that start with it', 'PlaceOrderFlow'], ['Flows that wait for it', 'ShipFlowdoes ship'], ['Flows with a timer from it', 'ShipFlowdoes giveUp'], ['Listeners', 'MailService.sendReceiptMail']]);
+    await shot(page, 'lanes-event');
+    await page.evaluate(`${SHEET}.querySelector('[data-reaction=start] button').click()`);
+    assert.deepEqual((await sent(page, 'openSource')).at(-1).payload, { file: 'flows/place-order.zfl', line: 4, column: 3 });
+    await click(page, from('zdl'));
+    assert.equal((await sent(page, 'openSource')).at(-1).payload.file, 'models/orders.zdl');
+    await click(page, from('diagram'));
+    assert.deepEqual((await sent(page, 'openDiagram')).at(-1).payload, { file: 'models/orders.zdl', kind: 'Event', name: 'OrderPlaced' });
+    await page.evaluate(`${CLOSE}.click()`);
+    assert.equal(await page.evaluate(`document.querySelector('.nm-piece[data-current]')?.dataset.id`), `event:Orders.OrderPlaced@${PLACE}`, 'the map marks where one was');
+    await page.evaluate(`${piece(`view:${O}.listOrders`)}.click()`);
+    assert.deepEqual((await page.evaluate(ways)).map(([title]) => title), ['Seen on', 'Comes from the command', 'Updated by the event']);
+    assert.equal(await page.evaluate(`document.querySelectorAll('.nm-diagram').length`), 0);
+    await shot(page, 'lanes-view');
+    await assertClean(page);
+  });
+
+  test('a diagram is asked of the host, from a screen, a form and a note, and only when it can open them', async () => {
+    const page = await openPage(library, { canOpenDiagrams: true, focus: DAY, open: DAY });
+    const asked = async () => (await sent(page, 'openDiagram')).at(-1)?.payload;
+    const zdl = 'file:///library/docs/models/library.zdl';
+    for (const within of ['.nm-bar', '.nm-view']) {
+      await click(page, from('diagram', within));
+      assert.deepEqual(await asked(), { file: zdl, kind: 'Command', name: 'LoanService.listDayLoans' }, within);
+    }
+    assert.deepEqual([await opened(page), await crumbs(page)], [DAY, ['Loans of the day']], 'the page stays as it was');
+    await click(page, button('Loan.markLoanLost'));
+    await click(page, from('diagram'));
+    assert.deepEqual(await asked(), { file: zdl, kind: 'Command', name: 'LoanService.markLoanLost' });
+    await press(page, 'Escape');
+
+    // On the map it is there when the pointer or the focus is on its note.
+    await click(page, drill('Staff'));
+    const note = piece('command:Loans.LoanService.returnLoan');
+    const opacity = () => page.evaluate(`getComputedStyle(${note}.querySelector('${DIAGRAM}')).opacity`);
+    assert.equal(await opacity(), '0');
+    const { left, top } = await box(page, note);
+    await mouse(page, 'mouseMoved', { x: left + 20, y: top + 10 }, { button: 'none', buttons: 0 });
+    await page.evaluate(FRAME);
+    assert.equal(await opacity(), '1');
+    await shot(page, 'note');
+    await click(page, `${note}.querySelector('${DIAGRAM}')`);
+    assert.deepEqual([await asked(), await opened(page)], [{ file: zdl, kind: 'Command', name: 'LoanService.returnLoan' }, undefined]);
+    await mouse(page, 'mouseMoved', { x: 5, y: 300 }, { button: 'none', buttons: 0 });
+    await page.evaluate(`${note}.focus()`);
+    assert.equal(await opacity(), '1');
+    await press(page, 'Tab');
+    await press(page, 'Enter');
+    assert.equal((await sent(page, 'openDiagram')).length, 5);
+    const all = await page.evaluate(`[...document.querySelectorAll('.nm-piece')].filter((one) => !one.querySelector('${DIAGRAM}')).map((one) => one.dataset.id)`);
+    assert.deepEqual(all, [], 'all of the ZDL have one');
+    // What is in no ZDL has none, and a host that cannot neither.
+    await click(page, actor('Reader'));
+    await click(page, drill('Reader'));
+    assert.equal(await page.evaluate(`${piece('command:Suggestions.suggestBook')}.querySelector('${DIAGRAM}')`), null);
+    await assertClean(page);
+    for (const more of [{}, { canOpenDiagrams: false }]) {
+      const other = await openPage(library, { ...more, focus: DAY, open: DAY });
+      assert.equal(await other.evaluate(`document.querySelectorAll('${DIAGRAM}').length`), 0);
+      await other.evaluate(`${CLOSE}.click()`);
+      await other.evaluate(`${EVERY}.click()`);
+      assert.equal(await other.evaluate(`document.querySelectorAll('${DIAGRAM}').length`), 0);
+      await assertClean(other);
+    }
+  });
+
+  test('a Spec Tour still draws its diagrams in the page', async () => {
     for (const theme of ['vscode-light', 'vscode-dark']) {
-      const page = await openPage(lanes, { theme, host: drawing });
-      await page.evaluate(`${EVERY}.click()`);
-      await page.evaluate(`${piece(`command:${O}.placeOrder`)}.click()`);
-      await isDrawn(page);
-      assert.equal(await sheetTitle(page), 'placeOrder');
-      assert.match(await page.evaluate(`${SHEET}.querySelector('.nm-diagram svg').textContent`), /OrderPlaced/);
-      await shot(page, `lanes-${theme}-command`);
-      const ways = `[...${SHEET}.querySelectorAll('.nm-onwards')].map((one) => [one.querySelector('h3').textContent, ...[...one.querySelectorAll('button')].map((each) => each.textContent)])`;
-      assert.deepEqual(await page.evaluate(ways), [['Asked for in', 'Place order, on Cart'], ['Publishes', 'OrderPlaced'], ['Then shows', 'listOrders']]);
-      await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-onwards button')].find((one) => one.textContent === 'OrderPlaced').click()`);
-      await isDrawn(page);
-      assert.deepEqual([await sheetTitle(page), await crumbs(page)], ['OrderPlaced', ['placeOrder', 'OrderPlaced']]);
-      assert.deepEqual(await page.evaluate(ways), [['Published by', 'placeOrder'], ['Sets off', 'reserveStock'], ['Flows that start with it', 'PlaceOrderFlow'], ['Flows that wait for it', 'ShipFlowdoes ship'], ['Flows with a timer from it', 'ShipFlowdoes giveUp'], ['Listeners', 'MailService.sendReceiptMail']]);
-      await shot(page, `lanes-${theme}-event`);
-      await page.evaluate(`${SHEET}.querySelector('[data-reaction=start] button').click()`);
-      assert.deepEqual((await sent(page, 'openSource')).at(-1).payload, { file: 'flows/place-order.zfl', line: 4, column: 3 });
-      await page.evaluate(`${from('zdl')}.click()`);
-      assert.equal((await sent(page, 'openSource')).at(-1).payload.file, 'models/orders.zdl');
-      await page.evaluate(`${CLOSE}.click()`);
-      assert.equal(await page.evaluate(`document.querySelector('.nm-piece[data-current]')?.dataset.id`), `event:Orders.OrderPlaced@${PLACE}`, 'the map marks where one was');
-      await page.evaluate(`${piece(`view:${O}.listOrders`)}.click()`);
-      await isDrawn(page);
-      assert.deepEqual((await page.evaluate(ways)).map(([title]) => title), ['Seen on', 'Comes from the command', 'Updated by the event']);
-      await shot(page, `lanes-${theme}-view`);
+      const slide = (at, title) => ({ title, at, view: 'map', open: false, diagram: true, text: 'T', note: '', signals: [], sources: [], doubts: [] });
+      const tour = { useCase: 'a.md', title: 'Buy', useCaseText: '', language: 'en', problems: [], files: [], doubts: [], stories: [{ mode: 'architect', title: 'Buy', isOutdated: false, slides: [slide(PLACE, 'The form'), slide('event:Orders.OrderPlaced', 'The event'), slide(`view:${O}.listOrders`, 'The view')] }] };
+      const page = await openPage(lanes, { theme, host: drawing, tour });
+      for (const name of ['command', 'event', 'view']) {
+        await page.waitFor(`document.querySelector('.nm-stage .nm-diagram[data-drawn] svg')`);
+        assert.match(await page.evaluate(`document.querySelector('.nm-stage svg').textContent`), /Order/);
+        await shot(page, `tour-${theme}-${name}`);
+        await press(page, 'ArrowRight');
+      }
       await assertClean(page);
     }
   });
@@ -1003,21 +1160,8 @@ describe('the navigation map in a browser', { skip }, () => {
     await assertClean(page);
   });
 
-  test('a form goes to its command and a view to its read model, also with the lanes closed', async () => {
-    const page = await openPage(lanes, { host: drawing, open: PLACE });
-    await page.evaluate(`${SHEET}.querySelector('.nm-behind button').click()`);
-    await isDrawn(page);
-    assert.deepEqual([await sheetTitle(page), await crumbs(page)], ['placeOrder', ['Place order', 'placeOrder']]);
-    await page.evaluate(`${CLOSE}.click()`);
-    assert.equal(await marked(page), PLACE, 'the card above it, when it is not drawn');
-    await openCard(page, CART);
-    await page.evaluate(`${SHEET}.querySelector('.nm-behind button').click()`);
-    assert.equal(await sheetTitle(page), 'getCart');
-    await assertClean(page);
-  });
-
   test('the keyboard goes down from a card to what is behind it, and opens it', async () => {
-    const page = await openPage(lanes, { host: drawing });
+    const page = await openPage(lanes);
     await page.evaluate(`document.querySelector('.nm-toggle').focus()`);
     await press(page, 'Tab');
     assert.equal(await page.evaluate(`document.activeElement.dataset.band`), 'actor:Buyer');
@@ -1035,6 +1179,134 @@ describe('the navigation map in a browser', { skip }, () => {
     // It closes with the focus on something behind it.
     await page.evaluate(`${drill('Buyer')}.click()`);
     assert.notEqual(await page.evaluate('document.activeElement.tagName'), 'BODY');
+    await assertClean(page);
+  });
+
+  const pressed = (page) => page.evaluate(`[...document.querySelectorAll('.nm-actor[aria-pressed=true] span')].map((one) => one.textContent)`);
+  const titles = (page) => page.evaluate(`[...document.querySelectorAll('.nm-sequence')].map((one) => one.textContent)`);
+
+  test('the row above shows one actor or all of them', async () => {
+    const page = await openPage(club);
+    assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.nm-actor')].map((one) => one.textContent)`), ['All4', 'Member3', 'Staff1']);
+    assert.deepEqual(await pressed(page), ['Member'], 'the first is open at the start');
+    assert.deepEqual(await titles(page), ['Find a free slot', 'Book a slot', 'Cancel a booking']);
+    await shot(page, 'actors');
+    await click(page, actor('All'));
+    assert.deepEqual(await pressed(page), ['All']);
+    assert.equal((await titles(page)).length, 4);
+    assert.deepEqual(await overlaps(page), []);
+    await shot(page, 'actors-both');
+    for (let twice = 0; twice < 2; twice++) {
+      await click(page, actor('Staff'));
+      assert.deepEqual([await pressed(page), await titles(page)], [['Staff'], ['Close a court']]);
+    }
+    await click(page, actor('Member'));
+    assert.equal((await titles(page)).length, 3, 'and they come back');
+    // The editor asks for a card of another actor.
+    await send(page, { revision: 2, title: 'Club', graph: club, focus: 'Staff.AllCourts' });
+    assert.deepEqual([await pressed(page), await marked(page)], [['Staff'], 'Staff.AllCourts']);
+    await assertClean(page);
+  });
+
+  test('a form has its command as it is written, Cancel beside it and what it returns below', async () => {
+    const page = await openPage(club, { open: 'Member.FreeSlots/Bookings.BookingService.bookSlot' });
+    assert.equal(await sheetTitle(page), 'Booking.bookSlot');
+    assert.deepEqual(await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-submit button')].map((one) => one.textContent)`), ['Booking.bookSlot', 'Cancel']);
+    assert.ok((await box(page, `${SHEET}.querySelector('.nm-results')`)).top >= (await box(page, `${SHEET}.querySelector('.nm-submit')`)).bottom);
+    await shot(page, 'form');
+    await click(page, `${SHEET}.querySelector('.nm-submit button')`);
+    assert.equal(await opened(page), 'Member.MyBookings', 'with one success, the command goes on');
+    await assertClean(page);
+  });
+
+  const lines = (page, selector) => page.evaluate(`[...${SHEET}.querySelectorAll('${selector}')].map((one) => one.textContent)`);
+
+  test('a screen that only asks for something to go on has a link to where it goes, and below it the query', async () => {
+    const page = await openPage(club, { open: 'Member.Courts' });
+    assert.deepEqual(await lines(page, '.nm-on li > *'), ['→ Free slots', 'Booking.listFreeSlots, with courtId, day']);
+    assert.equal(await page.evaluate(`${SHEET}.querySelectorAll('.nm-does').length`), 0, 'and no command');
+    await shot(page, 'two-screens');
+    await click(page, link('Free slots'));
+    assert.equal(await opened(page), 'Member.FreeSlots');
+    await assertClean(page);
+  });
+
+  // ---- what a screen says of its commands: a library, from its event models and its ZDL
+
+  test('a screen has its commands by state with all that they return, without scroll in a window 860 px high', async () => {
+    for (const theme of ['vscode-light', 'vscode-dark']) {
+      const page = await openPage(library, { theme, height: 860, focus: DAY, open: DAY, canOpenDiagrams: true });
+      assert.deepEqual(await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-group')].map((one) => [one.querySelector('h3').textContent, ...[...one.querySelectorAll('.nm-command')].map((each) => [...each.children].slice(0, 2).map((text) => text.textContent).join(' '))])`), [
+        ['When the Loan is ACTIVE', 'Loan.renewLoanFor in Renew for someone', 'Loan.returnLoan in Return a book'], ['When the Loan is OVERDUE', 'Loan.markLoanLost in Mark a book as lost'],
+      ]);
+      assert.deepEqual(await lines(page, '.nm-result'), [
+        '✓LoanRenewed → Loans of the day', '✕RenewalRejected', '✕BookReserved', '✕StaffNotAllowed', '✓LoanReturned → Loans of the day', '✕ReturnRejected', '✕StaffNotAllowed', '✓LoanLost → Loans of the day', '✕LossRejected', '✕StaffNotAllowed',
+      ]);
+      const tops = await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-result')].map((one) => Math.round(one.getBoundingClientRect().top))`);
+      assert.equal(new Set(tops).size, 10, 'one on each line');
+      const scroll = `document.querySelector('.nm-scroll')`;
+      assert.deepEqual(await page.evaluate(`[${scroll}.scrollHeight <= ${scroll}.clientHeight, document.querySelector('.nm-over').offsetWidth]`), [true, 720]);
+      assert.deepEqual(await lines(page, '.nm-notice'), []);
+      await shot(page, `library-${theme}`);
+      await assertClean(page);
+    }
+    const page = await openPage(library, { open: 'Reader.Books' });
+    await send(page, { revision: 2, focus: 'Reader.MyLoans' });
+    assert.deepEqual(await lines(page, '.nm-group > h3'), ['When the Loan is ACTIVE', 'When the Loan is REQUESTED or ACTIVE'], 'with several states, a group of its own');
+    await assertClean(page);
+  });
+
+  test('a result pressed on a screen leaves the form in what was walked, and one that stays opens it', async () => {
+    const page = await openPage(library, { open: 'Reader.MyLoans' });
+    await click(page, button('LoanRenewed'));
+    assert.deepEqual([await opened(page), await crumbs(page)], ['Reader.MyLoans', ['My loans', 'Loan.renewLoan', 'My loans']]);
+    await click(page, BACK);
+    assert.deepEqual([await sheetTitle(page), await crumbs(page)], ['Loan.renewLoan', ['My loans', 'Loan.renewLoan']]);
+    assert.match(await page.evaluate(`${SHEET}.textContent`), /Only when the Loan is ACTIVE/);
+    await click(page, BACK);
+    await click(page, button('RenewalRejected'));
+    assert.deepEqual([await sheetTitle(page), await page.evaluate(`document.querySelector('.nm-said').textContent`)], ['Loan.renewLoan', 'RenewalRejected: the person stays on this form.']);
+    assert.match(await page.evaluate(`${button('RenewalRejected')}.textContent`), /stays on this form/);
+    await shot(page, 'library-form');
+    await assertClean(page);
+  });
+
+  test('a failure with a screen of its own says which, and a command in no ZDL is named, with marks that say nothing', async () => {
+    const page = await openPage(library, { open: 'Reader.Books', canOpenDiagrams: true });
+    assert.deepEqual(await lines(page, '.nm-result'), ['✓BookBorrowed → My loans', '✕BookUnavailable → Waiting list', '•BookSuggested → Books']);
+    assert.deepEqual(await lines(page, '.nm-notice'), ['Suggestions.suggestBook is in no ZDL: its errors and states are not known.']);
+    assert.deepEqual(await lines(page, '.nm-on li > *'), ['→ Opening hours', 'Branch.getOpeningHours, with branchId, day · in See the opening hours']);
+    await shot(page, 'library-books');
+    await click(page, button('BookUnavailable'));
+    assert.deepEqual(await crumbs(page), ['Books', 'Loan.borrowBook', 'Waiting list']);
+    await click(page, BACK);
+    assert.deepEqual(await lines(page, '.nm-notice'), [], 'not in the form of one that is in a ZDL');
+    await click(page, BACK);
+    await click(page, button('Suggestions.suggestBook'));
+    assert.deepEqual([await lines(page, '.nm-notice'), await page.evaluate(`${from('diagram')}`)], [['Suggestions.suggestBook is in no ZDL: its errors and states are not known.'], null]);
+    await press(page, 'Escape');
+    assert.equal(await page.evaluate(`${card('Reader.Books/Suggestions.suggestBook')}.querySelector('.nm-mark').textContent`), '•', 'on the map too');
+    await assertClean(page);
+  });
+
+  test('without a ZDL there is one notice on each screen, and no states, marks of success nor diagrams', async () => {
+    const page = await openPage(libraryWithoutZdl, { canOpenDiagrams: true });
+    const notice = ['Without a ZDL, errors and states are not known.'];
+    for (const { id, title } of libraryWithoutZdl.screens) {
+      await click(page, actor(id.split('.')[0]));
+      await openCard(page, id);
+      const hasCommands = libraryWithoutZdl.actions.some((one) => one.screen === id);
+      assert.deepEqual(await lines(page, '.nm-notice'), hasCommands ? notice : [], title);
+      assert.ok((await page.evaluate(`[...${SHEET}.querySelectorAll('.nm-mark')].map((one) => one.textContent)`)).every((mark) => mark === '•'));
+      assert.equal(await page.evaluate(`${SHEET}.querySelectorAll('.nm-group > h3, ${DIAGRAM}').length`), 0);
+      if (id === DAY) await shot(page, 'library-em');
+      await press(page, 'Escape');
+    }
+    await click(page, actor('All'));
+    assert.deepEqual(await page.evaluate(`[...new Set([...document.querySelectorAll('.nm-card .nm-mark')].map((one) => one.textContent))].sort()`), ['•', '→']);
+    await shot(page, 'library-em-map');
+    await openCard(page, 'Reader.MyLoans/Loan.renewLoan');
+    assert.deepEqual(await lines(page, '.nm-notice'), notice, 'and in the form');
     await assertClean(page);
   });
 

@@ -1,0 +1,944 @@
+{
+  "screens": [
+    {
+      "id": "Member.Courts",
+      "actor": "Member",
+      "actorTitle": "Member",
+      "title": "Courts",
+      "origin": "model",
+      "isEntry": true,
+      "views": [
+        "Bookings.CourtService.listCourts"
+      ],
+      "actions": [],
+      "journeys": [
+        "Find a free slot"
+      ],
+      "sources": [
+        {
+          "file": "file:///club/docs/eventmodeling/member.md",
+          "line": 9,
+          "column": 10,
+          "endColumn": 23
+        }
+      ]
+    },
+    {
+      "id": "Member.FreeSlots",
+      "actor": "Member",
+      "actorTitle": "Member",
+      "title": "Free slots",
+      "origin": "model",
+      "isEntry": true,
+      "views": [
+        "Bookings.BookingService.listFreeSlots"
+      ],
+      "actions": [
+        "Member.FreeSlots/Bookings.BookingService.bookSlot"
+      ],
+      "journeys": [
+        "Find a free slot",
+        "Book a slot"
+      ],
+      "sources": [
+        {
+          "file": "file:///club/docs/eventmodeling/member.md",
+          "line": 11,
+          "column": 10,
+          "endColumn": 26
+        },
+        {
+          "file": "file:///club/docs/eventmodeling/member.md",
+          "line": 19,
+          "column": 10,
+          "endColumn": 26
+        }
+      ]
+    },
+    {
+      "id": "Member.MyBookings",
+      "actor": "Member",
+      "actorTitle": "Member",
+      "title": "My bookings",
+      "origin": "model",
+      "isEntry": true,
+      "views": [
+        "Bookings.BookingService.listMyBookings"
+      ],
+      "actions": [
+        "Member.MyBookings/Bookings.BookingService.cancelBooking"
+      ],
+      "journeys": [
+        "Book a slot",
+        "Cancel a booking"
+      ],
+      "sources": [
+        {
+          "file": "file:///club/docs/eventmodeling/member.md",
+          "line": 23,
+          "column": 10,
+          "endColumn": 27
+        },
+        {
+          "file": "file:///club/docs/eventmodeling/member.md",
+          "line": 31,
+          "column": 10,
+          "endColumn": 27
+        },
+        {
+          "file": "file:///club/docs/eventmodeling/member.md",
+          "line": 35,
+          "column": 10,
+          "endColumn": 27
+        }
+      ]
+    },
+    {
+      "id": "Staff.AllCourts",
+      "actor": "Staff",
+      "actorTitle": "Staff",
+      "title": "All courts",
+      "origin": "model",
+      "isEntry": true,
+      "views": [
+        "Bookings.CourtService.listCourts"
+      ],
+      "actions": [
+        "Staff.AllCourts/Bookings.CourtService.closeCourt"
+      ],
+      "journeys": [
+        "Close a court"
+      ],
+      "sources": [
+        {
+          "file": "file:///club/docs/eventmodeling/staff.md",
+          "line": 9,
+          "column": 10,
+          "endColumn": 25
+        },
+        {
+          "file": "file:///club/docs/eventmodeling/staff.md",
+          "line": 13,
+          "column": 10,
+          "endColumn": 25
+        }
+      ]
+    }
+  ],
+  "sequences": [
+    {
+      "name": "Find a free slot",
+      "file": "file:///club/docs/eventmodeling/member.md",
+      "actor": "Member",
+      "steps": [
+        "Member.Courts",
+        "Member.FreeSlots"
+      ]
+    },
+    {
+      "name": "Book a slot",
+      "file": "file:///club/docs/eventmodeling/member.md",
+      "actor": "Member",
+      "steps": [
+        "Member.FreeSlots",
+        "Member.FreeSlots/Bookings.BookingService.bookSlot",
+        "Member.MyBookings"
+      ]
+    },
+    {
+      "name": "Cancel a booking",
+      "file": "file:///club/docs/eventmodeling/member.md",
+      "actor": "Member",
+      "steps": [
+        "Member.MyBookings",
+        "Member.MyBookings/Bookings.BookingService.cancelBooking",
+        "Member.MyBookings"
+      ]
+    },
+    {
+      "name": "Close a court",
+      "file": "file:///club/docs/eventmodeling/staff.md",
+      "actor": "Staff",
+      "steps": [
+        "Staff.AllCourts",
+        "Staff.AllCourts/Bookings.CourtService.closeCourt",
+        "Staff.AllCourts"
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "Member.FreeSlots/Bookings.BookingService.bookSlot",
+      "screen": "Member.FreeSlots",
+      "command": "Bookings.BookingService.bookSlot",
+      "module": "Bookings",
+      "service": "BookingService",
+      "aggregate": "Booking",
+      "name": "bookSlot",
+      "label": "Booking.bookSlot",
+      "title": "Book slot",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "states": [],
+      "input": [
+        {
+          "name": "courtId",
+          "title": "Court id",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": [],
+          "origin": "shown"
+        },
+        {
+          "name": "day",
+          "title": "Day",
+          "type": "LocalDate",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": [],
+          "origin": "typed"
+        },
+        {
+          "name": "players",
+          "title": "Players",
+          "type": "Integer",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": [],
+          "origin": "typed"
+        }
+      ],
+      "results": [
+        {
+          "kind": "view",
+          "name": "listMyBookings",
+          "title": "My bookings",
+          "description": null,
+          "to": "Member.MyBookings",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": "redirect"
+        },
+        {
+          "kind": "error",
+          "name": "SlotTaken",
+          "title": "Slot taken",
+          "description": null,
+          "to": null,
+          "staysOnForm": true,
+          "page": null,
+          "arrival": null
+        },
+        {
+          "kind": "error",
+          "name": "TooManyBookings",
+          "title": "Too many bookings",
+          "description": null,
+          "to": null,
+          "staysOnForm": true,
+          "page": null,
+          "arrival": null
+        }
+      ],
+      "journeys": [
+        "Book a slot"
+      ],
+      "sources": [
+        {
+          "file": "file:///club/docs/eventmodeling/member.md",
+          "line": 20,
+          "column": 11,
+          "endColumn": 27
+        }
+      ],
+      "zdl": {
+        "file": "file:///club/docs/models/club.zdl",
+        "line": 21,
+        "column": 11,
+        "endColumn": 19
+      }
+    },
+    {
+      "id": "Member.MyBookings/Bookings.BookingService.cancelBooking",
+      "screen": "Member.MyBookings",
+      "command": "Bookings.BookingService.cancelBooking",
+      "module": "Bookings",
+      "service": "BookingService",
+      "aggregate": "Booking",
+      "name": "cancelBooking",
+      "label": "Booking.cancelBooking",
+      "title": "Cancel booking",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "states": [
+        "CONFIRMED"
+      ],
+      "input": [
+        {
+          "name": "id",
+          "title": "Id",
+          "type": null,
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": [],
+          "origin": "shown"
+        }
+      ],
+      "results": [
+        {
+          "kind": "view",
+          "name": "listMyBookings",
+          "title": "My bookings",
+          "description": null,
+          "to": "Member.MyBookings",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": "redirect"
+        }
+      ],
+      "journeys": [
+        "Cancel a booking"
+      ],
+      "sources": [
+        {
+          "file": "file:///club/docs/eventmodeling/member.md",
+          "line": 32,
+          "column": 11,
+          "endColumn": 32
+        }
+      ],
+      "zdl": {
+        "file": "file:///club/docs/models/club.zdl",
+        "line": 24,
+        "column": 11,
+        "endColumn": 24
+      }
+    },
+    {
+      "id": "Staff.AllCourts/Bookings.CourtService.closeCourt",
+      "screen": "Staff.AllCourts",
+      "command": "Bookings.CourtService.closeCourt",
+      "module": "Bookings",
+      "service": "CourtService",
+      "aggregate": "Court",
+      "name": "closeCourt",
+      "label": "Court.closeCourt",
+      "title": "Close court",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "states": [],
+      "input": [
+        {
+          "name": "id",
+          "title": "Id",
+          "type": null,
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": [],
+          "origin": "shown"
+        }
+      ],
+      "results": [
+        {
+          "kind": "view",
+          "name": "listCourts",
+          "title": "Courts",
+          "description": null,
+          "to": "Staff.AllCourts",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": "redirect"
+        }
+      ],
+      "journeys": [
+        "Close a court"
+      ],
+      "sources": [
+        {
+          "file": "file:///club/docs/eventmodeling/staff.md",
+          "line": 10,
+          "column": 11,
+          "endColumn": 27
+        }
+      ],
+      "zdl": {
+        "file": "file:///club/docs/models/club.zdl",
+        "line": 17,
+        "column": 11,
+        "endColumn": 21
+      }
+    }
+  ],
+  "views": [
+    {
+      "id": "Bookings.CourtService.listCourts",
+      "module": "Bookings",
+      "service": "CourtService",
+      "name": "listCourts",
+      "label": "Court.listCourts",
+      "title": "Courts",
+      "description": null,
+      "kind": "list",
+      "fieldsFrom": "zdl",
+      "type": "CourtView",
+      "input": [],
+      "output": [
+        {
+          "name": "courtId",
+          "title": "Court id",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "name",
+          "title": "Name",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "sources": [
+        {
+          "file": "file:///club/docs/eventmodeling/member.md",
+          "line": 8,
+          "column": 11,
+          "endColumn": 27
+        },
+        {
+          "file": "file:///club/docs/eventmodeling/staff.md",
+          "line": 8,
+          "column": 11,
+          "endColumn": 27
+        },
+        {
+          "file": "file:///club/docs/eventmodeling/staff.md",
+          "line": 12,
+          "column": 11,
+          "endColumn": 27
+        }
+      ],
+      "zdl": {
+        "file": "file:///club/docs/models/club.zdl",
+        "line": 16,
+        "column": 10,
+        "endColumn": 20
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class service[\"CourtService\"]\n    class service {\n        <<service>>\n        @get\n        listCourts() CourtView#91;#93;\n    }\n    class output[\"CourtView\"]\n    class output {\n        <<output>>\n        courtId String\n        name String\n    }\n    service --> output : returns\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "Bookings.BookingService.listFreeSlots",
+      "module": "Bookings",
+      "service": "BookingService",
+      "name": "listFreeSlots",
+      "label": "Booking.listFreeSlots",
+      "title": "Free slots",
+      "description": null,
+      "kind": "list",
+      "fieldsFrom": "zdl",
+      "type": "FreeSlot",
+      "input": [
+        {
+          "name": "courtId",
+          "title": "Court id",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "day",
+          "title": "Day",
+          "type": "LocalDate",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "output": [
+        {
+          "name": "courtId",
+          "title": "Court id",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "startsAt",
+          "title": "Starts at",
+          "type": "LocalDateTime",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "sources": [
+        {
+          "file": "file:///club/docs/eventmodeling/member.md",
+          "line": 10,
+          "column": 11,
+          "endColumn": 32
+        }
+      ],
+      "zdl": {
+        "file": "file:///club/docs/models/club.zdl",
+        "line": 20,
+        "column": 10,
+        "endColumn": 23
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class input[\"SlotFilter\"]\n    class input {\n        <<input>>\n        courtId String\n        day LocalDate\n    }\n    class service[\"BookingService\"]\n    class service {\n        <<service>>\n        @get\n        listFreeSlots(SlotFilter) FreeSlot#91;#93;\n    }\n    class output[\"FreeSlot\"]\n    class output {\n        <<output>>\n        courtId String\n        startsAt LocalDateTime\n    }\n    input --> service\n    service --> output : returns\n    style input fill:#dcfce7,stroke:#15803d,color:#111111\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "Bookings.BookingService.listMyBookings",
+      "module": "Bookings",
+      "service": "BookingService",
+      "name": "listMyBookings",
+      "label": "Booking.listMyBookings",
+      "title": "My bookings",
+      "description": null,
+      "kind": "list",
+      "fieldsFrom": "zdl",
+      "type": "Booking",
+      "input": [],
+      "output": [
+        {
+          "name": "courtId",
+          "title": "Court id",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "day",
+          "title": "Day",
+          "type": "LocalDate",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "status",
+          "title": "Status",
+          "type": "BookingStatus",
+          "isList": false,
+          "required": true,
+          "values": [
+            "CONFIRMED",
+            "CANCELLED"
+          ],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "sources": [
+        {
+          "file": "file:///club/docs/eventmodeling/member.md",
+          "line": 22,
+          "column": 11,
+          "endColumn": 33
+        },
+        {
+          "file": "file:///club/docs/eventmodeling/member.md",
+          "line": 34,
+          "column": 11,
+          "endColumn": 33
+        }
+      ],
+      "zdl": {
+        "file": "file:///club/docs/models/club.zdl",
+        "line": 22,
+        "column": 10,
+        "endColumn": 24
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class service[\"BookingService\"]\n    class service {\n        <<service>>\n        @get\n        listMyBookings() Booking#91;#93;\n    }\n    class output[\"Booking\"]\n    class output {\n        <<output>>\n        courtId String\n        day LocalDate\n        status BookingStatus\n    }\n    class type_1[\"BookingStatus\"]\n    class type_1 {\n        <<enumeration>>\n        CONFIRMED\n        CANCELLED\n    }\n    service --> output : returns\n    output --> type_1 : status\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style type_1 fill:#f2f2f2,stroke:#333333,color:#111111\n"
+    }
+  ],
+  "commands": [
+    {
+      "id": "Bookings.BookingService.bookSlot",
+      "module": "Bookings",
+      "service": "BookingService",
+      "aggregate": "Booking",
+      "name": "bookSlot",
+      "title": "Book slot",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "input": [
+        {
+          "name": "courtId",
+          "title": "Court id",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "day",
+          "title": "Day",
+          "type": "LocalDate",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "players",
+          "title": "Players",
+          "type": "Integer",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "actions": [
+        "Member.FreeSlots/Bookings.BookingService.bookSlot"
+      ],
+      "sources": [
+        {
+          "file": "file:///club/docs/eventmodeling/member.md",
+          "line": 20,
+          "column": 11,
+          "endColumn": 27
+        }
+      ],
+      "zdl": {
+        "file": "file:///club/docs/models/club.zdl",
+        "line": 21,
+        "column": 11,
+        "endColumn": 19
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class input[\"BookSlot\"]\n    class input {\n        <<input>>\n        courtId String\n        day LocalDate\n        players Integer\n    }\n    class service[\"BookingService\"]\n    class service {\n        <<service>>\n        @post\n        bookSlot(BookSlot) Booking\n    }\n    class output[\"Booking\"]\n    class output {\n        <<output>>\n        courtId String\n        day LocalDate\n        status BookingStatus\n    }\n    class errors[\"Errors\"]\n    class errors {\n        <<errors>>\n        SlotTaken\n        TooManyBookings\n    }\n    class event_0[\"BookingConfirmed\"]\n    class event_0 {\n        <<event>>\n        bookingId String\n    }\n    class type_3[\"BookingStatus\"]\n    class type_3 {\n        <<enumeration>>\n        CONFIRMED\n        CANCELLED\n    }\n    input --> service\n    service --> output : returns\n    service --> errors : or fails with\n    service --> event_0 : publishes\n    output --> type_3 : status\n    style input fill:#dcfce7,stroke:#15803d,color:#111111\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style errors fill:#fee2e2,stroke:#b91c1c,color:#111111\n    style event_0 fill:#ffedd5,stroke:#c2410c,color:#111111\n    style type_3 fill:#f2f2f2,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "Bookings.BookingService.cancelBooking",
+      "module": "Bookings",
+      "service": "BookingService",
+      "aggregate": "Booking",
+      "name": "cancelBooking",
+      "title": "Cancel booking",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "input": [
+        {
+          "name": "id",
+          "title": "Id",
+          "type": null,
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "actions": [
+        "Member.MyBookings/Bookings.BookingService.cancelBooking"
+      ],
+      "sources": [
+        {
+          "file": "file:///club/docs/eventmodeling/member.md",
+          "line": 32,
+          "column": 11,
+          "endColumn": 32
+        }
+      ],
+      "zdl": {
+        "file": "file:///club/docs/models/club.zdl",
+        "line": 24,
+        "column": 11,
+        "endColumn": 24
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class service[\"BookingService\"]\n    class service {\n        <<service>>\n        @transition#40;from: CONFIRMED, to: CANCELLED#41;\n        @post\n        cancelBooking(id) Booking\n    }\n    class output[\"Booking\"]\n    class output {\n        <<output>>\n        courtId String\n        day LocalDate\n        status BookingStatus\n    }\n    class event_0[\"BookingCancelled\"]\n    class event_0 {\n        <<event>>\n        bookingId String\n    }\n    class type_2[\"BookingStatus\"]\n    class type_2 {\n        <<enumeration>>\n        CONFIRMED\n        CANCELLED\n    }\n    service --> output : returns\n    service --> event_0 : publishes\n    output --> type_2 : status\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style event_0 fill:#ffedd5,stroke:#c2410c,color:#111111\n    style type_2 fill:#f2f2f2,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "Bookings.CourtService.closeCourt",
+      "module": "Bookings",
+      "service": "CourtService",
+      "aggregate": "Court",
+      "name": "closeCourt",
+      "title": "Close court",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "input": [
+        {
+          "name": "id",
+          "title": "Id",
+          "type": null,
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "actions": [
+        "Staff.AllCourts/Bookings.CourtService.closeCourt"
+      ],
+      "sources": [
+        {
+          "file": "file:///club/docs/eventmodeling/staff.md",
+          "line": 10,
+          "column": 11,
+          "endColumn": 27
+        }
+      ],
+      "zdl": {
+        "file": "file:///club/docs/models/club.zdl",
+        "line": 17,
+        "column": 11,
+        "endColumn": 21
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class service[\"CourtService\"]\n    class service {\n        <<service>>\n        @post\n        closeCourt(id) Court\n    }\n    class output[\"Court\"]\n    class output {\n        <<output>>\n        name String\n        surface String\n    }\n    class event_0[\"CourtClosed\"]\n    class event_0 {\n        <<event>>\n        courtId String\n    }\n    service --> output : returns\n    service --> event_0 : publishes\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style event_0 fill:#ffedd5,stroke:#c2410c,color:#111111\n"
+    }
+  ],
+  "events": [
+    {
+      "id": "Bookings.BookingConfirmed",
+      "module": "Bookings",
+      "name": "BookingConfirmed",
+      "title": "Booking confirmed",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "fields": [
+        {
+          "name": "bookingId",
+          "title": "Booking id",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "reactions": [],
+      "sources": [
+        {
+          "file": "file:///club/docs/eventmodeling/member.md",
+          "line": 21,
+          "column": 11,
+          "endColumn": 35
+        }
+      ],
+      "zdl": {
+        "file": "file:///club/docs/models/club.zdl",
+        "line": 27,
+        "column": 7,
+        "endColumn": 23
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    class BookingConfirmed {\n        <<event>>\n        String bookingId\n    }\n    style BookingConfirmed fill:#ffe0bf,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "Bookings.BookingCancelled",
+      "module": "Bookings",
+      "name": "BookingCancelled",
+      "title": "Booking cancelled",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "fields": [
+        {
+          "name": "bookingId",
+          "title": "Booking id",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "reactions": [],
+      "sources": [
+        {
+          "file": "file:///club/docs/eventmodeling/member.md",
+          "line": 33,
+          "column": 11,
+          "endColumn": 35
+        }
+      ],
+      "zdl": {
+        "file": "file:///club/docs/models/club.zdl",
+        "line": 28,
+        "column": 7,
+        "endColumn": 23
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    class BookingCancelled {\n        <<event>>\n        String bookingId\n    }\n    style BookingCancelled fill:#ffe0bf,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "Bookings.CourtClosed",
+      "module": "Bookings",
+      "name": "CourtClosed",
+      "title": "Court closed",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "fields": [
+        {
+          "name": "courtId",
+          "title": "Court id",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "reactions": [],
+      "sources": [
+        {
+          "file": "file:///club/docs/eventmodeling/staff.md",
+          "line": 11,
+          "column": 11,
+          "endColumn": 28
+        }
+      ],
+      "zdl": {
+        "file": "file:///club/docs/models/club.zdl",
+        "line": 29,
+        "column": 7,
+        "endColumn": 18
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    class CourtClosed {\n        <<event>>\n        String courtId\n    }\n    style CourtClosed fill:#ffe0bf,stroke:#333333,color:#111111\n"
+    }
+  ],
+  "flows": [
+    {
+      "from": "Bookings.BookingService.bookSlot",
+      "to": "Bookings.BookingConfirmed",
+      "kind": "publishes"
+    },
+    {
+      "from": "Bookings.BookingService.bookSlot",
+      "to": "Bookings.BookingService.listMyBookings",
+      "kind": "shows"
+    },
+    {
+      "from": "Bookings.BookingService.cancelBooking",
+      "to": "Bookings.BookingCancelled",
+      "kind": "publishes"
+    },
+    {
+      "from": "Bookings.BookingService.cancelBooking",
+      "to": "Bookings.BookingService.listMyBookings",
+      "kind": "shows"
+    },
+    {
+      "from": "Bookings.CourtService.closeCourt",
+      "to": "Bookings.CourtClosed",
+      "kind": "publishes"
+    },
+    {
+      "from": "Bookings.CourtService.closeCourt",
+      "to": "Bookings.CourtService.listCourts",
+      "kind": "shows"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Member.FreeSlots",
+      "to": "Member.FreeSlots/Bookings.BookingService.bookSlot",
+      "kind": "action",
+      "names": []
+    },
+    {
+      "from": "Member.MyBookings",
+      "to": "Member.MyBookings/Bookings.BookingService.cancelBooking",
+      "kind": "action",
+      "names": []
+    },
+    {
+      "from": "Staff.AllCourts",
+      "to": "Staff.AllCourts/Bookings.CourtService.closeCourt",
+      "kind": "action",
+      "names": []
+    },
+    {
+      "from": "Member.FreeSlots/Bookings.BookingService.bookSlot",
+      "to": "Member.MyBookings",
+      "kind": "success",
+      "names": [
+        "listMyBookings"
+      ]
+    },
+    {
+      "from": "Member.MyBookings/Bookings.BookingService.cancelBooking",
+      "to": "Member.MyBookings",
+      "kind": "success",
+      "names": [
+        "listMyBookings"
+      ]
+    },
+    {
+      "from": "Staff.AllCourts/Bookings.CourtService.closeCourt",
+      "to": "Staff.AllCourts",
+      "kind": "success",
+      "names": [
+        "listCourts"
+      ]
+    },
+    {
+      "from": "Member.Courts",
+      "to": "Member.FreeSlots",
+      "kind": "next",
+      "names": [
+        "Find a free slot"
+      ]
+    }
+  ],
+  "unused": [],
+  "findings": [],
+  "files": [
+    {
+      "file": "file:///club/docs/eventmodeling/member.md",
+      "state": "read"
+    },
+    {
+      "file": "file:///club/docs/eventmodeling/staff.md",
+      "state": "read"
+    }
+  ]
+}

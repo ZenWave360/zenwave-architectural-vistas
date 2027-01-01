@@ -1,0 +1,1889 @@
+{
+  "screens": [
+    {
+      "id": "Reader.Books",
+      "actor": "Reader",
+      "actorTitle": "Reader",
+      "title": "Books",
+      "origin": "model",
+      "isEntry": true,
+      "views": [
+        "Loans.CatalogueService.listBooks"
+      ],
+      "actions": [
+        "Reader.Books/Loans.LoanService.borrowBook",
+        "Reader.Books/Suggestions.suggestBook"
+      ],
+      "journeys": [
+        "Borrow a book",
+        "See the opening hours",
+        "Suggest a book"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 9,
+          "column": 10,
+          "endColumn": 22
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 23,
+          "column": 10,
+          "endColumn": 22
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 57,
+          "column": 10,
+          "endColumn": 22
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 60,
+          "column": 10,
+          "endColumn": 22
+        }
+      ]
+    },
+    {
+      "id": "Reader.MyLoans",
+      "actor": "Reader",
+      "actorTitle": "Reader",
+      "title": "My loans",
+      "origin": "model",
+      "isEntry": true,
+      "views": [
+        "Loans.LoanService.listMyLoans"
+      ],
+      "actions": [
+        "Reader.MyLoans/Loans.LoanService.renewLoan",
+        "Reader.MyLoans/Loans.LoanService.cancelLoan"
+      ],
+      "journeys": [
+        "Borrow a book",
+        "Renew a loan",
+        "Cancel a loan"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 13,
+          "column": 10,
+          "endColumn": 24
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 33,
+          "column": 10,
+          "endColumn": 24
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 37,
+          "column": 10,
+          "endColumn": 24
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 45,
+          "column": 10,
+          "endColumn": 24
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 49,
+          "column": 10,
+          "endColumn": 24
+        }
+      ]
+    },
+    {
+      "id": "Reader.WaitingList",
+      "actor": "Reader",
+      "actorTitle": "Reader",
+      "title": "Waiting list",
+      "origin": "model",
+      "isEntry": false,
+      "views": [],
+      "actions": [],
+      "journeys": [
+        "Borrow a book"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 15,
+          "column": 10,
+          "endColumn": 28
+        }
+      ]
+    },
+    {
+      "id": "Reader.OpeningHours",
+      "actor": "Reader",
+      "actorTitle": "Reader",
+      "title": "Opening hours",
+      "origin": "model",
+      "isEntry": false,
+      "views": [
+        "Loans.BranchService.getOpeningHours"
+      ],
+      "actions": [],
+      "journeys": [
+        "See the opening hours"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 25,
+          "column": 10,
+          "endColumn": 29
+        }
+      ]
+    },
+    {
+      "id": "Staff.LoansOfTheDay",
+      "actor": "Staff",
+      "actorTitle": "Staff",
+      "title": "Loans of the day",
+      "origin": "model",
+      "isEntry": true,
+      "views": [
+        "Loans.LoanService.listDayLoans"
+      ],
+      "actions": [
+        "Staff.LoansOfTheDay/Loans.LoanService.renewLoanFor",
+        "Staff.LoansOfTheDay/Loans.LoanService.returnLoan",
+        "Staff.LoansOfTheDay/Loans.LoanService.markLoanLost"
+      ],
+      "journeys": [
+        "Renew for someone",
+        "Return a book",
+        "Mark a book as lost"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 9,
+          "column": 10,
+          "endColumn": 29
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 13,
+          "column": 10,
+          "endColumn": 29
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 21,
+          "column": 10,
+          "endColumn": 29
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 25,
+          "column": 10,
+          "endColumn": 29
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 33,
+          "column": 10,
+          "endColumn": 29
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 37,
+          "column": 10,
+          "endColumn": 29
+        }
+      ]
+    }
+  ],
+  "sequences": [
+    {
+      "name": "Borrow a book",
+      "file": "file:///library/docs/eventmodeling/reader.md",
+      "actor": "Reader",
+      "steps": [
+        "Reader.Books",
+        "Reader.Books/Loans.LoanService.borrowBook",
+        "Reader.MyLoans",
+        "Reader.WaitingList"
+      ]
+    },
+    {
+      "name": "See the opening hours",
+      "file": "file:///library/docs/eventmodeling/reader.md",
+      "actor": "Reader",
+      "steps": [
+        "Reader.Books",
+        "Reader.OpeningHours"
+      ]
+    },
+    {
+      "name": "Renew a loan",
+      "file": "file:///library/docs/eventmodeling/reader.md",
+      "actor": "Reader",
+      "steps": [
+        "Reader.MyLoans",
+        "Reader.MyLoans/Loans.LoanService.renewLoan",
+        "Reader.MyLoans"
+      ]
+    },
+    {
+      "name": "Cancel a loan",
+      "file": "file:///library/docs/eventmodeling/reader.md",
+      "actor": "Reader",
+      "steps": [
+        "Reader.MyLoans",
+        "Reader.MyLoans/Loans.LoanService.cancelLoan",
+        "Reader.MyLoans"
+      ]
+    },
+    {
+      "name": "Suggest a book",
+      "file": "file:///library/docs/eventmodeling/reader.md",
+      "actor": "Reader",
+      "steps": [
+        "Reader.Books",
+        "Reader.Books/Suggestions.suggestBook",
+        "Reader.Books"
+      ]
+    },
+    {
+      "name": "Renew for someone",
+      "file": "file:///library/docs/eventmodeling/staff.md",
+      "actor": "Staff",
+      "steps": [
+        "Staff.LoansOfTheDay",
+        "Staff.LoansOfTheDay/Loans.LoanService.renewLoanFor",
+        "Staff.LoansOfTheDay"
+      ]
+    },
+    {
+      "name": "Return a book",
+      "file": "file:///library/docs/eventmodeling/staff.md",
+      "actor": "Staff",
+      "steps": [
+        "Staff.LoansOfTheDay",
+        "Staff.LoansOfTheDay/Loans.LoanService.returnLoan",
+        "Staff.LoansOfTheDay"
+      ]
+    },
+    {
+      "name": "Mark a book as lost",
+      "file": "file:///library/docs/eventmodeling/staff.md",
+      "actor": "Staff",
+      "steps": [
+        "Staff.LoansOfTheDay",
+        "Staff.LoansOfTheDay/Loans.LoanService.markLoanLost",
+        "Staff.LoansOfTheDay"
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "Reader.Books/Loans.LoanService.borrowBook",
+      "screen": "Reader.Books",
+      "command": "Loans.LoanService.borrowBook",
+      "module": "Loans",
+      "service": "LoanService",
+      "aggregate": "Loan",
+      "name": "borrowBook",
+      "label": "Loan.borrowBook",
+      "title": "Borrow book",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "states": [],
+      "input": [
+        {
+          "name": "bookId",
+          "title": "Book id",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": [],
+          "origin": "shown"
+        },
+        {
+          "name": "days",
+          "title": "Days",
+          "type": "Integer",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": [],
+          "origin": "typed"
+        }
+      ],
+      "results": [
+        {
+          "kind": "view",
+          "name": "listMyLoans",
+          "title": "My loans",
+          "description": null,
+          "to": "Reader.MyLoans",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": "redirect",
+          "isFailure": false
+        },
+        {
+          "kind": "event",
+          "name": "BookUnavailable",
+          "title": "Book unavailable",
+          "description": null,
+          "to": "Reader.WaitingList",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": null,
+          "isFailure": true
+        }
+      ],
+      "journeys": [
+        "Borrow a book"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 10,
+          "column": 11,
+          "endColumn": 26
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 26,
+        "column": 11,
+        "endColumn": 21
+      }
+    },
+    {
+      "id": "Reader.MyLoans/Loans.LoanService.renewLoan",
+      "screen": "Reader.MyLoans",
+      "command": "Loans.LoanService.renewLoan",
+      "module": "Loans",
+      "service": "LoanService",
+      "aggregate": "Loan",
+      "name": "renewLoan",
+      "label": "Loan.renewLoan",
+      "title": "Renew loan",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "states": [
+        "ACTIVE"
+      ],
+      "input": [
+        {
+          "name": "id",
+          "title": "Id",
+          "type": null,
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": [],
+          "origin": "shown"
+        }
+      ],
+      "results": [
+        {
+          "kind": "view",
+          "name": "listMyLoans",
+          "title": "My loans",
+          "description": null,
+          "to": "Reader.MyLoans",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": "redirect",
+          "isFailure": false
+        },
+        {
+          "kind": "error",
+          "name": "RenewalRejected",
+          "title": "Renewal rejected",
+          "description": null,
+          "to": null,
+          "staysOnForm": true,
+          "page": null,
+          "arrival": null,
+          "isFailure": true
+        },
+        {
+          "kind": "error",
+          "name": "BookReserved",
+          "title": "Book reserved",
+          "description": null,
+          "to": null,
+          "staysOnForm": true,
+          "page": null,
+          "arrival": null,
+          "isFailure": true
+        }
+      ],
+      "journeys": [
+        "Renew a loan"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 34,
+          "column": 11,
+          "endColumn": 25
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 28,
+        "column": 11,
+        "endColumn": 20
+      }
+    },
+    {
+      "id": "Reader.MyLoans/Loans.LoanService.cancelLoan",
+      "screen": "Reader.MyLoans",
+      "command": "Loans.LoanService.cancelLoan",
+      "module": "Loans",
+      "service": "LoanService",
+      "aggregate": "Loan",
+      "name": "cancelLoan",
+      "label": "Loan.cancelLoan",
+      "title": "Cancel loan",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "states": [
+        "REQUESTED",
+        "ACTIVE"
+      ],
+      "input": [
+        {
+          "name": "id",
+          "title": "Id",
+          "type": null,
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": [],
+          "origin": "shown"
+        }
+      ],
+      "results": [
+        {
+          "kind": "view",
+          "name": "listMyLoans",
+          "title": "My loans",
+          "description": null,
+          "to": "Reader.MyLoans",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": "redirect",
+          "isFailure": false
+        }
+      ],
+      "journeys": [
+        "Cancel a loan"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 46,
+          "column": 11,
+          "endColumn": 26
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 36,
+        "column": 11,
+        "endColumn": 21
+      }
+    },
+    {
+      "id": "Reader.Books/Suggestions.suggestBook",
+      "screen": "Reader.Books",
+      "command": "Suggestions.suggestBook",
+      "module": "Suggestions",
+      "service": null,
+      "aggregate": null,
+      "name": "suggestBook",
+      "label": "Suggestions.suggestBook",
+      "title": "Suggest book",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "states": [],
+      "input": [],
+      "results": [
+        {
+          "kind": "event",
+          "name": "BookSuggested",
+          "title": "Book suggested",
+          "description": null,
+          "to": "Reader.Books",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": null,
+          "isFailure": false
+        }
+      ],
+      "journeys": [
+        "Suggest a book"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 58,
+          "column": 11,
+          "endColumn": 34
+        }
+      ],
+      "zdl": null
+    },
+    {
+      "id": "Staff.LoansOfTheDay/Loans.LoanService.renewLoanFor",
+      "screen": "Staff.LoansOfTheDay",
+      "command": "Loans.LoanService.renewLoanFor",
+      "module": "Loans",
+      "service": "LoanService",
+      "aggregate": "Loan",
+      "name": "renewLoanFor",
+      "label": "Loan.renewLoanFor",
+      "title": "Renew loan for",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "states": [
+        "ACTIVE"
+      ],
+      "input": [
+        {
+          "name": "id",
+          "title": "Id",
+          "type": null,
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": [],
+          "origin": "shown"
+        }
+      ],
+      "results": [
+        {
+          "kind": "view",
+          "name": "listDayLoans",
+          "title": "Day loans",
+          "description": null,
+          "to": "Staff.LoansOfTheDay",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": "redirect",
+          "isFailure": false
+        },
+        {
+          "kind": "error",
+          "name": "RenewalRejected",
+          "title": "Renewal rejected",
+          "description": null,
+          "to": null,
+          "staysOnForm": true,
+          "page": null,
+          "arrival": null,
+          "isFailure": true
+        },
+        {
+          "kind": "error",
+          "name": "BookReserved",
+          "title": "Book reserved",
+          "description": null,
+          "to": null,
+          "staysOnForm": true,
+          "page": null,
+          "arrival": null,
+          "isFailure": true
+        },
+        {
+          "kind": "error",
+          "name": "StaffNotAllowed",
+          "title": "Staff not allowed",
+          "description": null,
+          "to": null,
+          "staysOnForm": true,
+          "page": null,
+          "arrival": null,
+          "isFailure": true
+        }
+      ],
+      "journeys": [
+        "Renew for someone"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 10,
+          "column": 11,
+          "endColumn": 28
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 30,
+        "column": 11,
+        "endColumn": 23
+      }
+    },
+    {
+      "id": "Staff.LoansOfTheDay/Loans.LoanService.returnLoan",
+      "screen": "Staff.LoansOfTheDay",
+      "command": "Loans.LoanService.returnLoan",
+      "module": "Loans",
+      "service": "LoanService",
+      "aggregate": "Loan",
+      "name": "returnLoan",
+      "label": "Loan.returnLoan",
+      "title": "Return loan",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "states": [
+        "ACTIVE"
+      ],
+      "input": [
+        {
+          "name": "id",
+          "title": "Id",
+          "type": null,
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": [],
+          "origin": "shown"
+        }
+      ],
+      "results": [
+        {
+          "kind": "view",
+          "name": "listDayLoans",
+          "title": "Day loans",
+          "description": null,
+          "to": "Staff.LoansOfTheDay",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": "redirect",
+          "isFailure": false
+        },
+        {
+          "kind": "error",
+          "name": "ReturnRejected",
+          "title": "Return rejected",
+          "description": null,
+          "to": null,
+          "staysOnForm": true,
+          "page": null,
+          "arrival": null,
+          "isFailure": true
+        },
+        {
+          "kind": "error",
+          "name": "StaffNotAllowed",
+          "title": "Staff not allowed",
+          "description": null,
+          "to": null,
+          "staysOnForm": true,
+          "page": null,
+          "arrival": null,
+          "isFailure": true
+        }
+      ],
+      "journeys": [
+        "Return a book"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 22,
+          "column": 11,
+          "endColumn": 26
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 32,
+        "column": 11,
+        "endColumn": 21
+      }
+    },
+    {
+      "id": "Staff.LoansOfTheDay/Loans.LoanService.markLoanLost",
+      "screen": "Staff.LoansOfTheDay",
+      "command": "Loans.LoanService.markLoanLost",
+      "module": "Loans",
+      "service": "LoanService",
+      "aggregate": "Loan",
+      "name": "markLoanLost",
+      "label": "Loan.markLoanLost",
+      "title": "Mark loan lost",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "states": [
+        "OVERDUE"
+      ],
+      "input": [
+        {
+          "name": "id",
+          "title": "Id",
+          "type": null,
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": [],
+          "origin": "shown"
+        }
+      ],
+      "results": [
+        {
+          "kind": "view",
+          "name": "listDayLoans",
+          "title": "Day loans",
+          "description": null,
+          "to": "Staff.LoansOfTheDay",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": "redirect",
+          "isFailure": false
+        },
+        {
+          "kind": "error",
+          "name": "LossRejected",
+          "title": "Loss rejected",
+          "description": null,
+          "to": null,
+          "staysOnForm": true,
+          "page": null,
+          "arrival": null,
+          "isFailure": true
+        },
+        {
+          "kind": "error",
+          "name": "StaffNotAllowed",
+          "title": "Staff not allowed",
+          "description": null,
+          "to": null,
+          "staysOnForm": true,
+          "page": null,
+          "arrival": null,
+          "isFailure": true
+        }
+      ],
+      "journeys": [
+        "Mark a book as lost"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 34,
+          "column": 11,
+          "endColumn": 28
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 34,
+        "column": 11,
+        "endColumn": 23
+      }
+    }
+  ],
+  "views": [
+    {
+      "id": "Loans.CatalogueService.listBooks",
+      "module": "Loans",
+      "service": "CatalogueService",
+      "name": "listBooks",
+      "label": "Book.listBooks",
+      "title": "Books",
+      "description": null,
+      "kind": "list",
+      "fieldsFrom": "zdl",
+      "type": "Book",
+      "input": [],
+      "output": [
+        {
+          "name": "title",
+          "title": "Title",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "author",
+          "title": "Author",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 8,
+          "column": 11,
+          "endColumn": 25
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 39,
+        "column": 10,
+        "endColumn": 19
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class service[\"CatalogueService\"]\n    class service {\n        <<service>>\n        @get\n        listBooks() Book#91;#93;\n    }\n    class output[\"Book\"]\n    class output {\n        <<output>>\n        title String\n        author String\n    }\n    service --> output : returns\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "Loans.LoanService.listMyLoans",
+      "module": "Loans",
+      "service": "LoanService",
+      "name": "listMyLoans",
+      "label": "Loan.listMyLoans",
+      "title": "My loans",
+      "description": null,
+      "kind": "list",
+      "fieldsFrom": "zdl",
+      "type": "Loan",
+      "input": [],
+      "output": [
+        {
+          "name": "bookId",
+          "title": "Book id",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "readerName",
+          "title": "Reader name",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "dueOn",
+          "title": "Due on",
+          "type": "LocalDate",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "status",
+          "title": "Status",
+          "type": "LoanStatus",
+          "isList": false,
+          "required": true,
+          "values": [
+            "REQUESTED",
+            "ACTIVE",
+            "OVERDUE",
+            "RETURNED",
+            "LOST",
+            "CANCELLED"
+          ],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 12,
+          "column": 11,
+          "endColumn": 27
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 36,
+          "column": 11,
+          "endColumn": 27
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 48,
+          "column": 11,
+          "endColumn": 27
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 23,
+        "column": 10,
+        "endColumn": 21
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class service[\"LoanService\"]\n    class service {\n        <<service>>\n        @get\n        listMyLoans() Loan#91;#93;\n    }\n    class output[\"Loan\"]\n    class output {\n        <<output>>\n        bookId String\n        readerName String\n        dueOn LocalDate\n        status LoanStatus\n    }\n    class type_1[\"LoanStatus\"]\n    class type_1 {\n        <<enumeration>>\n        REQUESTED\n        ACTIVE\n        OVERDUE\n        RETURNED\n        LOST\n        CANCELLED\n    }\n    service --> output : returns\n    output --> type_1 : status\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style type_1 fill:#f2f2f2,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "Loans.BranchService.getOpeningHours",
+      "module": "Loans",
+      "service": "BranchService",
+      "name": "getOpeningHours",
+      "label": "Branch.getOpeningHours",
+      "title": "Opening hours",
+      "description": null,
+      "kind": "detail",
+      "fieldsFrom": "zdl",
+      "type": "OpeningHours",
+      "input": [
+        {
+          "name": "branchId",
+          "title": "Branch id",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "day",
+          "title": "Day",
+          "type": "LocalDate",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "output": [
+        {
+          "name": "opensAt",
+          "title": "Opens at",
+          "type": "LocalDateTime",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "closesAt",
+          "title": "Closes at",
+          "type": "LocalDateTime",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 24,
+          "column": 11,
+          "endColumn": 33
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 42,
+        "column": 10,
+        "endColumn": 25
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class input[\"DayFilter\"]\n    class input {\n        <<input>>\n        branchId String\n        day LocalDate\n    }\n    class service[\"BranchService\"]\n    class service {\n        <<service>>\n        @get\n        getOpeningHours(DayFilter) OpeningHours\n    }\n    class output[\"OpeningHours\"]\n    class output {\n        <<output>>\n        opensAt LocalDateTime\n        closesAt LocalDateTime\n    }\n    input --> service\n    service --> output : returns\n    style input fill:#dcfce7,stroke:#15803d,color:#111111\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "Loans.LoanService.listDayLoans",
+      "module": "Loans",
+      "service": "LoanService",
+      "name": "listDayLoans",
+      "label": "Loan.listDayLoans",
+      "title": "Day loans",
+      "description": null,
+      "kind": "list",
+      "fieldsFrom": "zdl",
+      "type": "Loan",
+      "input": [
+        {
+          "name": "branchId",
+          "title": "Branch id",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "day",
+          "title": "Day",
+          "type": "LocalDate",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "output": [
+        {
+          "name": "bookId",
+          "title": "Book id",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "readerName",
+          "title": "Reader name",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "dueOn",
+          "title": "Due on",
+          "type": "LocalDate",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "status",
+          "title": "Status",
+          "type": "LoanStatus",
+          "isList": false,
+          "required": true,
+          "values": [
+            "REQUESTED",
+            "ACTIVE",
+            "OVERDUE",
+            "RETURNED",
+            "LOST",
+            "CANCELLED"
+          ],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 8,
+          "column": 11,
+          "endColumn": 28
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 12,
+          "column": 11,
+          "endColumn": 28
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 24,
+          "column": 11,
+          "endColumn": 28
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 36,
+          "column": 11,
+          "endColumn": 28
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 22,
+        "column": 10,
+        "endColumn": 22
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class input[\"DayFilter\"]\n    class input {\n        <<input>>\n        branchId String\n        day LocalDate\n    }\n    class service[\"LoanService\"]\n    class service {\n        <<service>>\n        @get\n        listDayLoans(DayFilter) Loan#91;#93;\n    }\n    class output[\"Loan\"]\n    class output {\n        <<output>>\n        bookId String\n        readerName String\n        dueOn LocalDate\n        status LoanStatus\n    }\n    class type_2[\"LoanStatus\"]\n    class type_2 {\n        <<enumeration>>\n        REQUESTED\n        ACTIVE\n        OVERDUE\n        RETURNED\n        LOST\n        CANCELLED\n    }\n    input --> service\n    service --> output : returns\n    output --> type_2 : status\n    style input fill:#dcfce7,stroke:#15803d,color:#111111\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style type_2 fill:#f2f2f2,stroke:#333333,color:#111111\n"
+    }
+  ],
+  "commands": [
+    {
+      "id": "Loans.LoanService.borrowBook",
+      "module": "Loans",
+      "service": "LoanService",
+      "aggregate": "Loan",
+      "name": "borrowBook",
+      "title": "Borrow book",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "input": [
+        {
+          "name": "bookId",
+          "title": "Book id",
+          "type": "String",
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "days",
+          "title": "Days",
+          "type": "Integer",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "actions": [
+        "Reader.Books/Loans.LoanService.borrowBook"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 10,
+          "column": 11,
+          "endColumn": 26
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 26,
+        "column": 11,
+        "endColumn": 21
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class input[\"BorrowBook\"]\n    class input {\n        <<input>>\n        bookId String\n        days Integer\n    }\n    class service[\"LoanService\"]\n    class service {\n        <<service>>\n        @success#40;returns: Loan, events: BookBorrowed#41;\n        @failure#40;events: BookUnavailable#41;\n        @post\n        borrowBook(BorrowBook) Loan\n    }\n    class output[\"Loan\"]\n    class output {\n        <<output>>\n        bookId String\n        readerName String\n        dueOn LocalDate\n        status LoanStatus\n    }\n    class event_0[\"BookBorrowed\"]\n    class event_0 {\n        <<event>>\n        loanId String\n    }\n    class event_1[\"BookUnavailable\"]\n    class event_1 {\n        <<event>>\n        bookId String\n    }\n    class type_4[\"LoanStatus\"]\n    class type_4 {\n        <<enumeration>>\n        REQUESTED\n        ACTIVE\n        OVERDUE\n        RETURNED\n        LOST\n        CANCELLED\n    }\n    input --> service\n    service --> output : returns\n    service --> event_0 : publishes\n    service --> event_1 : publishes\n    output --> type_4 : status\n    style input fill:#dcfce7,stroke:#15803d,color:#111111\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style event_0 fill:#ffedd5,stroke:#c2410c,color:#111111\n    style event_1 fill:#ffedd5,stroke:#c2410c,color:#111111\n    style type_4 fill:#f2f2f2,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "Loans.LoanService.renewLoan",
+      "module": "Loans",
+      "service": "LoanService",
+      "aggregate": "Loan",
+      "name": "renewLoan",
+      "title": "Renew loan",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "input": [
+        {
+          "name": "id",
+          "title": "Id",
+          "type": null,
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "actions": [
+        "Reader.MyLoans/Loans.LoanService.renewLoan"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 34,
+          "column": 11,
+          "endColumn": 25
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 28,
+        "column": 11,
+        "endColumn": 20
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class service[\"LoanService\"]\n    class service {\n        <<service>>\n        @transition#40;from: ACTIVE, to: ACTIVE#41;\n        @post\n        renewLoan(id) Loan\n    }\n    class output[\"Loan\"]\n    class output {\n        <<output>>\n        bookId String\n        readerName String\n        dueOn LocalDate\n        status LoanStatus\n    }\n    class errors[\"Errors\"]\n    class errors {\n        <<errors>>\n        RenewalRejected\n        BookReserved\n    }\n    class event_0[\"LoanRenewed\"]\n    class event_0 {\n        <<event>>\n        loanId String\n        dueOn LocalDate\n    }\n    class type_2[\"LoanStatus\"]\n    class type_2 {\n        <<enumeration>>\n        REQUESTED\n        ACTIVE\n        OVERDUE\n        RETURNED\n        LOST\n        CANCELLED\n    }\n    service --> output : returns\n    service --> errors : or fails with\n    service --> event_0 : publishes\n    output --> type_2 : status\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style errors fill:#fee2e2,stroke:#b91c1c,color:#111111\n    style event_0 fill:#ffedd5,stroke:#c2410c,color:#111111\n    style type_2 fill:#f2f2f2,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "Loans.LoanService.cancelLoan",
+      "module": "Loans",
+      "service": "LoanService",
+      "aggregate": "Loan",
+      "name": "cancelLoan",
+      "title": "Cancel loan",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "input": [
+        {
+          "name": "id",
+          "title": "Id",
+          "type": null,
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "actions": [
+        "Reader.MyLoans/Loans.LoanService.cancelLoan"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 46,
+          "column": 11,
+          "endColumn": 26
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 36,
+        "column": 11,
+        "endColumn": 21
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class service[\"LoanService\"]\n    class service {\n        <<service>>\n        @transition#40;from: #91;REQUESTED, ACTIVE#93;, to: CANCELLED#41;\n        @post\n        cancelLoan(id) Loan\n    }\n    class output[\"Loan\"]\n    class output {\n        <<output>>\n        bookId String\n        readerName String\n        dueOn LocalDate\n        status LoanStatus\n    }\n    class event_0[\"LoanCancelled\"]\n    class event_0 {\n        <<event>>\n        loanId String\n    }\n    class type_2[\"LoanStatus\"]\n    class type_2 {\n        <<enumeration>>\n        REQUESTED\n        ACTIVE\n        OVERDUE\n        RETURNED\n        LOST\n        CANCELLED\n    }\n    service --> output : returns\n    service --> event_0 : publishes\n    output --> type_2 : status\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style event_0 fill:#ffedd5,stroke:#c2410c,color:#111111\n    style type_2 fill:#f2f2f2,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "Suggestions.suggestBook",
+      "module": "Suggestions",
+      "service": null,
+      "aggregate": null,
+      "name": "suggestBook",
+      "title": "Suggest book",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "input": [],
+      "actions": [
+        "Reader.Books/Suggestions.suggestBook"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 58,
+          "column": 11,
+          "endColumn": 34
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    },
+    {
+      "id": "Loans.LoanService.renewLoanFor",
+      "module": "Loans",
+      "service": "LoanService",
+      "aggregate": "Loan",
+      "name": "renewLoanFor",
+      "title": "Renew loan for",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "input": [
+        {
+          "name": "id",
+          "title": "Id",
+          "type": null,
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "actions": [
+        "Staff.LoansOfTheDay/Loans.LoanService.renewLoanFor"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 10,
+          "column": 11,
+          "endColumn": 28
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 30,
+        "column": 11,
+        "endColumn": 23
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class service[\"LoanService\"]\n    class service {\n        <<service>>\n        @transition#40;from: ACTIVE, to: ACTIVE#41;\n        @post\n        renewLoanFor(id) Loan\n    }\n    class output[\"Loan\"]\n    class output {\n        <<output>>\n        bookId String\n        readerName String\n        dueOn LocalDate\n        status LoanStatus\n    }\n    class errors[\"Errors\"]\n    class errors {\n        <<errors>>\n        RenewalRejected\n        BookReserved\n        StaffNotAllowed\n    }\n    class event_0[\"LoanRenewed\"]\n    class event_0 {\n        <<event>>\n        loanId String\n        dueOn LocalDate\n    }\n    class type_2[\"LoanStatus\"]\n    class type_2 {\n        <<enumeration>>\n        REQUESTED\n        ACTIVE\n        OVERDUE\n        RETURNED\n        LOST\n        CANCELLED\n    }\n    service --> output : returns\n    service --> errors : or fails with\n    service --> event_0 : publishes\n    output --> type_2 : status\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style errors fill:#fee2e2,stroke:#b91c1c,color:#111111\n    style event_0 fill:#ffedd5,stroke:#c2410c,color:#111111\n    style type_2 fill:#f2f2f2,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "Loans.LoanService.returnLoan",
+      "module": "Loans",
+      "service": "LoanService",
+      "aggregate": "Loan",
+      "name": "returnLoan",
+      "title": "Return loan",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "input": [
+        {
+          "name": "id",
+          "title": "Id",
+          "type": null,
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "actions": [
+        "Staff.LoansOfTheDay/Loans.LoanService.returnLoan"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 22,
+          "column": 11,
+          "endColumn": 26
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 32,
+        "column": 11,
+        "endColumn": 21
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class service[\"LoanService\"]\n    class service {\n        <<service>>\n        @transition#40;from: ACTIVE, to: RETURNED#41;\n        @post\n        returnLoan(id) Loan\n    }\n    class output[\"Loan\"]\n    class output {\n        <<output>>\n        bookId String\n        readerName String\n        dueOn LocalDate\n        status LoanStatus\n    }\n    class errors[\"Errors\"]\n    class errors {\n        <<errors>>\n        ReturnRejected\n        StaffNotAllowed\n    }\n    class event_0[\"LoanReturned\"]\n    class event_0 {\n        <<event>>\n        loanId String\n    }\n    class type_2[\"LoanStatus\"]\n    class type_2 {\n        <<enumeration>>\n        REQUESTED\n        ACTIVE\n        OVERDUE\n        RETURNED\n        LOST\n        CANCELLED\n    }\n    service --> output : returns\n    service --> errors : or fails with\n    service --> event_0 : publishes\n    output --> type_2 : status\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style errors fill:#fee2e2,stroke:#b91c1c,color:#111111\n    style event_0 fill:#ffedd5,stroke:#c2410c,color:#111111\n    style type_2 fill:#f2f2f2,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "Loans.LoanService.markLoanLost",
+      "module": "Loans",
+      "service": "LoanService",
+      "aggregate": "Loan",
+      "name": "markLoanLost",
+      "title": "Mark loan lost",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "input": [
+        {
+          "name": "id",
+          "title": "Id",
+          "type": null,
+          "isList": false,
+          "required": true,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "actions": [
+        "Staff.LoansOfTheDay/Loans.LoanService.markLoanLost"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 34,
+          "column": 11,
+          "endColumn": 28
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 34,
+        "column": 11,
+        "endColumn": 23
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    direction LR\n    class service[\"LoanService\"]\n    class service {\n        <<service>>\n        @transition#40;from: OVERDUE, to: LOST#41;\n        @post\n        markLoanLost(id) Loan\n    }\n    class output[\"Loan\"]\n    class output {\n        <<output>>\n        bookId String\n        readerName String\n        dueOn LocalDate\n        status LoanStatus\n    }\n    class errors[\"Errors\"]\n    class errors {\n        <<errors>>\n        LossRejected\n        StaffNotAllowed\n    }\n    class event_0[\"LoanLost\"]\n    class event_0 {\n        <<event>>\n        loanId String\n    }\n    class type_2[\"LoanStatus\"]\n    class type_2 {\n        <<enumeration>>\n        REQUESTED\n        ACTIVE\n        OVERDUE\n        RETURNED\n        LOST\n        CANCELLED\n    }\n    service --> output : returns\n    service --> errors : or fails with\n    service --> event_0 : publishes\n    output --> type_2 : status\n    style service fill:#dbeafe,stroke:#1d4ed8,color:#111111\n    style output fill:#ffffff,stroke:#333333,color:#111111\n    style errors fill:#fee2e2,stroke:#b91c1c,color:#111111\n    style event_0 fill:#ffedd5,stroke:#c2410c,color:#111111\n    style type_2 fill:#f2f2f2,stroke:#333333,color:#111111\n"
+    }
+  ],
+  "events": [
+    {
+      "id": "Loans.BookBorrowed",
+      "module": "Loans",
+      "name": "BookBorrowed",
+      "title": "Book borrowed",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "fields": [
+        {
+          "name": "loanId",
+          "title": "Loan id",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "isFailure": false,
+      "reactions": [],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 11,
+          "column": 11,
+          "endColumn": 28
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 44,
+        "column": 7,
+        "endColumn": 19
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    class BookBorrowed {\n        <<event>>\n        String loanId\n    }\n    style BookBorrowed fill:#ffe0bf,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "Loans.BookUnavailable",
+      "module": "Loans",
+      "name": "BookUnavailable",
+      "title": "Book unavailable",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "fields": [
+        {
+          "name": "bookId",
+          "title": "Book id",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "isFailure": true,
+      "reactions": [],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 14,
+          "column": 11,
+          "endColumn": 31
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 45,
+        "column": 7,
+        "endColumn": 22
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    class BookUnavailable {\n        <<event>>\n        String bookId\n    }\n    style BookUnavailable fill:#ffe0bf,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "Loans.LoanRenewed",
+      "module": "Loans",
+      "name": "LoanRenewed",
+      "title": "Loan renewed",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "fields": [
+        {
+          "name": "loanId",
+          "title": "Loan id",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        },
+        {
+          "name": "dueOn",
+          "title": "Due on",
+          "type": "LocalDate",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "isFailure": false,
+      "reactions": [],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 35,
+          "column": 11,
+          "endColumn": 27
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 11,
+          "column": 11,
+          "endColumn": 27
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 46,
+        "column": 7,
+        "endColumn": 18
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    class LoanRenewed {\n        <<event>>\n        String loanId\n        LocalDate dueOn\n    }\n    style LoanRenewed fill:#ffe0bf,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "Loans.LoanCancelled",
+      "module": "Loans",
+      "name": "LoanCancelled",
+      "title": "Loan cancelled",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "fields": [
+        {
+          "name": "loanId",
+          "title": "Loan id",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "isFailure": false,
+      "reactions": [],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 47,
+          "column": 11,
+          "endColumn": 29
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 49,
+        "column": 7,
+        "endColumn": 20
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    class LoanCancelled {\n        <<event>>\n        String loanId\n    }\n    style LoanCancelled fill:#ffe0bf,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "Suggestions.BookSuggested",
+      "module": "Suggestions",
+      "name": "BookSuggested",
+      "title": "Book suggested",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "fields": [],
+      "isFailure": false,
+      "reactions": [],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 59,
+          "column": 11,
+          "endColumn": 36
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    },
+    {
+      "id": "Loans.LoanReturned",
+      "module": "Loans",
+      "name": "LoanReturned",
+      "title": "Loan returned",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "fields": [
+        {
+          "name": "loanId",
+          "title": "Loan id",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "isFailure": false,
+      "reactions": [],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 23,
+          "column": 11,
+          "endColumn": 28
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 47,
+        "column": 7,
+        "endColumn": 19
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    class LoanReturned {\n        <<event>>\n        String loanId\n    }\n    style LoanReturned fill:#ffe0bf,stroke:#333333,color:#111111\n"
+    },
+    {
+      "id": "Loans.LoanLost",
+      "module": "Loans",
+      "name": "LoanLost",
+      "title": "Loan lost",
+      "description": null,
+      "isInZdl": true,
+      "fieldsFrom": "zdl",
+      "fields": [
+        {
+          "name": "loanId",
+          "title": "Loan id",
+          "type": "String",
+          "isList": false,
+          "required": false,
+          "values": [],
+          "description": null,
+          "fields": []
+        }
+      ],
+      "isFailure": false,
+      "reactions": [],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 35,
+          "column": 11,
+          "endColumn": 24
+        }
+      ],
+      "zdl": {
+        "file": "file:///library/docs/models/library.zdl",
+        "line": 48,
+        "column": 7,
+        "endColumn": 15
+      },
+      "diagram": "---\nconfig:\n  theme: default\n  themeVariables:\n    lineColor: \"#888888\"\n    edgeLabelBackground: \"#ffffff\"\n    transitionColor: \"#888888\"\n    transitionLabelColor: \"#111111\"\n---\nclassDiagram\n    class LoanLost {\n        <<event>>\n        String loanId\n    }\n    style LoanLost fill:#ffe0bf,stroke:#333333,color:#111111\n"
+    }
+  ],
+  "flows": [
+    {
+      "from": "Loans.LoanService.borrowBook",
+      "to": "Loans.BookBorrowed",
+      "kind": "publishes"
+    },
+    {
+      "from": "Loans.LoanService.borrowBook",
+      "to": "Loans.BookUnavailable",
+      "kind": "publishes"
+    },
+    {
+      "from": "Loans.LoanService.borrowBook",
+      "to": "Loans.LoanService.listMyLoans",
+      "kind": "shows"
+    },
+    {
+      "from": "Loans.LoanService.renewLoan",
+      "to": "Loans.LoanRenewed",
+      "kind": "publishes"
+    },
+    {
+      "from": "Loans.LoanService.renewLoan",
+      "to": "Loans.LoanService.listMyLoans",
+      "kind": "shows"
+    },
+    {
+      "from": "Loans.LoanService.cancelLoan",
+      "to": "Loans.LoanCancelled",
+      "kind": "publishes"
+    },
+    {
+      "from": "Loans.LoanService.cancelLoan",
+      "to": "Loans.LoanService.listMyLoans",
+      "kind": "shows"
+    },
+    {
+      "from": "Suggestions.suggestBook",
+      "to": "Suggestions.BookSuggested",
+      "kind": "publishes"
+    },
+    {
+      "from": "Loans.LoanService.renewLoanFor",
+      "to": "Loans.LoanRenewed",
+      "kind": "publishes"
+    },
+    {
+      "from": "Loans.LoanService.renewLoanFor",
+      "to": "Loans.LoanService.listDayLoans",
+      "kind": "shows"
+    },
+    {
+      "from": "Loans.LoanService.returnLoan",
+      "to": "Loans.LoanReturned",
+      "kind": "publishes"
+    },
+    {
+      "from": "Loans.LoanService.returnLoan",
+      "to": "Loans.LoanService.listDayLoans",
+      "kind": "shows"
+    },
+    {
+      "from": "Loans.LoanService.markLoanLost",
+      "to": "Loans.LoanLost",
+      "kind": "publishes"
+    },
+    {
+      "from": "Loans.LoanService.markLoanLost",
+      "to": "Loans.LoanService.listDayLoans",
+      "kind": "shows"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Reader.Books",
+      "to": "Reader.Books/Loans.LoanService.borrowBook",
+      "kind": "action",
+      "names": []
+    },
+    {
+      "from": "Reader.MyLoans",
+      "to": "Reader.MyLoans/Loans.LoanService.renewLoan",
+      "kind": "action",
+      "names": []
+    },
+    {
+      "from": "Reader.MyLoans",
+      "to": "Reader.MyLoans/Loans.LoanService.cancelLoan",
+      "kind": "action",
+      "names": []
+    },
+    {
+      "from": "Reader.Books",
+      "to": "Reader.Books/Suggestions.suggestBook",
+      "kind": "action",
+      "names": []
+    },
+    {
+      "from": "Staff.LoansOfTheDay",
+      "to": "Staff.LoansOfTheDay/Loans.LoanService.renewLoanFor",
+      "kind": "action",
+      "names": []
+    },
+    {
+      "from": "Staff.LoansOfTheDay",
+      "to": "Staff.LoansOfTheDay/Loans.LoanService.returnLoan",
+      "kind": "action",
+      "names": []
+    },
+    {
+      "from": "Staff.LoansOfTheDay",
+      "to": "Staff.LoansOfTheDay/Loans.LoanService.markLoanLost",
+      "kind": "action",
+      "names": []
+    },
+    {
+      "from": "Reader.Books/Loans.LoanService.borrowBook",
+      "to": "Reader.MyLoans",
+      "kind": "success",
+      "names": [
+        "listMyLoans"
+      ]
+    },
+    {
+      "from": "Reader.Books/Loans.LoanService.borrowBook",
+      "to": "Reader.WaitingList",
+      "kind": "failure",
+      "names": [
+        "BookUnavailable"
+      ]
+    },
+    {
+      "from": "Reader.MyLoans/Loans.LoanService.renewLoan",
+      "to": "Reader.MyLoans",
+      "kind": "success",
+      "names": [
+        "listMyLoans"
+      ]
+    },
+    {
+      "from": "Reader.MyLoans/Loans.LoanService.cancelLoan",
+      "to": "Reader.MyLoans",
+      "kind": "success",
+      "names": [
+        "listMyLoans"
+      ]
+    },
+    {
+      "from": "Reader.Books/Suggestions.suggestBook",
+      "to": "Reader.Books",
+      "kind": "success",
+      "names": [
+        "BookSuggested"
+      ]
+    },
+    {
+      "from": "Staff.LoansOfTheDay/Loans.LoanService.renewLoanFor",
+      "to": "Staff.LoansOfTheDay",
+      "kind": "success",
+      "names": [
+        "listDayLoans"
+      ]
+    },
+    {
+      "from": "Staff.LoansOfTheDay/Loans.LoanService.returnLoan",
+      "to": "Staff.LoansOfTheDay",
+      "kind": "success",
+      "names": [
+        "listDayLoans"
+      ]
+    },
+    {
+      "from": "Staff.LoansOfTheDay/Loans.LoanService.markLoanLost",
+      "to": "Staff.LoansOfTheDay",
+      "kind": "success",
+      "names": [
+        "listDayLoans"
+      ]
+    },
+    {
+      "from": "Reader.Books",
+      "to": "Reader.OpeningHours",
+      "kind": "next",
+      "names": [
+        "See the opening hours"
+      ]
+    }
+  ],
+  "unused": [],
+  "findings": [],
+  "files": [
+    {
+      "file": "file:///library/docs/eventmodeling/reader.md",
+      "state": "read"
+    },
+    {
+      "file": "file:///library/docs/eventmodeling/staff.md",
+      "state": "read"
+    }
+  ]
+}

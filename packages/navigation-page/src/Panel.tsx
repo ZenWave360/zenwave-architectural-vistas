@@ -2,7 +2,7 @@ import { cardAbove, hasBehind, noteOf } from './behind.ts';
 import type { Arrow } from './layout.ts';
 import type { Edge, EdgeKind, Finding, Graph, Place } from './types.ts';
 import { ORIGIN_NAMES, OriginIcon, type Origin } from './Sources.tsx';
-import { cardOf, placeName, SEVERITIES } from './words.ts';
+import { cardOf, placeName, SEVERITIES, whenOf } from './words.ts';
 
 /** No room for the panel beside the map. As in page.css. */
 export const NARROW = '(max-width: 760px)';
@@ -157,7 +157,7 @@ export function Panel(props: PanelProps) {
       <p className="nm-muted">{unused ? `Service of ${unused.module}, in no journey` : [action ? `Form on ${owner?.title}` : 'Screen', owner?.actorTitle ?? owner?.actor].filter(Boolean).join(', ')}</p>
       {screen && ORIGIN_TEXTS.has(screen.origin) && <p>{ORIGIN_TEXTS.get(screen.origin)}</p>}
       {(action ?? unused)?.description && <p>{(action ?? unused)!.description}</p>}
-      {action && action.states.length > 0 && <p>Only if it is {action.states.join(' or ')}.</p>}
+      {action && whenOf(action) && <p>Only when {whenOf(action)}.</p>}
       <Findings findings={findings} graph={graph} onGo={onGo} onOpenSource={onOpenSource} />
       {ways('Comes from', graph.edges.filter((edge) => edge.to === current), 'from')}
       {ways('Leads to', graph.edges.filter((edge) => edge.from === current), 'to')}

@@ -5,12 +5,17 @@ page has no runtime dependencies. It is built from `packages/navigation-page` (t
 
 - **The map**: one band for each actor. A screen is a card, and beside it there is one card for the form of each action. What no journey uses is at the end. All the cards have
   one size: a large title, the drawing and the word of what kind of screen it is (list, detail, several views, form, confirmation, service, or not known), and small buttons
-  to where it leads. From afar there are no buttons, which could not be read. Nothing is decided here but the drawing: the screens, where each result leads and the findings
+  to where it leads: links to go on without a command, and buttons for the commands. From afar there are no buttons, which could not be read. Nothing is decided here but the drawing: the screens, where each result leads and the findings
   are those of the graph.
 - **A screen opens over the map** (spec:flows/navigation-map#nav-r19): a click on a card opens its wireframe, and a button of a card the one it leads to. The buttons of a wireframe
   walk there: an action to its form, a result to its screen, *Cancel* back. *Back* and the breadcrumbs go over what was walked. A result that leads nowhere is disabled, and
   says so. It closes with its X, Escape or a click outside, and the map is as it was with the last card marked. The map moves only when that card is out of sight.
-- **What comes back**: a result says whether its screen shows the answer of the command or loads its data, and a form says the aggregate that it changes
+- **What a person can do on a screen** (spec:flows/navigation-map#nav-r11): links to where it goes on without a command, with the query below; and the commands, by the state in which
+  they can be used, each with all that it returns. With more than one journey, each says its own. A result goes straight to its screen, and leaves the form in the breadcrumbs.
+- **Without a ZDL** nobody says whether a result is a success: its mark is •, and the screen says once that errors and states are not known. It is decided for each command.
+- **Diagrams** (spec:flows/navigation-map#nav-r19): a small button, on a screen, a view, a form, a sheet and a note of the map, asks the host to open the one of ZDL Diagrams to the side. A host
+  that does not say `canOpenDiagrams` has none. Only the Spec Tour draws diagrams in the page.
+- **What comes back**: in a form a result says whether its screen shows the answer of the command or loads its data, and a form says the aggregate that it changes
   (spec:flows/navigation-map#nav-r18). A server that does not say it is not a problem.
 - **Where it comes from**: the wireframe has small buttons to the event model and to the ZDL, on its heading, on each view and on a form. With several places they offer
   them in a menu. Without a place there is no button.
@@ -54,7 +59,7 @@ Serve the whole `webview/` directory from one location (in VS Code, add it to `l
 default-src 'none'; script-src ${cspSource}; style-src ${cspSource}
 ```
 
-`style-src` needs `'unsafe-inline'` for the diagrams of the commands, the read models and the events: Mermaid measures text with styles that it inserts itself. The rest of the page needs none.
+`style-src` needs `'unsafe-inline'` for the diagrams of a Spec Tour: Mermaid measures text with styles that it inserts itself. The rest of the page needs none.
 
 The page follows the theme of the host: VS Code's `--vscode-*` variables, and the classes `vscode-dark`, `vscode-light`, `vscode-high-contrast` and
 `vscode-high-contrast-light` of `body`, or the system preference without them. It fills the webview. With `prefers-reduced-motion` the map does not fly,
@@ -71,7 +76,7 @@ The page sends on the first channel that exists: `window.__zenwaveHost.postMessa
 
 | Message | Payload |
 | --- | --- |
-| `state` | `{ revision, title, graph, focus? }` |
+| `state` | `{ revision, title, graph, focus?, tour?, canOpenDiagrams? }` |
 | `error` | `{ message }` |
 
 - `graph` is the one of `zenwave/navigationMap` (spec:flows/navigation-map#nav-r13), passed through unchanged. A field that is left out keeps what the page has.
@@ -81,6 +86,9 @@ The page sends on the first channel that exists: `window.__zenwaveHost.postMessa
 - `focus` is the id of a screen, an action or an unused service. The page marks its card and brings it into sight, without opening it. With a wireframe open,
   it shows that card there. It acts the first time, and then only when it is another one, so a host can put it in every state. To ask again for the same one, send `focus: null` before. An id that is not in the graph
   yet does nothing until a state has it, and then it acts, unless there is another `focus` by then.
+- `tour` is a Spec Tour (spec:flows/spec-walkthrough): the `tour` of `zenwave/specTour` with its `sources` as `files`. It opens in the place of the details, and each slide takes the
+  map to its card. `null` closes it. The same tour again, by its `useCase`, stays on its slide. The voice is off until the user asks for it, and only a local one is used.
+- `canOpenDiagrams` says that the host answers `openDiagram`. Without it there are no buttons to the diagrams.
 - `error` shows the message over the map, which stays. A state with a greater `revision`, or the user, takes it away. Without a graph yet, it is all there is.
 - A graph that the page fails to draw leaves a message, and the next graph is drawn.
 - Until a state has a `graph` the page says that it is reading the event models.
@@ -90,7 +98,9 @@ The page sends on the first channel that exists: `window.__zenwaveHost.postMessa
 | Message | Payload | The host |
 | --- | --- | --- |
 | `ready` | `{ protocol, protocolVersion }` | Sends the first `state`. Sent once, when the page has loaded |
+| `tourSlide` | `{ useCase, mode, slide, title, at? }` or `null` | May keep it, to know what the user looks at. Sent with each slide, and `null` when the tour closes |
 | `openSource` | `{ file, line, column }` | Opens the file there. `file` is as in the graph, and the numbers begin at 1. For a file that could not be read they are 1 |
+| `openDiagram` | `{ file, kind, name }` | Opens the diagram of that element of the ZDL `file` beside the page, and leaves the focus on it. `kind` is `Command`, also for a query, or `Event`. `name` is its exact name there, `OrderService.placeOrder` or `OrderPlaced`. Sent only with `canOpenDiagrams` |
 
 ## Tests
 

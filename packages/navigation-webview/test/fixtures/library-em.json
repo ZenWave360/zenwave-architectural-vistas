@@ -1,0 +1,1262 @@
+{
+  "screens": [
+    {
+      "id": "Reader.Books",
+      "actor": "Reader",
+      "actorTitle": "Reader",
+      "title": "Books",
+      "origin": "model",
+      "isEntry": true,
+      "views": [
+        "Book.listBooks"
+      ],
+      "actions": [
+        "Reader.Books/Loan.borrowBook",
+        "Reader.Books/Suggestions.suggestBook"
+      ],
+      "journeys": [
+        "Borrow a book",
+        "See the opening hours",
+        "Suggest a book"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 9,
+          "column": 10,
+          "endColumn": 22
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 23,
+          "column": 10,
+          "endColumn": 22
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 57,
+          "column": 10,
+          "endColumn": 22
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 60,
+          "column": 10,
+          "endColumn": 22
+        }
+      ]
+    },
+    {
+      "id": "Reader.MyLoans",
+      "actor": "Reader",
+      "actorTitle": "Reader",
+      "title": "My loans",
+      "origin": "model",
+      "isEntry": true,
+      "views": [
+        "Loan.listMyLoans"
+      ],
+      "actions": [
+        "Reader.MyLoans/Loan.renewLoan",
+        "Reader.MyLoans/Loan.cancelLoan"
+      ],
+      "journeys": [
+        "Borrow a book",
+        "Renew a loan",
+        "Cancel a loan"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 13,
+          "column": 10,
+          "endColumn": 24
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 33,
+          "column": 10,
+          "endColumn": 24
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 37,
+          "column": 10,
+          "endColumn": 24
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 45,
+          "column": 10,
+          "endColumn": 24
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 49,
+          "column": 10,
+          "endColumn": 24
+        }
+      ]
+    },
+    {
+      "id": "Reader.WaitingList",
+      "actor": "Reader",
+      "actorTitle": "Reader",
+      "title": "Waiting list",
+      "origin": "model",
+      "isEntry": false,
+      "views": [],
+      "actions": [],
+      "journeys": [
+        "Borrow a book"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 15,
+          "column": 10,
+          "endColumn": 28
+        }
+      ]
+    },
+    {
+      "id": "Reader.OpeningHours",
+      "actor": "Reader",
+      "actorTitle": "Reader",
+      "title": "Opening hours",
+      "origin": "model",
+      "isEntry": false,
+      "views": [
+        "Branch.getOpeningHours"
+      ],
+      "actions": [],
+      "journeys": [
+        "See the opening hours"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 25,
+          "column": 10,
+          "endColumn": 29
+        }
+      ]
+    },
+    {
+      "id": "Staff.LoansOfTheDay",
+      "actor": "Staff",
+      "actorTitle": "Staff",
+      "title": "Loans of the day",
+      "origin": "model",
+      "isEntry": true,
+      "views": [
+        "Loan.listDayLoans"
+      ],
+      "actions": [
+        "Staff.LoansOfTheDay/Loan.renewLoanFor",
+        "Staff.LoansOfTheDay/Loan.returnLoan",
+        "Staff.LoansOfTheDay/Loan.markLoanLost"
+      ],
+      "journeys": [
+        "Renew for someone",
+        "Return a book",
+        "Mark a book as lost"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 9,
+          "column": 10,
+          "endColumn": 29
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 13,
+          "column": 10,
+          "endColumn": 29
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 21,
+          "column": 10,
+          "endColumn": 29
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 25,
+          "column": 10,
+          "endColumn": 29
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 33,
+          "column": 10,
+          "endColumn": 29
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 37,
+          "column": 10,
+          "endColumn": 29
+        }
+      ]
+    }
+  ],
+  "sequences": [
+    {
+      "name": "Borrow a book",
+      "file": "file:///library/docs/eventmodeling/reader.md",
+      "actor": "Reader",
+      "steps": [
+        "Reader.Books",
+        "Reader.Books/Loan.borrowBook",
+        "Reader.MyLoans",
+        "Reader.WaitingList"
+      ]
+    },
+    {
+      "name": "See the opening hours",
+      "file": "file:///library/docs/eventmodeling/reader.md",
+      "actor": "Reader",
+      "steps": [
+        "Reader.Books",
+        "Reader.OpeningHours"
+      ]
+    },
+    {
+      "name": "Renew a loan",
+      "file": "file:///library/docs/eventmodeling/reader.md",
+      "actor": "Reader",
+      "steps": [
+        "Reader.MyLoans",
+        "Reader.MyLoans/Loan.renewLoan",
+        "Reader.MyLoans"
+      ]
+    },
+    {
+      "name": "Cancel a loan",
+      "file": "file:///library/docs/eventmodeling/reader.md",
+      "actor": "Reader",
+      "steps": [
+        "Reader.MyLoans",
+        "Reader.MyLoans/Loan.cancelLoan",
+        "Reader.MyLoans"
+      ]
+    },
+    {
+      "name": "Suggest a book",
+      "file": "file:///library/docs/eventmodeling/reader.md",
+      "actor": "Reader",
+      "steps": [
+        "Reader.Books",
+        "Reader.Books/Suggestions.suggestBook",
+        "Reader.Books"
+      ]
+    },
+    {
+      "name": "Renew for someone",
+      "file": "file:///library/docs/eventmodeling/staff.md",
+      "actor": "Staff",
+      "steps": [
+        "Staff.LoansOfTheDay",
+        "Staff.LoansOfTheDay/Loan.renewLoanFor",
+        "Staff.LoansOfTheDay"
+      ]
+    },
+    {
+      "name": "Return a book",
+      "file": "file:///library/docs/eventmodeling/staff.md",
+      "actor": "Staff",
+      "steps": [
+        "Staff.LoansOfTheDay",
+        "Staff.LoansOfTheDay/Loan.returnLoan",
+        "Staff.LoansOfTheDay"
+      ]
+    },
+    {
+      "name": "Mark a book as lost",
+      "file": "file:///library/docs/eventmodeling/staff.md",
+      "actor": "Staff",
+      "steps": [
+        "Staff.LoansOfTheDay",
+        "Staff.LoansOfTheDay/Loan.markLoanLost",
+        "Staff.LoansOfTheDay"
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "Reader.Books/Loan.borrowBook",
+      "screen": "Reader.Books",
+      "command": "Loan.borrowBook",
+      "module": "Loan",
+      "service": null,
+      "aggregate": null,
+      "name": "borrowBook",
+      "label": "Loan.borrowBook",
+      "title": "Borrow book",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "states": [],
+      "input": [],
+      "results": [
+        {
+          "kind": "event",
+          "name": "BookUnavailable",
+          "title": "Book unavailable",
+          "description": null,
+          "to": "Reader.WaitingList",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": null,
+          "isFailure": false
+        },
+        {
+          "kind": "view",
+          "name": "listMyLoans",
+          "title": "My loans",
+          "description": null,
+          "to": "Reader.MyLoans",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": "redirect",
+          "isFailure": false
+        }
+      ],
+      "journeys": [
+        "Borrow a book"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 10,
+          "column": 11,
+          "endColumn": 26
+        }
+      ],
+      "zdl": null
+    },
+    {
+      "id": "Reader.MyLoans/Loan.renewLoan",
+      "screen": "Reader.MyLoans",
+      "command": "Loan.renewLoan",
+      "module": "Loan",
+      "service": null,
+      "aggregate": null,
+      "name": "renewLoan",
+      "label": "Loan.renewLoan",
+      "title": "Renew loan",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "states": [],
+      "input": [],
+      "results": [
+        {
+          "kind": "view",
+          "name": "listMyLoans",
+          "title": "My loans",
+          "description": null,
+          "to": "Reader.MyLoans",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": "redirect",
+          "isFailure": false
+        }
+      ],
+      "journeys": [
+        "Renew a loan"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 34,
+          "column": 11,
+          "endColumn": 25
+        }
+      ],
+      "zdl": null
+    },
+    {
+      "id": "Reader.MyLoans/Loan.cancelLoan",
+      "screen": "Reader.MyLoans",
+      "command": "Loan.cancelLoan",
+      "module": "Loan",
+      "service": null,
+      "aggregate": null,
+      "name": "cancelLoan",
+      "label": "Loan.cancelLoan",
+      "title": "Cancel loan",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "states": [],
+      "input": [],
+      "results": [
+        {
+          "kind": "view",
+          "name": "listMyLoans",
+          "title": "My loans",
+          "description": null,
+          "to": "Reader.MyLoans",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": "redirect",
+          "isFailure": false
+        }
+      ],
+      "journeys": [
+        "Cancel a loan"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 46,
+          "column": 11,
+          "endColumn": 26
+        }
+      ],
+      "zdl": null
+    },
+    {
+      "id": "Reader.Books/Suggestions.suggestBook",
+      "screen": "Reader.Books",
+      "command": "Suggestions.suggestBook",
+      "module": "Suggestions",
+      "service": null,
+      "aggregate": null,
+      "name": "suggestBook",
+      "label": "Suggestions.suggestBook",
+      "title": "Suggest book",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "states": [],
+      "input": [],
+      "results": [
+        {
+          "kind": "event",
+          "name": "BookSuggested",
+          "title": "Book suggested",
+          "description": null,
+          "to": "Reader.Books",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": null,
+          "isFailure": false
+        }
+      ],
+      "journeys": [
+        "Suggest a book"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 58,
+          "column": 11,
+          "endColumn": 34
+        }
+      ],
+      "zdl": null
+    },
+    {
+      "id": "Staff.LoansOfTheDay/Loan.renewLoanFor",
+      "screen": "Staff.LoansOfTheDay",
+      "command": "Loan.renewLoanFor",
+      "module": "Loan",
+      "service": null,
+      "aggregate": null,
+      "name": "renewLoanFor",
+      "label": "Loan.renewLoanFor",
+      "title": "Renew loan for",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "states": [],
+      "input": [],
+      "results": [
+        {
+          "kind": "view",
+          "name": "listDayLoans",
+          "title": "Day loans",
+          "description": null,
+          "to": "Staff.LoansOfTheDay",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": "redirect",
+          "isFailure": false
+        }
+      ],
+      "journeys": [
+        "Renew for someone"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 10,
+          "column": 11,
+          "endColumn": 28
+        }
+      ],
+      "zdl": null
+    },
+    {
+      "id": "Staff.LoansOfTheDay/Loan.returnLoan",
+      "screen": "Staff.LoansOfTheDay",
+      "command": "Loan.returnLoan",
+      "module": "Loan",
+      "service": null,
+      "aggregate": null,
+      "name": "returnLoan",
+      "label": "Loan.returnLoan",
+      "title": "Return loan",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "states": [],
+      "input": [],
+      "results": [
+        {
+          "kind": "view",
+          "name": "listDayLoans",
+          "title": "Day loans",
+          "description": null,
+          "to": "Staff.LoansOfTheDay",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": "redirect",
+          "isFailure": false
+        }
+      ],
+      "journeys": [
+        "Return a book"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 22,
+          "column": 11,
+          "endColumn": 26
+        }
+      ],
+      "zdl": null
+    },
+    {
+      "id": "Staff.LoansOfTheDay/Loan.markLoanLost",
+      "screen": "Staff.LoansOfTheDay",
+      "command": "Loan.markLoanLost",
+      "module": "Loan",
+      "service": null,
+      "aggregate": null,
+      "name": "markLoanLost",
+      "label": "Loan.markLoanLost",
+      "title": "Mark loan lost",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "states": [],
+      "input": [],
+      "results": [
+        {
+          "kind": "view",
+          "name": "listDayLoans",
+          "title": "Day loans",
+          "description": null,
+          "to": "Staff.LoansOfTheDay",
+          "staysOnForm": false,
+          "page": null,
+          "arrival": "redirect",
+          "isFailure": false
+        }
+      ],
+      "journeys": [
+        "Mark a book as lost"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 34,
+          "column": 11,
+          "endColumn": 28
+        }
+      ],
+      "zdl": null
+    }
+  ],
+  "views": [
+    {
+      "id": "Book.listBooks",
+      "module": "Book",
+      "service": null,
+      "name": "listBooks",
+      "label": "Book.listBooks",
+      "title": "Books",
+      "description": null,
+      "kind": "list",
+      "fieldsFrom": null,
+      "type": null,
+      "input": [],
+      "output": [],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 8,
+          "column": 11,
+          "endColumn": 25
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    },
+    {
+      "id": "Loan.listMyLoans",
+      "module": "Loan",
+      "service": null,
+      "name": "listMyLoans",
+      "label": "Loan.listMyLoans",
+      "title": "My loans",
+      "description": null,
+      "kind": "list",
+      "fieldsFrom": null,
+      "type": null,
+      "input": [],
+      "output": [],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 12,
+          "column": 11,
+          "endColumn": 27
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 36,
+          "column": 11,
+          "endColumn": 27
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 48,
+          "column": 11,
+          "endColumn": 27
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    },
+    {
+      "id": "Branch.getOpeningHours",
+      "module": "Branch",
+      "service": null,
+      "name": "getOpeningHours",
+      "label": "Branch.getOpeningHours",
+      "title": "Opening hours",
+      "description": null,
+      "kind": null,
+      "fieldsFrom": null,
+      "type": null,
+      "input": [],
+      "output": [],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 24,
+          "column": 11,
+          "endColumn": 33
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    },
+    {
+      "id": "Loan.listDayLoans",
+      "module": "Loan",
+      "service": null,
+      "name": "listDayLoans",
+      "label": "Loan.listDayLoans",
+      "title": "Day loans",
+      "description": null,
+      "kind": "list",
+      "fieldsFrom": null,
+      "type": null,
+      "input": [],
+      "output": [],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 8,
+          "column": 11,
+          "endColumn": 28
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 12,
+          "column": 11,
+          "endColumn": 28
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 24,
+          "column": 11,
+          "endColumn": 28
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 36,
+          "column": 11,
+          "endColumn": 28
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    }
+  ],
+  "commands": [
+    {
+      "id": "Loan.borrowBook",
+      "module": "Loan",
+      "service": null,
+      "aggregate": null,
+      "name": "borrowBook",
+      "title": "Borrow book",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "input": [],
+      "actions": [
+        "Reader.Books/Loan.borrowBook"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 10,
+          "column": 11,
+          "endColumn": 26
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    },
+    {
+      "id": "Loan.renewLoan",
+      "module": "Loan",
+      "service": null,
+      "aggregate": null,
+      "name": "renewLoan",
+      "title": "Renew loan",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "input": [],
+      "actions": [
+        "Reader.MyLoans/Loan.renewLoan"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 34,
+          "column": 11,
+          "endColumn": 25
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    },
+    {
+      "id": "Loan.cancelLoan",
+      "module": "Loan",
+      "service": null,
+      "aggregate": null,
+      "name": "cancelLoan",
+      "title": "Cancel loan",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "input": [],
+      "actions": [
+        "Reader.MyLoans/Loan.cancelLoan"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 46,
+          "column": 11,
+          "endColumn": 26
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    },
+    {
+      "id": "Suggestions.suggestBook",
+      "module": "Suggestions",
+      "service": null,
+      "aggregate": null,
+      "name": "suggestBook",
+      "title": "Suggest book",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "input": [],
+      "actions": [
+        "Reader.Books/Suggestions.suggestBook"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 58,
+          "column": 11,
+          "endColumn": 34
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    },
+    {
+      "id": "Loan.renewLoanFor",
+      "module": "Loan",
+      "service": null,
+      "aggregate": null,
+      "name": "renewLoanFor",
+      "title": "Renew loan for",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "input": [],
+      "actions": [
+        "Staff.LoansOfTheDay/Loan.renewLoanFor"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 10,
+          "column": 11,
+          "endColumn": 28
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    },
+    {
+      "id": "Loan.returnLoan",
+      "module": "Loan",
+      "service": null,
+      "aggregate": null,
+      "name": "returnLoan",
+      "title": "Return loan",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "input": [],
+      "actions": [
+        "Staff.LoansOfTheDay/Loan.returnLoan"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 22,
+          "column": 11,
+          "endColumn": 26
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    },
+    {
+      "id": "Loan.markLoanLost",
+      "module": "Loan",
+      "service": null,
+      "aggregate": null,
+      "name": "markLoanLost",
+      "title": "Mark loan lost",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "input": [],
+      "actions": [
+        "Staff.LoansOfTheDay/Loan.markLoanLost"
+      ],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 34,
+          "column": 11,
+          "endColumn": 28
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    }
+  ],
+  "events": [
+    {
+      "id": "Loan.BookBorrowed",
+      "module": "Loan",
+      "name": "BookBorrowed",
+      "title": "Book borrowed",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "fields": [],
+      "isFailure": false,
+      "reactions": [],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 11,
+          "column": 11,
+          "endColumn": 28
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    },
+    {
+      "id": "Loan.BookUnavailable",
+      "module": "Loan",
+      "name": "BookUnavailable",
+      "title": "Book unavailable",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "fields": [],
+      "isFailure": false,
+      "reactions": [],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 14,
+          "column": 11,
+          "endColumn": 31
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    },
+    {
+      "id": "Loan.LoanRenewed",
+      "module": "Loan",
+      "name": "LoanRenewed",
+      "title": "Loan renewed",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "fields": [],
+      "isFailure": false,
+      "reactions": [],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 35,
+          "column": 11,
+          "endColumn": 27
+        },
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 11,
+          "column": 11,
+          "endColumn": 27
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    },
+    {
+      "id": "Loan.LoanCancelled",
+      "module": "Loan",
+      "name": "LoanCancelled",
+      "title": "Loan cancelled",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "fields": [],
+      "isFailure": false,
+      "reactions": [],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 47,
+          "column": 11,
+          "endColumn": 29
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    },
+    {
+      "id": "Suggestions.BookSuggested",
+      "module": "Suggestions",
+      "name": "BookSuggested",
+      "title": "Book suggested",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "fields": [],
+      "isFailure": false,
+      "reactions": [],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/reader.md",
+          "line": 59,
+          "column": 11,
+          "endColumn": 36
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    },
+    {
+      "id": "Loan.LoanReturned",
+      "module": "Loan",
+      "name": "LoanReturned",
+      "title": "Loan returned",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "fields": [],
+      "isFailure": false,
+      "reactions": [],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 23,
+          "column": 11,
+          "endColumn": 28
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    },
+    {
+      "id": "Loan.LoanLost",
+      "module": "Loan",
+      "name": "LoanLost",
+      "title": "Loan lost",
+      "description": null,
+      "isInZdl": false,
+      "fieldsFrom": null,
+      "fields": [],
+      "isFailure": false,
+      "reactions": [],
+      "sources": [
+        {
+          "file": "file:///library/docs/eventmodeling/staff.md",
+          "line": 35,
+          "column": 11,
+          "endColumn": 24
+        }
+      ],
+      "zdl": null,
+      "diagram": null
+    }
+  ],
+  "flows": [
+    {
+      "from": "Loan.borrowBook",
+      "to": "Loan.BookBorrowed",
+      "kind": "publishes"
+    },
+    {
+      "from": "Loan.borrowBook",
+      "to": "Loan.BookUnavailable",
+      "kind": "publishes"
+    },
+    {
+      "from": "Loan.borrowBook",
+      "to": "Loan.listMyLoans",
+      "kind": "shows"
+    },
+    {
+      "from": "Loan.renewLoan",
+      "to": "Loan.LoanRenewed",
+      "kind": "publishes"
+    },
+    {
+      "from": "Loan.renewLoan",
+      "to": "Loan.listMyLoans",
+      "kind": "shows"
+    },
+    {
+      "from": "Loan.cancelLoan",
+      "to": "Loan.LoanCancelled",
+      "kind": "publishes"
+    },
+    {
+      "from": "Loan.cancelLoan",
+      "to": "Loan.listMyLoans",
+      "kind": "shows"
+    },
+    {
+      "from": "Suggestions.suggestBook",
+      "to": "Suggestions.BookSuggested",
+      "kind": "publishes"
+    },
+    {
+      "from": "Loan.renewLoanFor",
+      "to": "Loan.LoanRenewed",
+      "kind": "publishes"
+    },
+    {
+      "from": "Loan.renewLoanFor",
+      "to": "Loan.listDayLoans",
+      "kind": "shows"
+    },
+    {
+      "from": "Loan.returnLoan",
+      "to": "Loan.LoanReturned",
+      "kind": "publishes"
+    },
+    {
+      "from": "Loan.returnLoan",
+      "to": "Loan.listDayLoans",
+      "kind": "shows"
+    },
+    {
+      "from": "Loan.markLoanLost",
+      "to": "Loan.LoanLost",
+      "kind": "publishes"
+    },
+    {
+      "from": "Loan.markLoanLost",
+      "to": "Loan.listDayLoans",
+      "kind": "shows"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Reader.Books",
+      "to": "Reader.Books/Loan.borrowBook",
+      "kind": "action",
+      "names": []
+    },
+    {
+      "from": "Reader.MyLoans",
+      "to": "Reader.MyLoans/Loan.renewLoan",
+      "kind": "action",
+      "names": []
+    },
+    {
+      "from": "Reader.MyLoans",
+      "to": "Reader.MyLoans/Loan.cancelLoan",
+      "kind": "action",
+      "names": []
+    },
+    {
+      "from": "Reader.Books",
+      "to": "Reader.Books/Suggestions.suggestBook",
+      "kind": "action",
+      "names": []
+    },
+    {
+      "from": "Staff.LoansOfTheDay",
+      "to": "Staff.LoansOfTheDay/Loan.renewLoanFor",
+      "kind": "action",
+      "names": []
+    },
+    {
+      "from": "Staff.LoansOfTheDay",
+      "to": "Staff.LoansOfTheDay/Loan.returnLoan",
+      "kind": "action",
+      "names": []
+    },
+    {
+      "from": "Staff.LoansOfTheDay",
+      "to": "Staff.LoansOfTheDay/Loan.markLoanLost",
+      "kind": "action",
+      "names": []
+    },
+    {
+      "from": "Reader.Books/Loan.borrowBook",
+      "to": "Reader.WaitingList",
+      "kind": "success",
+      "names": [
+        "BookUnavailable"
+      ]
+    },
+    {
+      "from": "Reader.Books/Loan.borrowBook",
+      "to": "Reader.MyLoans",
+      "kind": "success",
+      "names": [
+        "listMyLoans"
+      ]
+    },
+    {
+      "from": "Reader.MyLoans/Loan.renewLoan",
+      "to": "Reader.MyLoans",
+      "kind": "success",
+      "names": [
+        "listMyLoans"
+      ]
+    },
+    {
+      "from": "Reader.MyLoans/Loan.cancelLoan",
+      "to": "Reader.MyLoans",
+      "kind": "success",
+      "names": [
+        "listMyLoans"
+      ]
+    },
+    {
+      "from": "Reader.Books/Suggestions.suggestBook",
+      "to": "Reader.Books",
+      "kind": "success",
+      "names": [
+        "BookSuggested"
+      ]
+    },
+    {
+      "from": "Staff.LoansOfTheDay/Loan.renewLoanFor",
+      "to": "Staff.LoansOfTheDay",
+      "kind": "success",
+      "names": [
+        "listDayLoans"
+      ]
+    },
+    {
+      "from": "Staff.LoansOfTheDay/Loan.returnLoan",
+      "to": "Staff.LoansOfTheDay",
+      "kind": "success",
+      "names": [
+        "listDayLoans"
+      ]
+    },
+    {
+      "from": "Staff.LoansOfTheDay/Loan.markLoanLost",
+      "to": "Staff.LoansOfTheDay",
+      "kind": "success",
+      "names": [
+        "listDayLoans"
+      ]
+    },
+    {
+      "from": "Reader.MyLoans",
+      "to": "Reader.WaitingList",
+      "kind": "next",
+      "names": [
+        "Borrow a book"
+      ]
+    },
+    {
+      "from": "Reader.Books",
+      "to": "Reader.OpeningHours",
+      "kind": "next",
+      "names": [
+        "See the opening hours"
+      ]
+    }
+  ],
+  "unused": [],
+  "findings": [],
+  "files": [
+    {
+      "file": "file:///library/docs/eventmodeling/reader.md",
+      "state": "read"
+    },
+    {
+      "file": "file:///library/docs/eventmodeling/staff.md",
+      "state": "read"
+    }
+  ]
+}

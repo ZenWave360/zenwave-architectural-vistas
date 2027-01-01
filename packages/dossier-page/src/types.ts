@@ -1,40 +1,7 @@
 /*
- * The JSON of dsl-docs (spec:flows/dossier#dos-t1) as the server sends it (spec:flows/dossier#dos-r24). dsl-docs leaves out a
- * field that has its default value, so the page fills those (see read.ts). A field the page does not know stays on its node or item.
+ * The JSON of dsl-docs (spec:flows/dossier#dos-t1) as the server sends it (spec:flows/dossier#dos-r42). The page fills what is left out
+ * (see read.ts).
  */
-
-export type DossierNodeKind = 'PART' | 'USE_CASE' | 'FLOW' | 'BLUEPRINT' | 'GROUP' | 'BLOCK' | 'COMMAND' | 'AGGREGATE' | 'EVENT' | 'RULE' | 'ADR' | 'TERM' | 'ENTITY' | 'MISSING';
-
-export interface DossierNode {
-  id: string;
-  /** One the page does not know is shown with a neutral badge. */
-  kind: DossierNodeKind | (string & {});
-  title: string;
-  checked: boolean;
-  new: boolean;
-  full: boolean;
-  usedBy: string[];
-  /** What the comparison with a base says of it (spec:flows/dossier#dos-r14). Not the same as `new`: that is of the selection. */
-  change?: 'NEW' | 'CHANGED';
-  children: DossierNode[];
-  [extra: string]: unknown;
-}
-
-/** A saved element: a node with only its id, its check, its marks and what is inside it. */
-export interface DossierItem {
-  id: string;
-  checked: boolean;
-  full?: boolean;
-  items?: DossierItem[];
-  [extra: string]: unknown;
-}
-
-export interface DossierSelection {
-  preset: string;
-  files: string[];
-  items: DossierItem[] | null;
-  [extra: string]: unknown;
-}
 
 export interface DossierProblem {
   severity: 'ERROR' | 'WARNING' | (string & {});
@@ -42,8 +9,6 @@ export interface DossierProblem {
   message: string;
   /** The path of a file. */
   source?: string;
-  /** The id of an element of the outline. */
-  item?: string;
 }
 
 export interface DossierSource {
@@ -52,12 +17,24 @@ export interface DossierSource {
   kind?: string;
 }
 
+/** An element of the design that a link of the document names, with its exact name in its file (spec:flows/dossier#dos-r42). */
+export interface DesignElement { kind: 'Command' | 'Aggregate' | 'Entity' | 'Event' | 'Flow'; name: string }
+
+/** What the annex of an export has (spec:flows/dossier#dos-r37). */
+export interface ExportDesign { aggregates: boolean; commands: boolean; events: boolean; apis: boolean }
+
+export type ExportFormat = 'markdown' | 'html';
+/** Where the links of an export to the files of the spec go (spec:flows/dossier#dos-r28). */
+export type ExportLinks = { kind: 'relative' | 'none' } | { kind: 'github'; ref: string };
+/** What the user chose in the menu. Without `design` there is no annex. */
+export interface ExportChoice { format: ExportFormat; links: ExportLinks; design?: ExportDesign }
+/** What the host offers for the links of an export. */
+export interface ExportOptions { github: boolean; refs: { name: string; kind: string }[] }
+
 /** The payload of `state`, read. Undefined is what the host left out: the page keeps what it has. */
 export interface StatePayload {
   revision: number;
   title?: string;
-  selection?: DossierSelection;
-  outline?: { parts: DossierNode[]; problems: DossierProblem[] };
   document?: { content: string; problems: DossierProblem[] };
   sources?: DossierSource[];
   /** What the dossier is compared with; null is with nothing any more. */
