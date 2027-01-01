@@ -67,6 +67,7 @@ The page sends on the first channel that exists: `window.__zenwaveHost.postMessa
 | --- | --- |
 | `state` | `{ revision, title, selection, outline, document, sources, since?, canCompare?, busy? }` |
 | `error` | `{ message }` |
+| `exportOptions` | `{ github, refs: [{ name, kind }] }` |
 
 `selection`, `outline`, `document` and `sources` are the result of `zenwave/dossier` (spec:flows/dossier#dos-r24), passed through unchanged. A field that is left out keeps
 what the page has, so `{ revision, busy: true }` only says that the host is working.
@@ -96,7 +97,8 @@ what the page has, so `{ revision, busy: true }` only says that the host is work
 | `openLink` | `{ href }` | Opens an `http`, `https` or `mailto` link of the document, asking as it does for any other link |
 | `compare` | none | Asks the user with which version, and sends a state with `since`. If the user leaves it, nothing |
 | `stopComparing` | none | Sends a state with `since: null` |
-| `export` | `{ format, content }` | Saves `content`: the Markdown as it was received, or one HTML file |
+| `exportMenu` | none | Sends `exportOptions`: whether the files are in a repository of GitHub, and its branches and tags, the one to offer first at the start |
+| `export` | `{ format, content, links }` | Saves `content`: the Markdown as it was received, or one HTML file. It asks only where. Its links to the files of the spec go where `links` says: `{ kind: "relative" }`, `{ kind: "none" }` or `{ kind: "github", ref }`, whose `ref` may have been typed |
 
 `order` is sent when everything the user did before has its answer, and it is made from that answer with the moves of the user, by `id`. Several moves meanwhile are one
 `order`. The `items` are the whole tree, with the marks of dsl-docs (`new`, `byHand`, `stale`) and the fields the page does not know.

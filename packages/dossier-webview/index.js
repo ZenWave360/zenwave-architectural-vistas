@@ -11,7 +11,7 @@ export const DOSSIER_WEBVIEW_DIRECTORY = 'webview';
 export const DOSSIER_WEBVIEW_ENTRY = 'webview/index.html';
 
 /** Message types a host may send to the page. The page ignores any other type. */
-export const DOSSIER_WEBVIEW_INBOUND_MESSAGES = Object.freeze(['state', 'error']);
+export const DOSSIER_WEBVIEW_INBOUND_MESSAGES = Object.freeze(['state', 'error', 'exportOptions']);
 
 /** Message types the page sends to its host. All but ready only follow what the user does. */
-export const DOSSIER_WEBVIEW_OUTBOUND_MESSAGES = Object.freeze(['ready', 'check', 'full', 'preset', 'order', 'addFiles', 'removeFile', 'openSource', 'openLink', 'compare', 'stopComparing', 'export']);
+export const DOSSIER_WEBVIEW_OUTBOUND_MESSAGES = Object.freeze(['ready', 'check', 'full', 'preset', 'order', 'addFiles', 'removeFile', 'openSource', 'openLink', 'compare', 'stopComparing', 'exportMenu', 'export']);

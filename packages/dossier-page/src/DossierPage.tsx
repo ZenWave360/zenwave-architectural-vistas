@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import {
-  addFilesMessage, checkMessage, compareMessage, exportMessage, fullMessage, listenToHost, linkMessage, openSourceMessage, orderMessage, postToHost, presetMessage, removeFileMessage, stopComparingMessage,
+  addFilesMessage, checkMessage, compareMessage, exportMenuMessage, exportMessage, fullMessage, listenToHost, linkMessage, openSourceMessage, orderMessage, postToHost, presetMessage, removeFileMessage, stopComparingMessage,
 } from './bootstrap.ts';
 import { detectTheme, useKeptFocus, useTheme } from '@zenwave360/vistas-webview-bridge/react';
 import { Diagrams } from './diagrams.ts';
 import { exportHtml } from './exportHtml.ts';
+import { Exports, type ExportProgress } from './Exports.tsx';
 import { locate } from './locate.ts';
 import { parseDossier } from './markdown.ts';
 import { Outline } from './Outline.tsx';
@@ -12,7 +13,7 @@ import { Files, Problems, Selected } from './Panels.tsx';
 import { Preview } from './preview.ts';
 import { act, allProblems, currentParts, currentPreset, dueOrder, fail, INITIAL, isWaiting, ordered, receive, type PageState, type Pending } from './state.ts';
 import { applyMove, besideOf, find, placeOf } from './tree.ts';
-import type { StatePayload } from './types.ts';
+import type { ExportFormat, ExportLinks, ExportOptions, StatePayload } from './types.ts';
 
 type Event = { type: 'state'; state: StatePayload } | { type: 'error'; message: string } | { type: 'act'; action: Pending } | { type: 'ordered' } | { type: 'dismiss' };
 
@@ -28,8 +29,6 @@ function reduce(page: PageState, event: Event): PageState {
 
 const PRESETS = [{ value: 'stakeholders', label: 'Stakeholders' }, { value: 'architects', label: 'Architects' }];
 
-interface ExportProgress { done: number; total: number; cancel(): void }
-
 /**
  * The dossier: its outline with checks beside the preview of its document (spec:flows/dossier#dos-r16). The host has the models, the file
  * and the server; the page asks, shows the answer, and makes the exports. ./bootstrap must be imported before this module runs.
@@ -40,9 +39,10 @@ export function DossierPage() {
   const [useCaseId, setUseCaseId] = useState<string>();
   const [reveal, setReveal] = useState<{ id: string }>();
   const [progress, setProgress] = useState<ExportProgress>();
+  const [exportOptions, setExportOptions] = useState<ExportOptions>();
   const [said, setSaid] = useState('');
   const theme = useTheme();
-  useEffect(() => listenToHost({ state: (state) => dispatch({ type: 'state', state }), error: (message) => dispatch({ type: 'error', message }) }), []);
+  useEffect(() => listenToHost({ state: (state) => dispatch({ type: 'state', state }), error: (message) => dispatch({ type: 'error', message }), exportOptions: setExportOptions }), []);
 
   const parts = useMemo(() => currentParts(page), [page]);
   const preset = currentPreset(page);
@@ -116,8 +116,9 @@ export function DossierPage() {
   const working = page.busy || page.pending.length > 0;
   // The document is not the one of the checks on the screen until the host answers.
   const exportable = content !== undefined && !working;
-  const exportAsHtml = async () => {
+  const exportAs = async (format: ExportFormat, links: ExportLinks) => {
     if (!exportable || progress) return;
+    if (format === 'markdown') return postToHost(exportMessage(format, content, links));
     const cancelled = new AbortController();
     const cancel = () => cancelled.abort();
     setProgress({ done: 0, total: 0, cancel });
@@ -129,7 +130,7 @@ export function DossierPage() {
         signal: cancelled.signal,
         onProgress: (done, total) => setProgress({ done, total, cancel }),
       });
-      postToHost(exportMessage('html', made.content));
+      postToHost(exportMessage('html', made.content, links));
       setSaid(made.failed === 0 ? '' : `Exported. ${made.failed === 1 ? '1 diagram could not be drawn and is' : `${made.failed} diagrams could not be drawn and are`} there as text.`);
     } catch (error) {
       setSaid(cancelled.signal.aborted ? 'Export cancelled.' : `The HTML could not be made: ${error instanceof Error ? error.message : String(error)}`);
@@ -200,22 +201,7 @@ export function DossierPage() {
           </span>
         )}
         <span className="dossier-working" role="status">{working ? 'Updating…' : ''}</span>
-        <span className="dossier-exports">
-          {progress && (
-            <>
-              <progress max={progress.total || 1} value={progress.done} aria-label="Drawing the diagrams" />
-              <span className="dossier-muted">Drawing diagrams, {progress.done} of {progress.total}</span>
-            </>
-          )}
-          <button type="button" className="dossier-button" aria-disabled={!exportable} onClick={() => { if (exportable) postToHost(exportMessage('markdown', content)); }}>Export Markdown</button>
-          {/* One button, which keeps the focus. The second click of a double one does not cancel what the first began. */}
-          <button
-            type="button" className="dossier-button" aria-disabled={!progress && !exportable}
-            onClick={(event) => { if (!progress) void exportAsHtml(); else if (event.detail < 2) progress.cancel(); }}
-          >
-            {progress ? 'Cancel' : 'Export HTML'}
-          </button>
-        </span>
+        <Exports exportable={exportable} progress={progress} options={exportOptions} onOpen={() => postToHost(exportMenuMessage())} onExport={(format, links) => void exportAs(format, links)} />
       </header>
       {error}
       <p className="dossier-said" role="status">{said}</p>

@@ -52,6 +52,12 @@ export interface DossierSource {
   kind?: string;
 }
 
+export type ExportFormat = 'markdown' | 'html';
+/** Where the links of an export to the files of the spec go (spec:flows/dossier#dos-r28). */
+export type ExportLinks = { kind: 'relative' | 'none' } | { kind: 'github'; ref: string };
+/** What the host offers for the links of an export. */
+export interface ExportOptions { github: boolean; refs: { name: string; kind: string }[] }
+
 /** The payload of `state`, read. Undefined is what the host left out: the page keeps what it has. */
 export interface StatePayload {
   revision: number;

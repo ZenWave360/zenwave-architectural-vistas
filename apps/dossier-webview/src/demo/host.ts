@@ -146,6 +146,7 @@ export class DemoHost {
     const id = String(payload.id ?? '');
     this.log(`${type} ${JSON.stringify(payload).slice(0, 120)}`, type === 'export' ? String(payload.content) : undefined, String(payload.format ?? ''));
     if (type === 'ready') this.send(this.state(false));
+    if (type === 'exportMenu') return this.send({ type: 'exportOptions', payload: { github: true, refs: [{ name: 'main', kind: 'branch' }, { name: 'v1.0', kind: 'tag' }] } });
     if (type === 'compare' || type === 'stopComparing') {
       this.comparing = type === 'compare';
       return this.answer();

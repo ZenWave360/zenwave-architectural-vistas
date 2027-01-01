@@ -79,10 +79,19 @@ body > [id^='ddossier-diagram-'] { position: absolute; top: 100%; left: 0; width
 .dossier-compare { display: inline-flex; min-width: 0; align-items: center; gap: 6px; }
 .dossier-compare > :first-child { min-width: 0; max-width: 18em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dossier-working { min-width: 5.5em; color: var(--ds-muted); }
-.dossier-exports { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-left: auto; }
+.dossier-exports { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-left: auto; }
 .dossier-exports progress { width: 120px; accent-color: var(--ds-accent); }
+.dossier-export-menu { position: absolute; z-index: 10; top: calc(100% + 6px); right: 0; display: flex; flex-direction: column; gap: 12px; width: 300px; max-width: calc(100vw - 24px); padding: 12px; background: var(--ds-panel); border: 1px solid var(--ds-input-border); border-radius: 6px; box-shadow: 0 6px 20px rgba(0, 0, 0, .3); }
+.dossier-export-menu fieldset { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; }
+.dossier-export-menu legend { margin-bottom: 4px; padding: 0; font-weight: 600; }
+.dossier-export-choice { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.dossier-export-choice input { flex: none; margin: 3px 0 0; accent-color: var(--ds-accent); }
+.dossier-export-choice .dossier-muted { display: block; font-size: 12px; }
+.dossier-export-ref { display: flex; flex-wrap: wrap; gap: 6px; margin-left: 24px; }
+.dossier-export-ref > * { min-width: 0; max-width: 100%; }
+.dossier-export-menu [type='submit'] { align-self: flex-end; }
 
-.dossier-page :is(select, input[type='search']) { min-height: 26px; padding: 2px 6px; color: var(--ds-input-fg); background: var(--ds-input); border: 1px solid var(--ds-input-border); border-radius: 3px; font: inherit; }
+.dossier-page :is(select, input[type='search'], input[type='text']) { min-height: 26px; padding: 2px 6px; color: var(--ds-input-fg); background: var(--ds-input); border: 1px solid var(--ds-input-border); border-radius: 3px; font: inherit; }
 .dossier-page input[type='checkbox'] { accent-color: var(--ds-accent); }
 
 .dossier-button { min-height: 26px; padding: 2px 10px; color: var(--ds-button-fg); background: var(--ds-button); border: 1px solid var(--vscode-contrastBorder, transparent); border-radius: 3px; font: inherit; cursor: pointer; }

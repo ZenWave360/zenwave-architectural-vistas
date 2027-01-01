@@ -126,6 +126,13 @@ describe('the dossier page in a browser', { skip }, () => {
     for (const url of page.requests) assert.ok(server.localOrigins.some((origin) => url.startsWith(origin)) || /^(?:data|about):/.test(url), `request to ${url}`);
   }
 
+  const EXPORT = `document.querySelector('.dossier-export-button')`;
+  /** The button, the format and the button of the menu. */
+  async function exportAs(page, format) {
+    await click(page, EXPORT);
+    await click(page, `document.querySelector('.dossier-export-menu [name=format][value=${format}]')`);
+    await click(page, `document.querySelector('.dossier-export-menu [type=submit]')`);
+  }
   async function shot(page, name) {
     if (!process.env.ZENWAVE_SCREENSHOT_DIR) return;
     const result = await page.send('Page.captureScreenshot', { format: 'png' });
@@ -459,12 +466,20 @@ describe('the dossier page in a browser', { skip }, () => {
     assert.equal(await page.evaluate(`${bySelected('Move down')}.getAttribute('aria-disabled')`), 'true');
     await send(page, { revision: 2, ...architects });
 
-    await page.evaluate(`document.querySelectorAll('.dossier-exports button')[1].focus()`);
+    await page.evaluate(`${EXPORT}.focus()`);
     await press(page, 'Enter');
+    await page.waitFor(`document.activeElement.value === 'html'`);
+    await press(page, 'Escape');
+    assert.equal(await page.evaluate(FOCUS), 'Export');
+    assert.equal(await page.evaluate(`document.querySelector('.dossier-export-menu')`), null);
+    await press(page, 'Enter');
+    await page.evaluate(`document.querySelector('.dossier-export-menu [type=submit]').focus()`);
+    await press(page, 'Enter');
+    await page.waitFor(`${EXPORT}.textContent === 'Cancel'`);
     assert.equal(await page.evaluate(FOCUS), 'Cancel');
     await press(page, 'Enter');
     await page.waitFor(`document.querySelector('.dossier-said').textContent === 'Export cancelled.'`);
-    assert.equal(await page.evaluate(FOCUS), 'Export HTML');
+    assert.equal(await page.evaluate(FOCUS), 'Export');
 
     const summary = `[...document.querySelectorAll('.dossier-preview summary')][2]`;
     await page.evaluate(`${summary}.focus()`);
@@ -496,10 +511,9 @@ describe('the dossier page in a browser', { skip }, () => {
     await send(page, { revision: 1, ...stakeholders });
     await page.waitFor(`document.querySelectorAll('[role=treeitem]').length > 0`);
     await click(page, `${row('glossary')}.querySelector('.dossier-check')`);
-    for (const index of [0, 1]) {
-      assert.equal(await page.evaluate(`document.querySelectorAll('.dossier-exports button')[${index}].getAttribute('aria-disabled')`), 'true');
-      await click(page, `document.querySelectorAll('.dossier-exports button')[${index}]`);
-    }
+    assert.equal(await page.evaluate(`${EXPORT}.getAttribute('aria-disabled')`), 'true');
+    await click(page, EXPORT);
+    assert.equal(await page.evaluate(`document.querySelector('.dossier-export-menu')`), null);
     await pause(100);
     assert.deepEqual(await sent(page, 'export'), []);
     await send(page, { message: 'The models cannot be read' }, 'error');
@@ -507,7 +521,7 @@ describe('the dossier page in a browser', { skip }, () => {
     assert.match(await page.evaluate(`document.querySelector('[role=alert]').textContent`), /cannot be read/);
     await send(page, { revision: 2, ...stakeholders });
     assert.equal(await page.evaluate(`document.querySelector('[role=alert]')`), null);
-    await click(page, `document.querySelector('.dossier-exports button')`);
+    await exportAs(page, 'markdown');
     assert.equal((await sent(page, 'export')).length, 1);
     await assertClean(page);
   });
@@ -640,7 +654,7 @@ describe('the dossier page in a browser', { skip }, () => {
     await click(page, source('use-cases/Book.md'));
     assert.deepEqual((await last(page, 'openSource')).payload, { path: 'use-cases/Book.md' });
     await shot(page, 'event-model');
-    await click(page, `document.querySelectorAll('.dossier-exports button')[1]`);
+    await exportAs(page, 'html');
     await page.waitFor(`window.__sent.some((message) => message.type === 'export')`);
     assert.match((await last(page, 'export')).payload.content, />bookSlot<\/text>/);
     await assertClean(page);
@@ -708,7 +722,7 @@ describe('the dossier page in a browser', { skip }, () => {
     const page = await openPage({ ...architects, document: { content, problems: [] } });
     await page.waitFor(`document.querySelectorAll('.dossier-diagram:is([data-state=drawn], [data-state=failed])').length === ${sources.length}`);
     assert.deepEqual([await drawn(page), await page.evaluate(`document.querySelectorAll('.dossier-diagram[data-state=failed]').length`)], [2, 7]);
-    await click(page, `document.querySelectorAll('.dossier-exports button')[1]`);
+    await exportAs(page, 'html');
     await page.waitFor(`window.__sent.some((message) => message.type === 'export')`);
     assert.match((await last(page, 'export')).payload.content, /7 of 9 diagrams could not be drawn/);
     await assertClean(page, { warnings: [/is exported as text/] });
@@ -720,7 +734,7 @@ describe('the dossier page in a browser', { skip }, () => {
     const long = chain(450, 9);
     assert.ok(long.length > 50_000);
     const page = await openPage({ ...architects, document: { content: `# T\n\n\`\`\`mermaid\n${long}\n\`\`\`\n\n\`\`\`mermaid\n${chain(450, 90)}\n\`\`\`\n\n\`\`\`mermaid\n${fan}\n\`\`\`\n`, problems: [] } });
-    await click(page, `document.querySelectorAll('.dossier-exports button')[1]`);
+    await exportAs(page, 'html');
     await page.waitFor(`window.__sent.some((message) => message.type === 'export')`, { timeout: 60000 });
     const { content } = (await last(page, 'export')).payload;
     assert.match(content, /2 of 3 diagrams could not be drawn/);
@@ -751,15 +765,48 @@ describe('the dossier page in a browser', { skip }, () => {
   test('Markdown is exported as it was received', async () => {
     const content = '# A\r\n\r\n<weird> [x](javascript:1)  \r\n';
     const page = await openPage({ ...stakeholders, document: { content, problems: [] } });
-    await click(page, `document.querySelector('.dossier-exports button')`);
-    assert.deepEqual((await last(page, 'export')).payload, { format: 'markdown', content });
+    await exportAs(page, 'markdown');
+    assert.deepEqual((await last(page, 'export')).payload, { format: 'markdown', content, links: { kind: 'relative' } });
+    await assertClean(page);
+  });
+
+  test('Export is one menu of the page, with where the links go (dos-r33)', async () => {
+    const page = await openPage(stakeholders);
+    const choice = (name, value) => `document.querySelector('.dossier-export-menu [name=${name}][value=${value}]')`;
+    await click(page, EXPORT);
+    assert.deepEqual(await last(page, 'exportMenu'), { type: 'exportMenu' });
+    assert.equal(await page.evaluate(choice('links', 'github')), null, 'nothing says that there is a repository');
+    await send(page, { github: true, refs: [{ name: 'develop', kind: 'branch' }, { name: 'v1.0', kind: 'tag' }, { kind: 'tag' }] }, 'exportOptions');
+    await click(page, choice('links', 'github'));
+    assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.dossier-export-ref option')].map((one) => one.textContent)`), ['develop (branch)', 'v1.0 (tag)', 'Another…']);
+    await shot(page, 'export-menu');
+    await click(page, choice('format', 'markdown'));
+    await click(page, `document.querySelector('.dossier-export-menu [type=submit]')`);
+    assert.deepEqual((await last(page, 'export')).payload.links, { kind: 'github', ref: 'develop' });
+    assert.equal(await page.evaluate(`document.querySelector('.dossier-export-menu')`), null);
+
+    // It stays as it was chosen, and a name can be typed.
+    await click(page, EXPORT);
+    await page.evaluate(`(() => { const select = document.querySelector('.dossier-export-ref select'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, select.options[2].value); select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    assert.equal(await page.evaluate(`document.querySelector('.dossier-export-menu [type=submit]').getAttribute('aria-disabled')`), 'true');
+    await page.evaluate(`document.querySelector('.dossier-export-ref input').focus()`);
+    await page.send('Input.insertText', { text: ' feature/a ' });
+    await press(page, 'Enter');
+    assert.deepEqual((await last(page, 'export')).payload.links, { kind: 'github', ref: 'feature/a' });
+
+    // A click outside leaves it.
+    const before = (await sent(page, 'export')).length;
+    await click(page, EXPORT);
+    await click(page, `document.querySelector('.dossier-header h1')`);
+    assert.equal(await page.evaluate(`document.querySelector('.dossier-export-menu')`), null);
+    assert.equal((await sent(page, 'export')).length, before);
     await assertClean(page);
   });
 
   test('HTML is one file with everything drawn, that runs nothing, asks for nothing and prints every block (dos-r19, dos-r20)', async (t) => {
     const page = await openPage(architects, { theme: 'vscode-dark' });
     const started = Date.now();
-    await click(page, `document.querySelectorAll('.dossier-exports button')[1]`);
+    await exportAs(page, 'html');
     await page.waitFor(`document.querySelector('.dossier-exports progress')?.value > 2`);
     assert.match(await page.evaluate(`document.querySelector('.dossier-exports').textContent`), /Drawing diagrams, \d+ of 57/);
     await page.waitFor(`window.__sent.some((message) => message.type === 'export')`, { timeout: 60000 });
@@ -823,15 +870,15 @@ describe('the dossier page in a browser', { skip }, () => {
 
   test('an export can be cancelled, and a diagram that cannot be drawn is there as text', async () => {
     const page = await openPage(architects);
-    await click(page, `document.querySelectorAll('.dossier-exports button')[1]`);
+    await exportAs(page, 'html');
     await page.waitFor(`document.querySelector('.dossier-exports progress')?.value > 0`);
-    await click(page, `document.querySelectorAll('.dossier-exports button')[1]`);
+    await click(page, EXPORT);
     await page.waitFor(`document.querySelector('.dossier-said').textContent === 'Export cancelled.'`);
     await pause(300);
     assert.deepEqual(await sent(page, 'export'), []);
 
     await send(page, { ...architects, revision: 2, document: { content: '# A\n\n```mermaid\nnot <a> diagram\n```\n\n```mermaid\nsequenceDiagram\n  A->>B: hi\n```\n', problems: [] } });
-    await click(page, `document.querySelectorAll('.dossier-exports button')[1]`);
+    await exportAs(page, 'html');
     await page.waitFor(`window.__sent.some((message) => message.type === 'export')`);
     const { content } = (await last(page, 'export')).payload;
     assert.match(content, /1 of 2 diagrams could not be drawn/);

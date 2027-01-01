@@ -2,13 +2,14 @@
  * Host bridge bootstrap (spec:flows/dossier#dos-r25). This module must be the first import of main.tsx so that it is evaluated before
  * React. It is part of the entry chunk, so the page needs no inline script.
  *
- * Host to page: state, error. Page to host: ready, check, full, preset, order, addFiles, removeFile, openSource, openLink, compare, stopComparing, export.
+ * Host to page: state, error, exportOptions. Page to host: ready, check, full, preset, order, addFiles, removeFile, openSource, openLink, compare, stopComparing, exportMenu,
+ * export.
  * See the package README.
  */
 import { announceReady, hostInbox, postToHost } from '@zenwave360/vistas-webview-bridge';
 import { DOSSIER_WEBVIEW_PROTOCOL, DOSSIER_WEBVIEW_PROTOCOL_VERSION } from './protocol.ts';
-import { readError, readState } from './read.ts';
-import type { DossierItem, StatePayload } from './types.ts';
+import { readError, readExportOptions, readState } from './read.ts';
+import type { DossierItem, ExportFormat, ExportLinks, ExportOptions, StatePayload } from './types.ts';
 
 export const readyMessage = {
   type: 'ready',
@@ -42,22 +43,26 @@ export function linkMessage(href: string) {
   const [path, ...fragment] = href.split('#');
   return openSourceMessage(decoded(path!), decoded(fragment.join('#')));
 }
-export const exportMessage = (format: 'markdown' | 'html', content: string) => ({ type: 'export', payload: { format, content } }) as const;
+/** The user opened the menu of the exports: the host says what it can link to. */
+export const exportMenuMessage = () => ({ type: 'exportMenu' }) as const;
+export const exportMessage = (format: ExportFormat, content: string, links: ExportLinks) => ({ type: 'export', payload: { format, content, links } }) as const;
 
 export interface HostListener {
   state(state: StatePayload): void;
   error(message: string): void;
+  exportOptions(options: ExportOptions): void;
 }
 
 /** Gives the messages of the host to the page, the ones that came before it was ready first. */
 export const listenToHost = hostInbox<HostListener>(
-  (msg) => msg.type === 'state' || msg.type === 'error',
+  (msg) => msg.type === 'state' || msg.type === 'error' || msg.type === 'exportOptions',
   (listener, msg) => {
     if (msg.type === 'state') {
       const state = readState(msg.payload);
       if (state) listener.state(state);
     }
     if (msg.type === 'error') listener.error(readError(msg.payload));
+    if (msg.type === 'exportOptions') listener.exportOptions(readExportOptions(msg.payload));
   },
 );
 

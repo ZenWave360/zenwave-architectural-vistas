@@ -3,7 +3,7 @@
  * default value is not in it, and an older server may leave out more.
  */
 import { isRecord, list, strings } from '@zenwave360/vistas-webview-bridge/read';
-import type { DossierItem, DossierNode, DossierProblem, DossierSelection, DossierSource, StatePayload } from './types.ts';
+import type { DossierItem, DossierNode, DossierProblem, DossierSelection, DossierSource, ExportOptions, StatePayload } from './types.ts';
 
 function readNode(value: Record<string, unknown>): DossierNode | undefined {
   if (typeof value.id !== 'string') return undefined;
@@ -72,6 +72,15 @@ export function readState(payload: unknown): StatePayload | undefined {
     ...(isRecord(outline) ? { outline: { parts: list(outline.parts, readNode), problems: list(outline.problems, readProblem) } } : {}),
     ...(isRecord(document) && typeof document.content === 'string' ? { document: { content: document.content, problems: list(document.problems, readProblem) } } : {}),
     ...(Array.isArray(sources) ? { sources: list(sources, readSource) } : {}),
+  };
+}
+
+/** What the host offers for an export. Without its answer, or with one of an older host, there is no GitHub to link to. */
+export function readExportOptions(payload: unknown): ExportOptions {
+  if (!isRecord(payload)) return { github: false, refs: [] };
+  return {
+    github: payload.github === true,
+    refs: list(payload.refs, ({ name, kind }) => (typeof name === 'string' && name ? { name, kind: typeof kind === 'string' ? kind : '' } : undefined)),
   };
 }
 

@@ -105,7 +105,16 @@ export interface ErrorMessage {
   payload: { message: string };
 }
 
-export type DossierWebviewInboundMessage = StateMessage | ErrorMessage;
+/**
+ * Host to page: the answer to `exportMenu`. `github` says that a repository of the dossier is there; `refs` are its branches and tags, the one
+ * to offer first at the start. Without it the page offers no links to GitHub.
+ */
+export interface ExportOptionsMessage {
+  type: 'exportOptions';
+  payload: { github: boolean; refs: { name: string; kind: 'branch' | 'tag' }[] };
+}
+
+export type DossierWebviewInboundMessage = StateMessage | ErrorMessage | ExportOptionsMessage;
 
 /** Page to host, sent once when the page has loaded. The host answers with the first state. */
 export interface ReadyMessage {
@@ -149,8 +158,14 @@ export interface CompareMessage { type: 'compare' }
 /** The user does not want the comparison any more: the host answers with a state with `since: null`. */
 export interface StopComparingMessage { type: 'stopComparing' }
 
-/** The user exports the document: the Markdown as it was received, or one HTML file. The host saves it. */
-export interface ExportMessage { type: 'export'; payload: { format: 'markdown' | 'html'; content: string } }
+/** The user opened the menu of the exports: the host answers with `exportOptions`. */
+export interface ExportMenuMessage { type: 'exportMenu' }
+
+/** Where the links of the exported document to the files of the spec go. A `ref` may have been typed: the host checks it. */
+export type ExportLinks = { kind: 'relative' | 'none' } | { kind: 'github'; ref: string };
+
+/** The user exports the document: the Markdown as it was received, or one HTML file. The host writes its `links` and saves it, asking only where. */
+export interface ExportMessage { type: 'export'; payload: { format: 'markdown' | 'html'; content: string; links: ExportLinks } }
 
 export type DossierWebviewOutboundMessage = ReadyMessage | CheckMessage | FullMessage | PresetMessage | OrderMessage | AddFilesMessage
-  | RemoveFileMessage | OpenSourceMessage | OpenLinkMessage | CompareMessage | StopComparingMessage | ExportMessage;
+  | RemoveFileMessage | OpenSourceMessage | OpenLinkMessage | CompareMessage | StopComparingMessage | ExportMenuMessage | ExportMessage;
