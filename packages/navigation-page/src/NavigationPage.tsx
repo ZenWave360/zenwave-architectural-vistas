@@ -71,7 +71,8 @@ class Drawn extends Component<{ page: PageState; children: ReactNode }, { failed
 
 function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> }) {
   const [showErrors, setShowErrors] = useState(false);
-  const [behind, setBehind] = useState<Open>(new Set());
+  // Open until the user says another thing, also a lane that comes later (spec:flows/navigation-map#nav-r20).
+  const [closed, setClosed] = useState<Open>(new Set());
   const [chosen, setChosen] = useState<string>();
   const [said, setSaid] = useState('');
   const theme = useTheme();
@@ -106,6 +107,7 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
   }), [take, openSource, openDiagram]);
   // What is by itself has a band only when there is something: naming it always does no harm.
   const bands = useMemo(() => (graph && hasBehind(graph) ? [...sectionsOf(graph).filter(({ kind }) => kind === 'actor').map(({ key }) => key), 'loose'] : []), [graph]);
+  const behind = useMemo<Open>(() => new Set(bands.filter((band) => !closed.has(band))), [bands, closed]);
   // The tour over the map (spec:flows/spec-walkthrough). The same one again, written again, stays where the person is.
   const [walk, setWalk] = useState<{ useCase: string; position: TourPosition }>();
   const position = !tour ? undefined : walk?.useCase === tour.useCase ? walk.position : startOf(tour);
@@ -124,6 +126,7 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
   wander.current = pause;
   const closeTour = () => {
     setWalk(undefined);
+    setClosed(new Set());
     dispatch({ type: 'walk', step: (now) => ({ ...now, tour: undefined, trail: [] }) });
   };
   const hasGraph = graph !== undefined;
@@ -131,7 +134,7 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
     if (!hasGraph || !slide || position!.isAway) return;
     const isBehind = [slide.at ?? '', ...stops?.keys() ?? []].some((id) => /^(?:command|view|event):/.test(id));
     if (stops) setChosen(ALL_ACTORS);
-    setBehind(new Set(isBehind ? bands : []));
+    setClosed(new Set(isBehind ? [] : bands));
     take((now) => (slide.at === undefined ? visit(seeAll(now), undefined, false) : visit(now, slide.at, slide.open)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasGraph, tour?.useCase, position?.mode, position?.slide, position?.turn]);
@@ -155,7 +158,7 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
     pause();
     take(seeAll);
   };
-  const toggleBand = useCallback((band: string) => setBehind((now) => {
+  const toggleBand = useCallback((band: string) => setClosed((now) => {
     const next = new Set(now);
     if (!next.delete(band)) next.add(band);
     return next;
@@ -207,7 +210,7 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
         <h1>{page.title || 'Navigation map'}</h1>
         <button type="button" className="nm-tool" title="See all (Esc)" onClick={goAll}>See all</button>
         <label className="nm-check"><input type="checkbox" checked={showErrors} onChange={(event) => setShowErrors(event.target.checked)} /> Errors</label>
-        {bands.length > 0 && <label className="nm-check" title="The commands, the read models and the events, below all the screens"><input type="checkbox" checked={isAllOpen} onChange={() => setBehind(new Set(isAllOpen ? [] : bands))} /> Commands and events</label>}
+        {bands.length > 0 && <label className="nm-check" title="The commands, the read models and the events, below all the screens"><input type="checkbox" checked={isAllOpen} onChange={() => setClosed(new Set(isAllOpen ? bands : []))} /> Commands and events</label>}
         {!tour && <button ref={toggle} type="button" className="nm-tool nm-toggle" aria-expanded={isOpen} aria-controls="nm-panel" onClick={() => setAsked({ narrow, open: !isOpen })}>Details{count > 0 && <span className="nm-count" title={`${count} to look at`}>{count}</span>}</button>}
       </header>
       {(trail.length === 0 || tour) && error}

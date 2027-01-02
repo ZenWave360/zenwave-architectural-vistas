@@ -1079,7 +1079,6 @@ describe('the navigation map in a browser', { skip }, () => {
 
   test('the event of a command that did not end well is told apart, and its result is an error', async () => {
     const page = await openPage(failure);
-    await page.evaluate(`${EVERY}.click()`);
     const looks = (name) => page.evaluate(`(() => { const one = ${piece(`event:OrdersCheckout.${name}`)}; return [one.dataset.failure ?? '', one.querySelector('b').textContent, one.getAttribute('aria-label'), getComputedStyle(one).backgroundColor]; })()`);
     const [ends, fails] = [await looks('OrderCreated'), await looks('StockUnavailable')];
     assert.deepEqual([ends.slice(0, 3), fails.slice(0, 3)], [['', 'Event', 'Event: OrderCreated'], ['true', 'Event · failure', 'Event failure: StockUnavailable']]);
@@ -1092,9 +1091,13 @@ describe('the navigation map in a browser', { skip }, () => {
     await assertClean(page);
   });
 
-  test('a lane opens what is behind its screens, alone, and closes it', async () => {
+  test('what is behind the screens is there at first, and a lane closes and opens its own', async () => {
     const page = await openPage(lanes);
-    assert.deepEqual(await pieces(page), [], 'closed to begin with');
+    assert.equal(await page.evaluate(`${EVERY}.checked`), true);
+    assert.ok((await pieces(page)).some((id) => id.endsWith('@loose')), 'open to begin with');
+    await shot(page, 'lanes-first');
+    await page.evaluate(`${EVERY}.click()`);
+    assert.deepEqual(await pieces(page), []);
     assert.equal(await page.evaluate(`document.querySelectorAll('.nm-drill').length`), 3, 'none for what no journey uses');
     const before = await arrows(page);
     await click(page, drill('Buyer'));
@@ -1134,7 +1137,6 @@ describe('the navigation map in a browser', { skip }, () => {
 
   test('a command, a read model and an event have their fields, where they come from and where they lead, and no diagram', async () => {
     const page = await openPage(lanes, { canOpenDiagrams: true });
-    await page.evaluate(`${EVERY}.click()`);
     await page.evaluate(`${piece(`command:${O}.placeOrder`)}.click()`);
     assert.equal(await sheetTitle(page), 'placeOrder');
     assert.deepEqual(await page.evaluate(ways), [['Asked for in', 'Place order, on Cart'], ['Publishes', 'OrderPlaced'], ['Then shows', 'listOrders']]);
@@ -1172,7 +1174,8 @@ describe('the navigation map in a browser', { skip }, () => {
     await press(page, 'Escape');
 
     // On the map it is there when the pointer or the focus is on its note.
-    await click(page, drill('Staff'));
+    // Opening a lane takes the camera to it, near enough to press its icons.
+    for (let twice = 0; twice < 2; twice++) await click(page, drill('Staff'));
     const note = piece('command:Loans.LoanService.returnLoan');
     const opacity = () => page.evaluate(`getComputedStyle(${note}.querySelector('${DIAGRAM}')).opacity`);
     assert.equal(await opacity(), '0');
@@ -1193,14 +1196,12 @@ describe('the navigation map in a browser', { skip }, () => {
     assert.deepEqual(all, [], 'all of the ZDL have one');
     // What is in no ZDL has none, and a host that cannot neither.
     await click(page, actor('Reader'));
-    await click(page, drill('Reader'));
     assert.equal(await page.evaluate(`${piece('command:Suggestions.suggestBook')}.querySelector('${DIAGRAM}')`), null);
     await assertClean(page);
     for (const more of [{}, { canOpenDiagrams: false }]) {
       const other = await openPage(library, { ...more, focus: DAY, open: DAY });
       assert.equal(await other.evaluate(`document.querySelectorAll('${DIAGRAM}').length`), 0);
       await other.evaluate(`${CLOSE}.click()`);
-      await other.evaluate(`${EVERY}.click()`);
       assert.equal(await other.evaluate(`document.querySelectorAll('${DIAGRAM}').length`), 0);
       await assertClean(other);
     }
@@ -1223,7 +1224,6 @@ describe('the navigation map in a browser', { skip }, () => {
 
   test('without a ZDL there are the fields of the event model, and no diagram', async () => {
     const page = await openPage(lanes);
-    await page.evaluate(`${EVERY}.click()`);
     await page.evaluate(`${piece('event:Payments.PaymentRefunded')}.click()`);
     assert.equal(await page.evaluate(`${SHEET}.querySelector('.nm-diagram')`), null);
     assert.deepEqual(await page.evaluate(`[...${SHEET}.querySelectorAll('dt')].map((one) => one.textContent)`), ['orderId', 'lines']);
@@ -1236,8 +1236,10 @@ describe('the navigation map in a browser', { skip }, () => {
     await page.evaluate(`document.querySelector('.nm-toggle').focus()`);
     await press(page, 'Tab');
     assert.equal(await page.evaluate(`document.activeElement.dataset.band`), 'actor:Buyer');
-    await press(page, 'Enter');
-    assert.equal(await page.evaluate(`document.activeElement.dataset.band`), 'actor:Buyer', 'the focus stays');
+    for (const isOpen of ['false', 'true']) {
+      await press(page, 'Enter');
+      assert.deepEqual(await page.evaluate(`[document.activeElement.dataset.band, document.activeElement.getAttribute('aria-expanded')]`), ['actor:Buyer', isOpen], 'the focus stays');
+    }
     await page.evaluate(`${card(PLACE)}.focus()`);
     await press(page, 'ArrowDown');
     assert.equal(await focused(page), `command:${O}.placeOrder@${PLACE}`);
