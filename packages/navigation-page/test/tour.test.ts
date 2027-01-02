@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readState } from '../src/read.ts';
 import { INITIAL, receive, seeAll, visit } from '../src/state.ts';
-import { blocksOf, piecesOfLine, placeOf, readTour, sourceName, spokenOf, wordsOf } from '../src/tour.ts';
+import { blocksOf, chosenVoice, isOpening, piecesOfLine, placeOf, readTour, saidOf, sourceName, spokenOf, stopsOf, voicesFor, withVoice, wordsOf, type TourSlide } from '../src/tour.ts';
 import { graph, PLACE } from './fixtures.ts';
 
 const raw = {
@@ -49,4 +49,38 @@ test('the little Markdown of a slide', () => {
   assert.equal(spokenOf({ note: 'The note', text: 'x' }), 'The note');
   assert.deepEqual([{ path: 'a/b.zdl', from: 4, to: 6 }, { path: 'b.zdl', from: 4, to: 4 }, { path: 'b.zdl' }].map((one) => sourceName({ ...one, lines: [] })), ['b.zdl:4-6', 'b.zdl:4', 'b.zdl']);
   assert.deepEqual([wordsOf({ language: 'es' }).next, wordsOf({ language: 'est' }).next, wordsOf({ language: 'fr' }).next], ['Siguiente', 'Next', 'Next']);
+});
+
+const slide = (change: Partial<TourSlide>): TourSlide => ({ title: 'S', view: 'map', open: false, diagram: false, text: '', note: '', signals: [], sources: [], doubts: [], ...change });
+
+test('the narration is read sentence by sentence, and then only the titles of what it has against it (WALK-R15)', () => {
+  const doubts = ['Two can `book` at once', 'Nobody says **who** pays'].map((title) => ({ title, kind: 'unsaid', text: 'Never read aloud.', sources: [] }));
+  const said = (change: Partial<TourSlide>, language = 'en') => saidOf({ language, doubts }, slide(change)).map(({ text, wait }) => `${text} ${wait}`);
+  assert.deepEqual(said({ note: 'First this.\nThen that!', text: 'The summary' }), ['First this. 0', 'Then that! 900']);
+  assert.deepEqual(said({ text: 'No narration.\n\n- a\n- b' }), ['No narration. a. b 900'], 'a tour of before');
+  assert.deepEqual(said({ note: 'This.', signals: ['No *origin*'], doubts: [0, 1] }), ['This. 700', 'No support found: No origin 700', 'A doubt here: Two can book at once 700', 'A doubt here: Nobody says who pays 2500']);
+  assert.deepEqual(said({ view: 'doubts', doubts: [0, 1] }, 'es'), ['La historia termina aquí. 0', 'Quedan 2 dudas por decidir. 700', 'Two can book at once 700', 'Nobody says who pays 2500']);
+  assert.equal(said({ view: 'doubts', doubts: [0] })[1], 'One doubt is left to decide. 700');
+  assert.deepEqual(said({ note: 'Hola.' }, 'not a language'), ['Hola. 900']);
+  assert.deepEqual(said({}), []);
+});
+
+test('the opening has no place of its own, and the stops are the places of the others (WALK-R17)', () => {
+  const slides = [slide({}), slide({ at: 'A' }), slide({ at: 'B' }), slide({ at: 'A' }), slide({ view: 'doubts' })];
+  assert.deepEqual(slides.map((one) => isOpening({ slides }, one)), [true, false, false, false, false]);
+  for (const first of [slide({ view: 'use-case' }), slide({ at: 'A' })]) assert.equal(isOpening({ slides: [first] }, first), false, 'a tour of before');
+  assert.deepEqual([...stopsOf({ slides })], [['A', [2, 4]], ['B', [3]]]);
+});
+
+test('only the voices of the machine are offered, and what was chosen is remembered (WALK-R7)', () => {
+  const voice = (name: string, lang: string, localService = true) => ({ name, lang, localService });
+  const all = [voice('Mexico', 'es-MX'), voice('Cloud', 'es-ES', false), voice('Spain', 'es-ES'), voice('US', 'en-US'), voice('UK', 'en_GB')];
+  const names = (language: string) => voicesFor(all, language).map(({ name }) => name);
+  assert.deepEqual([names('es'), names('es-MX'), names('en-GB'), names('fr')], [['Spain', 'Mexico'], ['Mexico', 'Spain'], ['UK', 'US'], []]);
+  const settings = withVoice(withVoice({ rate: 1.2 }, 'es-ES', 'one'), 'en', 'two');
+  assert.deepEqual([chosenVoice(settings, 'es'), chosenVoice(settings, 'en-GB'), chosenVoice({}, 'es'), settings.rate], ['one', 'two', undefined, 1.2]);
+  const page = receive(INITIAL, readState({ revision: 1, tourSettings: { rate: 1.4, voices: { es: 'one', en: 7 }, isRead: false } })!);
+  assert.deepEqual(page.settings, { rate: 1.4, voices: { es: 'one' }, isRead: false });
+  assert.equal(receive(page, { revision: 2 }).settings, page.settings);
+  assert.deepEqual(readState({ revision: 1, tourSettings: { rate: 99, voices: 'x', isRead: 1 } })!.tourSettings, {});
 });

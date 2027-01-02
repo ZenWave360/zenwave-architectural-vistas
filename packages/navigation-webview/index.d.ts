@@ -3,7 +3,7 @@ export declare const NAVIGATION_WEBVIEW_PROTOCOL_VERSION: 1;
 export declare const NAVIGATION_WEBVIEW_DIRECTORY: 'webview';
 export declare const NAVIGATION_WEBVIEW_ENTRY: 'webview/index.html';
 export declare const NAVIGATION_WEBVIEW_INBOUND_MESSAGES: readonly ['state', 'error'];
-export declare const NAVIGATION_WEBVIEW_OUTBOUND_MESSAGES: readonly ['ready', 'openSource', 'openDiagram', 'tourSlide'];
+export declare const NAVIGATION_WEBVIEW_OUTBOUND_MESSAGES: readonly ['ready', 'openSource', 'openDiagram', 'tourSlide', 'tourSettings'];
 
 /** Where something is in a file. Lines and columns are 1-based. */
 export interface NavigationPlace {
@@ -41,6 +41,16 @@ export interface NavigationTour {
   [extra: string]: unknown;
 }
 
+/** What the user chose for every tour. The page reads only what it knows. */
+export interface NavigationTourSettings {
+  /** The speed of the voice. 1 is its own. */
+  rate?: number;
+  /** The voice for each language. */
+  voices?: Readonly<Record<string, string>>;
+  /** Whether the narration is unfolded. */
+  isRead?: boolean;
+}
+
 /** Host to page: what to show. A field that is left out keeps what the page has. */
 export interface StateMessage {
   type: 'state';
@@ -58,6 +68,8 @@ export interface StateMessage {
     focus?: string | null;
     /** A Spec Tour over the map, or null to close it. Left out, the one of the page stays. */
     tour?: NavigationTour | null;
+    /** The last `tourSettings` that the page sent, also from another page. Left out, the page has its own. */
+    tourSettings?: NavigationTourSettings;
     /** The host answers `openDiagram`. Without it, or before a state says it, the page has no buttons to the diagrams. */
     canOpenDiagrams?: boolean;
   };
@@ -96,4 +108,7 @@ export interface OpenDiagramMessage { type: 'openDiagram'; payload: NavigationDi
 /** Where the user is in the tour, each time it changes, and null when it closes. The slides begin at 1. */
 export interface TourSlideMessage { type: 'tourSlide'; payload: { useCase: string; mode: 'stakeholder' | 'architect'; slide: number; title: string; at?: string } | null }
 
-export type NavigationWebviewOutboundMessage = ReadyMessage | OpenSourceMessage | OpenDiagramMessage | TourSlideMessage;
+/** The user chose how the tours are heard and read: the host keeps it, and sends it with the first state of the next page. */
+export interface TourSettingsMessage { type: 'tourSettings'; payload: NavigationTourSettings }
+
+export type NavigationWebviewOutboundMessage = ReadyMessage | OpenSourceMessage | OpenDiagramMessage | TourSlideMessage | TourSettingsMessage;

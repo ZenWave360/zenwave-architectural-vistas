@@ -20,6 +20,9 @@ export interface MapProps {
   showErrors: boolean;
   /** In a tour: the camera goes to the marked card, at a size that can be read. */
   isClose: boolean;
+  /** In the opening of a tour: the slides that go to each place, with the word for one in the language of the tour. */
+  stops?: ReadonlyMap<string, readonly number[]>;
+  stopWord?: string;
   /** The bands with what is behind their screens. */
   open: Open;
   /** The lanes to draw, or all of them. */
@@ -79,10 +82,20 @@ function drawnAt(id: string | undefined, graph: Graph, { all, notes, cards, boxe
   return [...notes.values()].find((note) => note.id === id)?.key ?? [cardAbove(graph, id)].find((card) => card !== undefined && all.has(card));
 }
 
+/** The slides by where each one is drawn: several elements may be in the same card. */
+function placed(stops: ReadonlyMap<string, readonly number[]>, placeOf: (id: string) => string | undefined): Map<string, number[]> {
+  const places = new Map<string, number[]>();
+  for (const [id, slides] of stops) {
+    const key = placeOf(id);
+    if (key !== undefined) places.set(key, [...places.get(key) ?? [], ...slides].sort((a, b) => a - b));
+  }
+  return places;
+}
+
 /** Of the window with its panel, which is beside the map where there is room: opening it or not moves no card. */
 const windowShape = () => shapeFor({ w: window.innerWidth - (window.matchMedia(NARROW).matches ? 0 : 330), h: window.innerHeight });
 
-export function MapView({ graph, marked: wanted, aim, followed, showErrors, isClose, open, lanes, onToggle, onOpen, onDiagram, onSeeAll }: MapProps) {
+export function MapView({ graph, marked: wanted, aim, followed, showErrors, isClose, stops, stopWord, open, lanes, onToggle, onOpen, onDiagram, onSeeAll }: MapProps) {
   const view = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   /** The last card that had the focus, and where the camera was going then. */
@@ -126,6 +139,7 @@ export function MapView({ graph, marked: wanted, aim, followed, showErrors, isCl
     const flies = isFlight && !calm() && count.current <= JUMPS;
     classList.toggle('nm-flight', flies);
     style.setProperty('--nm-line', String(Math.min(7, Math.max(2.2, 1.5 / next.k))));
+    style.setProperty('--nm-stop', `${Math.min(150, 15 / next.k)}px`);
     dataset.far = '';
     if (next.k >= FAR) delete dataset.far;
     style.transform = `translate(${next.x}px, ${next.y}px) scale(${next.k})`;
@@ -358,6 +372,10 @@ export function MapView({ graph, marked: wanted, aim, followed, showErrors, isCl
         {[...layout.boxes].map(([key, { x, y }]) => (
           <Card key={key} facts={facts.get(layout.cards.get(key)!)!} place={key} isMarked={key === marked} tabbable={key === tabbable} x={x} y={y} onOpen={onOpen} />
         ))}
+        {stops && [...placed(stops, (id) => drawnAt(id, graph, layout))].map(([key, slides]) => {
+          const { x, y } = layout.all.get(key)!;
+          return <span key={`stop ${key}`} className="nm-stop" role="img" aria-label={`${stopWord} ${slides.join(', ')}`} style={{ left: x, top: y }}>{slides.join(', ')}</span>;
+        })}
         {[...layout.notes.values()].map(({ key, id, kind, x, y, w }) => (
           <NoteCard key={key} noteKey={key} kind={kind} name={names.get(id)?.name ?? id} of={names.get(id)?.of} isFailure={failures.has(id)} diagram={diagrams.get(id)} onDiagram={onDiagram} isMarked={key === marked} tabbable={key === tabbable} x={x} y={y} w={w} />
         ))}

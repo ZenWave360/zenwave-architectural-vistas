@@ -193,6 +193,77 @@ describe('the navigation map in a browser', { skip }, () => {
 
   // ---- the tour
 
+  test('the narration of a Spec Tour is heard or read, as the user chooses', async () => {
+    const PAGE = `document.querySelector('.nm-tour')`;
+    const on = (text) => `[...${PAGE}.querySelectorAll('button')].find((one) => one.textContent === ${JSON.stringify(text)})`;
+    const pressed = (page, text) => page.evaluate(`${on(text)}.getAttribute('aria-pressed')`);
+    const title = (page) => page.evaluate(`${PAGE}.querySelector('h2').textContent`);
+    const note = (page) => page.evaluate(`${PAGE}.querySelector('.nm-note')?.textContent ?? ''`);
+    const slide = (more) => ({ title: 'S', view: 'map', open: false, diagram: false, text: 'Seen.', note: '', signals: [], sources: [], doubts: [], ...more });
+    const tour = {
+      useCase: 'a.md', title: 'Buy', useCaseText: '', language: 'en', problems: [], files: [], doubts: [{ title: 'Who pays', kind: 'unsaid', text: 'Nobody says it.', sources: [] }],
+      stories: [{ mode: 'architect', title: 'Buy', isOutdated: false, slides: [slide({ title: 'The idea', note: 'One. Two. Three.' }), slide({ title: 'The cart', at: CART, note: 'Here.', doubts: [0] }), slide({ title: 'The order', at: `command:Orders.OrderService.placeOrder`, note: 'There.' }), slide({ title: '', view: 'doubts', doubts: [0] })] }],
+    };
+    // A voice that ends when the test says so: a headless browser has none.
+    const withVoices = async (page) => page.evaluate(`{
+      const voice = (name, localService = true) => ({ name, voiceURI: name, lang: 'en-US', localService });
+      window.__said = [];
+      window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+      Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: Object.assign(new EventTarget(), {
+        getVoices: () => [voice('Cloud', false), voice('Ann'), voice('Bob')], cancel() { window.__now = undefined; },
+        speak(speech) { window.__now = speech; window.__said.push([speech.text, speech.voice.name, speech.rate].join(' ')); },
+      }) });
+      undefined;
+    }`);
+    const said = (page) => page.evaluate(`window.__said.splice(0)`);
+    const ends = async (page) => { await page.evaluate(`window.__now.onend()`); await page.evaluate(FRAME); };
+    const choose = async (page, at, value) => { await page.evaluate(`{ const one = ${PAGE}.querySelectorAll('.nm-voice select')[${at}]; one.value = ${JSON.stringify(value)}; one.dispatchEvent(new Event('change', { bubbles: true })); }`); await page.evaluate(FRAME); };
+
+    const page = await openPage(lanes);
+    await withVoices(page);
+    await send(page, { revision: 1, tour });
+    assert.deepEqual([await title(page), await pressed(page, 'Continue'), await pressed(page, 'Voice'), await said(page)], ['The idea', 'true', 'false', []], 'silent and paused');
+    assert.deepEqual([await pressed(page, 'Read'), await note(page)], ['true', 'NarrationOne. Two. Three.'], 'without a voice it is read');
+    const stops = await page.evaluate(`[...document.querySelectorAll('.nm-stop')].map((one) => one.textContent + ' ' + one.getAttribute('aria-label') + ' ' + Math.round(one.getBoundingClientRect().height))`);
+    assert.deepEqual(stops.map((one) => one.replace(/ \d+$/, '')), ['2 Slide 2', '3 Slide 3'], 'the stops of the tour on the whole map');
+    assert.ok(stops.every((one) => Number(/\d+$/.exec(one)[0]) >= 14), `they can be read: ${stops.join()}`);
+    await shot(page, 'tour-opening');
+
+    await click(page, on('Voice'));
+    assert.deepEqual([await said(page), await pressed(page, 'Pause'), await note(page)], [['One. Ann 1'], 'false', ''], 'from its first word, and only heard');
+    await ends(page);
+    await choose(page, 0, '1.4');
+    await choose(page, 1, 'Bob');
+    assert.deepEqual(await said(page), ['Two. Ann 1', 'Two. Ann 1.4', 'Two. Bob 1.4'], 'from the sentence that was being read, and no voice of a server');
+    assert.deepEqual((await sent(page, 'tourSettings')).map(({ payload }) => payload), [{ rate: 1.4 }, { rate: 1.4, voices: { en: 'Bob' } }]);
+    await shot(page, 'tour-voice');
+    await click(page, on('Read'));
+    assert.deepEqual([await said(page), await note(page)], [[], 'NarrationOne. Two. Three.'], 'to unfold it stops nothing');
+    await ends(page);
+    await ends(page);
+    await page.waitFor(`window.__said.length > 1`);
+    assert.deepEqual([await said(page), await title(page), await note(page), await page.evaluate(`document.querySelectorAll('.nm-stop').length`)], [['Three. Bob 1.4', 'Here. Bob 1.4'], 'The cart', 'NarrationHere.', 0]);
+    await ends(page);
+    await page.waitFor(`window.__said.length > 0`);
+    assert.deepEqual([await said(page), await title(page)], [['A doubt here: Who pays Bob 1.4'], 'The cart'], 'only its title');
+    await click(page, on('Pause'));
+    await click(page, on('Continue'));
+    assert.deepEqual(await said(page), ['Here. Bob 1.4'], 'from the beginning');
+    await press(page, 'ArrowRight');
+    await press(page, 'ArrowRight');
+    await ends(page);
+    assert.deepEqual(await said(page), ['There. Bob 1.4', 'The story ends here. Bob 1.4', 'One doubt is left to decide. Bob 1.4']);
+    await assertClean(page);
+
+    // What was chosen comes back with the next page. One without voices for the language is read.
+    const next = await openPage(lanes, { tour: { ...tour, language: 'eo' }, tourSettings: { rate: 1.4, isRead: false } });
+    assert.deepEqual([await pressed(next, 'Read'), await note(next)], ['false', '']);
+    await click(next, on('Voice'));
+    await next.waitFor(`${PAGE}.textContent.includes('There is no local voice for this language')`, 10000);
+    assert.equal(await pressed(next, 'Voice'), 'false');
+    await assertClean(next);
+  });
+
   test('a Spec Tour takes the map to its cards, waits for who explores, and says where it is', async () => {
     const PAGE = `document.querySelector('.nm-tour')`;
     const on = (text) => `[...document.querySelectorAll('.nm-tour button, .nm-stage button')].find((one) => one.textContent === ${JSON.stringify(text)})`;
@@ -217,7 +288,7 @@ describe('the navigation map in a browser', { skip }, () => {
     await press(page, 'ArrowRight');
     assert.deepEqual([await title(page), await marked(page), await opened(page)], ['The cart', CART, undefined]);
     assert.ok(await zoom(page) >= 0.54, 'at a size that is read');
-    assert.match(await page.evaluate(`${PAGE}.textContent`), /Doubt: not said.*Who pays.*Look here/);
+    assert.match(await page.evaluate(`${PAGE}.textContent`), /Look here.*Doubt: not said.*Who pays/);
     await shot(page, 'tour-map');
     await click(page, on('Next'));
     assert.deepEqual([await title(page), await opened(page), await page.evaluate(`${PAGE}.contains(document.activeElement)`)], ['The form', PLACE, true]);
@@ -1008,7 +1079,6 @@ describe('the navigation map in a browser', { skip }, () => {
 
   test('the event of a command that did not end well is told apart, and its result is an error', async () => {
     const page = await openPage(failure);
-    await page.evaluate(`${EVERY}.click()`);
     const looks = (name) => page.evaluate(`(() => { const one = ${piece(`event:OrdersCheckout.${name}`)}; return [one.dataset.failure ?? '', one.querySelector('b').textContent, one.getAttribute('aria-label'), getComputedStyle(one).backgroundColor]; })()`);
     const [ends, fails] = [await looks('OrderCreated'), await looks('StockUnavailable')];
     assert.deepEqual([ends.slice(0, 3), fails.slice(0, 3)], [['', 'Event', 'Event: OrderCreated'], ['true', 'Event · failure', 'Event failure: StockUnavailable']]);
@@ -1021,9 +1091,13 @@ describe('the navigation map in a browser', { skip }, () => {
     await assertClean(page);
   });
 
-  test('a lane opens what is behind its screens, alone, and closes it', async () => {
+  test('what is behind the screens is there at first, and a lane closes and opens its own', async () => {
     const page = await openPage(lanes);
-    assert.deepEqual(await pieces(page), [], 'closed to begin with');
+    assert.equal(await page.evaluate(`${EVERY}.checked`), true);
+    assert.ok((await pieces(page)).some((id) => id.endsWith('@loose')), 'open to begin with');
+    await shot(page, 'lanes-first');
+    await page.evaluate(`${EVERY}.click()`);
+    assert.deepEqual(await pieces(page), []);
     assert.equal(await page.evaluate(`document.querySelectorAll('.nm-drill').length`), 3, 'none for what no journey uses');
     const before = await arrows(page);
     await click(page, drill('Buyer'));
@@ -1063,7 +1137,6 @@ describe('the navigation map in a browser', { skip }, () => {
 
   test('a command, a read model and an event have their fields, where they come from and where they lead, and no diagram', async () => {
     const page = await openPage(lanes, { canOpenDiagrams: true });
-    await page.evaluate(`${EVERY}.click()`);
     await page.evaluate(`${piece(`command:${O}.placeOrder`)}.click()`);
     assert.equal(await sheetTitle(page), 'placeOrder');
     assert.deepEqual(await page.evaluate(ways), [['Asked for in', 'Place order, on Cart'], ['Publishes', 'OrderPlaced'], ['Then shows', 'listOrders']]);
@@ -1101,7 +1174,8 @@ describe('the navigation map in a browser', { skip }, () => {
     await press(page, 'Escape');
 
     // On the map it is there when the pointer or the focus is on its note.
-    await click(page, drill('Staff'));
+    // Opening a lane takes the camera to it, near enough to press its icons.
+    for (let twice = 0; twice < 2; twice++) await click(page, drill('Staff'));
     const note = piece('command:Loans.LoanService.returnLoan');
     const opacity = () => page.evaluate(`getComputedStyle(${note}.querySelector('${DIAGRAM}')).opacity`);
     assert.equal(await opacity(), '0');
@@ -1122,14 +1196,12 @@ describe('the navigation map in a browser', { skip }, () => {
     assert.deepEqual(all, [], 'all of the ZDL have one');
     // What is in no ZDL has none, and a host that cannot neither.
     await click(page, actor('Reader'));
-    await click(page, drill('Reader'));
     assert.equal(await page.evaluate(`${piece('command:Suggestions.suggestBook')}.querySelector('${DIAGRAM}')`), null);
     await assertClean(page);
     for (const more of [{}, { canOpenDiagrams: false }]) {
       const other = await openPage(library, { ...more, focus: DAY, open: DAY });
       assert.equal(await other.evaluate(`document.querySelectorAll('${DIAGRAM}').length`), 0);
       await other.evaluate(`${CLOSE}.click()`);
-      await other.evaluate(`${EVERY}.click()`);
       assert.equal(await other.evaluate(`document.querySelectorAll('${DIAGRAM}').length`), 0);
       await assertClean(other);
     }
@@ -1152,7 +1224,6 @@ describe('the navigation map in a browser', { skip }, () => {
 
   test('without a ZDL there are the fields of the event model, and no diagram', async () => {
     const page = await openPage(lanes);
-    await page.evaluate(`${EVERY}.click()`);
     await page.evaluate(`${piece('event:Payments.PaymentRefunded')}.click()`);
     assert.equal(await page.evaluate(`${SHEET}.querySelector('.nm-diagram')`), null);
     assert.deepEqual(await page.evaluate(`[...${SHEET}.querySelectorAll('dt')].map((one) => one.textContent)`), ['orderId', 'lines']);
@@ -1165,8 +1236,10 @@ describe('the navigation map in a browser', { skip }, () => {
     await page.evaluate(`document.querySelector('.nm-toggle').focus()`);
     await press(page, 'Tab');
     assert.equal(await page.evaluate(`document.activeElement.dataset.band`), 'actor:Buyer');
-    await press(page, 'Enter');
-    assert.equal(await page.evaluate(`document.activeElement.dataset.band`), 'actor:Buyer', 'the focus stays');
+    for (const isOpen of ['false', 'true']) {
+      await press(page, 'Enter');
+      assert.deepEqual(await page.evaluate(`[document.activeElement.dataset.band, document.activeElement.getAttribute('aria-expanded')]`), ['actor:Buyer', isOpen], 'the focus stays');
+    }
     await page.evaluate(`${card(PLACE)}.focus()`);
     await press(page, 'ArrowDown');
     assert.equal(await focused(page), `command:${O}.placeOrder@${PLACE}`);

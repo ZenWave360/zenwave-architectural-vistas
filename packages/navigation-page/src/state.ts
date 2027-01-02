@@ -1,6 +1,6 @@
 /* What the page has, the card that is marked on the map and what was walked over it (spec:flows/navigation-map#nav-r12, #nav-r19). Pure. */
 import { behindOf } from './behind.ts';
-import type { Tour } from './tour.ts';
+import type { Tour, TourSettings } from './tour.ts';
 import type { Graph, StatePayload } from './types.ts';
 
 export interface PageState {
@@ -22,11 +22,12 @@ export interface PageState {
   followed: number;
   /** The tour that the host sent, until it or the user closes it. */
   tour: Tour | undefined;
+  settings: TourSettings;
   /** The host opens a diagram beside the page. */
   canOpenDiagrams: boolean;
 }
 
-export const INITIAL: PageState = { revision: -Infinity, title: '', graph: undefined, error: undefined, trail: [], marked: undefined, wanted: undefined, asked: undefined, aim: 0, followed: -1, tour: undefined, canOpenDiagrams: false };
+export const INITIAL: PageState = { revision: -Infinity, title: '', graph: undefined, error: undefined, trail: [], marked: undefined, wanted: undefined, asked: undefined, aim: 0, followed: -1, tour: undefined, settings: {}, canOpenDiagrams: false };
 
 /** What can be opened of a graph: its screens, their actions, what no journey uses, and what is behind them. */
 export function cardsOf(graph: Graph | undefined): Set<string> {
@@ -48,7 +49,7 @@ export function receive(page: PageState, state: StatePayload): PageState {
   if (state.revision < page.revision) return page;
   const graph = state.graph ?? page.graph;
   const cards = cardsOf(graph);
-  let next: PageState = { ...page, revision: state.revision, title: state.title ?? page.title, graph, tour: state.tour === undefined ? page.tour : state.tour ?? undefined, canOpenDiagrams: state.canOpenDiagrams ?? page.canOpenDiagrams, error: state.revision > page.revision ? undefined : page.error };
+  let next: PageState = { ...page, revision: state.revision, title: state.title ?? page.title, graph, tour: state.tour === undefined ? page.tour : state.tour ?? undefined, settings: state.tourSettings ?? page.settings, canOpenDiagrams: state.canOpenDiagrams ?? page.canOpenDiagrams, error: state.revision > page.revision ? undefined : page.error };
   const trail = withoutRepeats(page.trail.filter((id) => cards.has(id)));
   if (trail.length > 0) next = over(next, trail.length === page.trail.length ? page.trail : trail);
   else next = { ...next, trail, marked: page.trail.length === 0 && page.marked !== undefined && cards.has(page.marked) ? page.marked : undefined };
