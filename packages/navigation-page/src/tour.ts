@@ -96,20 +96,71 @@ export function readTour(value: unknown): Tour | undefined {
   };
 }
 
+/** What the person chose for every tour, which the host keeps (spec:flows/spec-walkthrough#walk-r7). */
+export interface TourSettings {
+  /** 1 is the speed of the voice itself. */
+  rate?: number;
+  /** The `voiceURI` chosen for each language, by its first two letters. */
+  voices?: Readonly<Record<string, string>>;
+  /** Whether the narration is unfolded. Until they say it, it is with the voice off. */
+  isRead?: boolean;
+}
+
+export const RATES = [0.8, 1, 1.2, 1.4, 1.6, 2] as const;
+
+/** Only what can be one: a host may have kept it from another version. */
+export function readSettings(value: unknown): TourSettings | undefined {
+  if (!isRecord(value)) return undefined;
+  const { rate, voices, isRead } = value;
+  return {
+    ...(typeof rate === 'number' && RATES.some((one) => one === rate) ? { rate } : {}),
+    ...(isRecord(voices) ? { voices: Object.fromEntries(Object.entries(voices).filter((one): one is [string, string] => typeof one[1] === 'string')) } : {}),
+    ...(typeof isRead === 'boolean' ? { isRead } : {}),
+  };
+}
+
+const languageOf = (tag: string) => tag.toLowerCase().split(/[-_]/)[0]!;
+
+/** The voices of the machine for a language, the ones of its own country first: the others send the text to a server. */
+export function voicesFor<V extends { lang: string; localService: boolean }>(all: readonly V[], language: string): V[] {
+  const short = languageOf(language);
+  const asked = [language.toLowerCase(), `${short}-${short}`];
+  const rank = ({ lang }: V) => { const at = asked.indexOf(lang.toLowerCase().replace('_', '-')); return at < 0 ? asked.length : at; };
+  return all.filter((voice) => voice.localService && languageOf(voice.lang) === short).map((voice, at) => ({ voice, at })).sort((a, b) => rank(a.voice) - rank(b.voice) || a.at - b.at).map(({ voice }) => voice);
+}
+
+export const chosenVoice = ({ voices }: TourSettings, language: string): string | undefined => voices?.[languageOf(language)];
+export const withVoice = (settings: TourSettings, language: string, voice: string): TourSettings => ({ ...settings, voices: { ...settings.voices, [languageOf(language)]: voice } });
+
+/**
+ * Whether the first slide says what will be told (spec:flows/spec-walkthrough#walk-r17): it has no place of its own on the map. In a tour of
+ * before it is one like the others.
+ */
+export const isOpening = ({ slides }: Pick<TourStory, 'slides'>, slide: TourSlide): boolean => slide === slides[0] && slide.at === undefined && slide.view === 'map';
+
+/** The numbers of the slides that go to each place of the map. */
+export function stopsOf({ slides }: Pick<TourStory, 'slides'>): Map<string, number[]> {
+  const stops = new Map<string, number[]>();
+  slides.forEach(({ at }, index) => { if (at !== undefined) stops.set(at, [...stops.get(at) ?? [], index + 1]); });
+  return stops;
+}
+
 /** What the host is asked to open. */
 export const placeOf = (tour: Tour, { path, from }: Pick<TourSource, 'path' | 'from'>): Place => ({ file: tour.files.get(path) ?? path, line: from ?? 1, column: 1 });
 
 const EN = {
-  stakeholder: 'Stakeholder', architect: 'Architect', back: 'Back', next: 'Next', pause: 'Pause', resume: 'Continue', voice: 'Voice', close: 'Close the tour', note: 'Note',
-  noVoice: 'There is no local voice for this language', voiceFailed: 'The voice failed', signal: 'No support found', doubt: 'Doubt', looked: 'Looked for in', foundBy: 'Found by',
+  stakeholder: 'Stakeholder', architect: 'Architect', back: 'Back', next: 'Next', pause: 'Pause', resume: 'Continue', voice: 'Voice', close: 'Close the tour', note: 'Narration', read: 'Read', speed: 'Speed', whichVoice: 'Which voice', stop: 'Slide',
+  noVoice: 'There is no local voice for this language', voiceFailed: 'The voice failed', signal: 'No support found', doubt: 'Doubt', doubtHere: 'A doubt here', looked: 'Looked for in', foundBy: 'Found by',
   'no-origin': 'no origin', contradiction: 'contradiction', unsaid: 'not said', left: 'What is left to decide', leftText: 'The story ends here. These are the doubts that came up on the way.',
+  leftOne: 'The story ends here. One doubt is left to decide.', leftMany: 'The story ends here. {n} doubts are left to decide.',
   goTo: 'Go to slide', of: 'of', outdated: 'The spec changed since this was written.', problems: 'Problems in the files of the tour',
 };
 export type TourWords = typeof EN;
 const ES: TourWords = {
-  stakeholder: 'Stakeholder', architect: 'Arquitecto', back: 'Atrás', next: 'Siguiente', pause: 'Pausa', resume: 'Seguir', voice: 'Voz', close: 'Cerrar el tour', note: 'Nota',
-  noVoice: 'No hay voz local para este idioma', voiceFailed: 'La voz ha fallado', signal: 'Sin respaldo', doubt: 'Duda', looked: 'Buscado en', foundBy: 'Encontrada por',
+  stakeholder: 'Stakeholder', architect: 'Arquitecto', back: 'Atrás', next: 'Siguiente', pause: 'Pausa', resume: 'Seguir', voice: 'Voz', close: 'Cerrar el tour', note: 'Narración', read: 'Leer', speed: 'Velocidad', whichVoice: 'Qué voz', stop: 'Parada',
+  noVoice: 'No hay voz local para este idioma', voiceFailed: 'La voz ha fallado', signal: 'Sin respaldo', doubt: 'Duda', doubtHere: 'Una duda aquí', looked: 'Buscado en', foundBy: 'Encontrada por',
   'no-origin': 'sin origen', contradiction: 'contradicción', unsaid: 'no se dice', left: 'Lo que queda por decidir', leftText: 'La historia termina aquí. Estas son las dudas que han salido por el camino.',
+  leftOne: 'La historia termina aquí. Queda una duda por decidir.', leftMany: 'La historia termina aquí. Quedan {n} dudas por decidir.',
   goTo: 'Ir a la parada', of: 'de', outdated: 'La spec ha cambiado desde que se escribió.', problems: 'Problemas en los ficheros del tour',
 };
 /** The words of the page around the slides. In English when it does not know the language. */
@@ -160,8 +211,39 @@ export function blocksOf(source: string): { isList: boolean; lines: string[] }[]
   return blocks;
 }
 
-/** What the voice reads: the note, or the text of a slide without one. */
-export const spokenOf = ({ note, text: body }: Pick<TourSlide, 'note' | 'text'>): string => blocksOf(note || body).flatMap(({ lines }) => lines).map((row) => piecesOfLine(row).map((piece) => piece.text).join('')).join('. ').replace(/([.!?:])\. /g, '$1 ');
+const plain = (row: string) => piecesOfLine(row).map((piece) => piece.text).join('');
+
+/** What the voice reads of a slide: its narration, or the text of one without it. */
+export const spokenOf = ({ note, text: body }: Pick<TourSlide, 'note' | 'text'>): string => blocksOf(note || body).flatMap(({ lines }) => lines).map(plain).join('. ').replace(/([.!?:])\. /g, '$1 ');
+
+/** A sentence that is read aloud, and how long to wait after it. */
+export interface Said {
+  text: string;
+  wait: number;
+}
+
+/** Between two things that are told, before the next slide, and before it when there was something to think about. */
+const [PAUSE, TURN, THINK] = [700, 900, 2500];
+
+const sentencesOf = (text: string, language: string): string[] => {
+  const find = (locale: string) => [...new Intl.Segmenter(locale, { granularity: 'sentence' }).segment(text)].map(({ segment }) => segment.trim()).filter(Boolean);
+  try { return find(language); } catch { return find('en'); }
+};
+
+/**
+ * What is read aloud of a slide, sentence by sentence: the narration, and then only the titles of what it has against it. The last slide
+ * says how many doubts are left and all their titles (spec:flows/spec-walkthrough#walk-r15).
+ */
+export function saidOf(tour: Pick<Tour, 'language' | 'doubts'>, slide: TourSlide): Said[] {
+  const words = wordsOf(tour);
+  const isLeft = slide.view === 'doubts';
+  const titles = slide.doubts.map((at) => plain(tour.doubts[at]!.title));
+  const main = !isLeft ? spokenOf(slide) : titles.length === 1 ? words.leftOne : words.leftMany.replace('{n}', String(titles.length));
+  const after = isLeft ? titles : [...slide.signals.map((signal) => `${words.signal}: ${spokenOf({ note: '', text: signal })}`), ...titles.map((title) => `${words.doubtHere}: ${title}`)];
+  const said = sentencesOf(main, tour.language).map((text) => ({ text, wait: 0 }));
+  if (said.length > 0) said.at(-1)!.wait = after.length > 0 ? PAUSE : TURN;
+  return [...said, ...after.map((text, index) => ({ text, wait: index < after.length - 1 ? PAUSE : THINK }))];
+}
 
 /** `bookings.zdl:12-14`. */
 export const sourceName = ({ path, from, to }: TourSource): string => `${path.split('/').at(-1)}${from === undefined ? '' : `:${from}${to !== undefined && to !== from ? `-${to}` : ''}`}`;

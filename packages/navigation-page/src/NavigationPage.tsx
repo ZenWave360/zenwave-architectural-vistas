@@ -1,8 +1,8 @@
 import { Component, useCallback, useEffect, useMemo, useReducer, useRef, useState, type Dispatch, type KeyboardEvent, type ReactNode } from 'react';
 import { detectTheme, useKeptFocus, useTheme } from '@zenwave360/vistas-webview-bridge/react';
 import { hasBehind, idOf } from './behind.ts';
-import { listenToHost, openDiagramMessage, openSourceMessage, postToHost, tourSlideMessage } from './bootstrap.ts';
-import { laneOf, lanesOf, lanesShown, sectionsOf, type Open } from './layout.ts';
+import { listenToHost, openDiagramMessage, openSourceMessage, postToHost, tourSettingsMessage, tourSlideMessage } from './bootstrap.ts';
+import { ALL_ACTORS, laneOf, lanesOf, lanesShown, sectionsOf, type Open } from './layout.ts';
 import { Lanes } from './Lanes.tsx';
 import { ArrowTips, MapView } from './Map.tsx';
 import { Overlay } from './Overlay.tsx';
@@ -10,7 +10,7 @@ import { NARROW, Panel } from './Panel.tsx';
 import type { SheetActions } from './Sheet.tsx';
 import { back, backTo, cancel, close, go, INITIAL, mark, open, receive, seeAll, through, visit, type PageState } from './state.ts';
 import { slideOf, stageOf, startOf, storyOf, TourPanel, type TourPosition } from './Tour.tsx';
-import { wordsOf } from './tour.ts';
+import { isOpening, stopsOf, wordsOf, type TourSettings } from './tour.ts';
 import type { DiagramTarget, Place, StatePayload } from './types.ts';
 
 type Event =
@@ -110,6 +110,13 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
   const [walk, setWalk] = useState<{ useCase: string; position: TourPosition }>();
   const position = !tour ? undefined : walk?.useCase === tour.useCase ? walk.position : startOf(tour);
   const slide = tour && position && slideOf(tour, position);
+  // What the opening will talk about, marked on the whole map (spec:flows/spec-walkthrough#walk-r17).
+  const story = tour && position && storyOf(tour, position);
+  const stops = useMemo(() => (story && slide && isOpening(story, slide) ? stopsOf(story) : undefined), [story, slide]);
+  const keep = (settings: TourSettings) => {
+    dispatch({ type: 'walk', step: (now) => ({ ...now, settings }) });
+    postToHost(tourSettingsMessage(settings));
+  };
   const move = (position: TourPosition) => { if (tour) setWalk({ useCase: tour.useCase, position }); };
   // Who touches the map looks at it on their own: the tour waits.
   const pause = () => { if (position && !position.isAway) move({ ...position, isPaused: true, isAway: true }); };
@@ -121,8 +128,9 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
   };
   const hasGraph = graph !== undefined;
   useEffect(() => {
-    if (!hasGraph || !slide || position!.isPaused) return;
-    const isBehind = /^(?:command|view|event):/.test(slide.at ?? '');
+    if (!hasGraph || !slide || position!.isAway) return;
+    const isBehind = [slide.at ?? '', ...stops?.keys() ?? []].some((id) => /^(?:command|view|event):/.test(id));
+    if (stops) setChosen(ALL_ACTORS);
     setBehind(new Set(isBehind ? bands : []));
     take((now) => (slide.at === undefined ? visit(seeAll(now), undefined, false) : visit(now, slide.at, slide.open)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -208,7 +216,7 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
         <div className="nm-area" data-staged={stage ? '' : undefined}>
           {isEmpty
             ? <p className="nm-loading">There is no screen in these event models.</p>
-            : <MapView graph={graph} marked={marked} aim={page.aim} followed={page.followed} showErrors={showErrors} isClose={tour !== undefined} open={behind} lanes={shown?.open} onToggle={toggleBand} onOpen={openCard} onDiagram={openDiagram} onSeeAll={goAll} />}
+            : <MapView graph={graph} marked={marked} aim={page.aim} followed={page.followed} showErrors={showErrors} isClose={tour !== undefined} stops={stops} stopWord={tour && wordsOf(tour).stop} open={behind} lanes={shown?.open} onToggle={toggleBand} onOpen={openCard} onDiagram={openDiagram} onSeeAll={goAll} />}
           {trail.length > 0 && (
             <Overlay
               key={String(tour !== undefined)} isBeside={tour !== undefined}
@@ -218,7 +226,7 @@ function Whole({ page, dispatch }: { page: PageState; dispatch: Dispatch<Event> 
           )}
           {stage && <div key={position!.turn} className="nm-stage" role="region" aria-label={slide!.title || wordsOf(tour!).left} tabIndex={0}>{stage}</div>}
         </div>
-        {tour && position && <TourPanel tour={tour} position={position} onMove={move} onClose={closeTour} onOpenSource={openSource} />}
+        {tour && position && <TourPanel key={tour.useCase} tour={tour} position={position} settings={page.settings} onSettings={keep} onMove={move} onClose={closeTour} onOpenSource={openSource} />}
         {!tour && <aside id="nm-panel" className="nm-panel" aria-label="Details" hidden={!isOpen}>
           <Panel key={marked ?? ''} graph={graph} current={marked} onGo={goTo} onOpenSource={openSource} />
         </aside>}

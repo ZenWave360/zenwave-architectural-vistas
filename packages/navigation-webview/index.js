@@ -14,4 +14,4 @@ export const NAVIGATION_WEBVIEW_ENTRY = 'webview/index.html';
 export const NAVIGATION_WEBVIEW_INBOUND_MESSAGES = Object.freeze(['state', 'error']);
 
 /** Message types the page sends to its host. openSource and openDiagram only follow what the user does. */
-export const NAVIGATION_WEBVIEW_OUTBOUND_MESSAGES = Object.freeze(['ready', 'openSource', 'openDiagram', 'tourSlide']);
+export const NAVIGATION_WEBVIEW_OUTBOUND_MESSAGES = Object.freeze(['ready', 'openSource', 'openDiagram', 'tourSlide', 'tourSettings']);

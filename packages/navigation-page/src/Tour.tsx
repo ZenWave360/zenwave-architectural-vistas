@@ -1,7 +1,7 @@
 /* The panel of a Spec Tour and what it shows over the map (spec:flows/spec-walkthrough). */
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Diagram } from './Diagram.tsx';
-import { blocksOf, piecesOfLine, placeOf, sourceName, spokenOf, wordsOf, type Tour, type TourDoubt, type TourMode, type TourSource, type TourWords } from './tour.ts';
+import { blocksOf, chosenVoice, piecesOfLine, placeOf, RATES, saidOf, sourceName, voicesFor, withVoice, wordsOf, type Said, type Tour, type TourDoubt, type TourMode, type TourSettings, type TourSource, type TourWords } from './tour.ts';
 import type { Graph, Place } from './types.ts';
 
 /** Where the person is in a tour. `turn` grows when the slide has to be shown again. */
@@ -14,7 +14,8 @@ export interface TourPosition {
   turn: number;
 }
 
-export const startOf = (tour: Tour): TourPosition => ({ mode: tour.stories[0]!.mode, slide: 0, isPaused: false, turn: 0 });
+/** Silent and paused (spec:flows/spec-walkthrough#walk-r7). */
+export const startOf = (tour: Tour): TourPosition => ({ mode: tour.stories[0]!.mode, slide: 0, isPaused: true, turn: 0 });
 export const storyOf = (tour: Tour, { mode }: Pick<TourPosition, 'mode'>) => tour.stories.find((story) => story.mode === mode) ?? tour.stories[0]!;
 export const slideOf = (tour: Tour, position: TourPosition) => storyOf(tour, position).slides[position.slide] ?? storyOf(tour, position).slides.at(-1)!;
 
@@ -38,58 +39,91 @@ function Doubt({ doubt, words, children }: { doubt: TourDoubt; words: TourWords;
   );
 }
 
-/** Reads the note of a slide with a voice of the machine: the others send the text to a server (spec:flows/spec-walkthrough#walk-r7). */
-function useVoice(isOn: boolean, text: string, language: string, onEnd: () => void, onFail: (reason: 'noVoice' | 'voiceFailed') => void) {
-  const latest = useRef({ onEnd, onFail });
-  latest.current = { onEnd, onFail };
+const synthesisOf = () => window.speechSynthesis as SpeechSynthesis | undefined;
+
+/** The voices of the machine for a language. The browser may not know them yet, and then it is asked again. */
+function useLocalVoices(language: string): readonly SpeechSynthesisVoice[] {
+  const [all, setAll] = useState<readonly SpeechSynthesisVoice[]>(() => synthesisOf()?.getVoices() ?? []);
+  useEffect(() => {
+    const synthesis = synthesisOf();
+    if (!synthesis) return;
+    const update = () => setAll(synthesis.getVoices());
+    update();
+    synthesis.addEventListener('voiceschanged', update);
+    return () => synthesis.removeEventListener('voiceschanged', update);
+  }, []);
+  return useMemo(() => voicesFor(all, language), [all, language]);
+}
+
+interface Speech {
+  isOn: boolean;
+  /** Another one begins from its first word. */
+  id: string;
+  said: readonly Said[];
+  voice: SpeechSynthesisVoice | undefined;
+  rate: number;
+  onEnd(): void;
+  onFail(reason: 'noVoice' | 'voiceFailed'): void;
+}
+
+/** Reads aloud sentence by sentence: another voice or speed, which a speech cannot change, goes on from the sentence that was being read. */
+function useVoice({ isOn, id, said, voice, rate, onEnd, onFail }: Speech) {
+  const latest = useRef({ said, onEnd, onFail });
+  latest.current = { said, onEnd, onFail };
+  const place = useRef({ id, at: 0 });
   /** Chrome forgets a speech that nobody holds, and then it never ends. */
   const held = useRef<SpeechSynthesisUtterance>();
   useEffect(() => {
+    if (!isOn || place.current.id !== id) place.current = { id, at: 0 };
     if (!isOn) return;
-    const synthesis = window.speechSynthesis as SpeechSynthesis | undefined;
+    const synthesis = synthesisOf();
     if (!synthesis) return void latest.current.onFail('noVoice');
     let isStopped = false;
     let timer: ReturnType<typeof setTimeout>;
+    const stop = () => {
+      isStopped = true;
+      clearTimeout(timer);
+      synthesis.cancel();
+    };
+    if (!voice) {
+      // It may still come: then this runs again.
+      timer = setTimeout(() => latest.current.onFail('noVoice'), 1500);
+      return stop;
+    }
     const speak = () => {
       if (isStopped) return;
-      clearTimeout(timer);
-      synthesis.removeEventListener('voiceschanged', speak);
-      const short = language.toLowerCase().split('-')[0]!;
-      const voices = synthesis.getVoices().filter((voice) => voice.localService && voice.lang.toLowerCase().startsWith(short));
-      const voice = voices.find((one) => one.lang.toLowerCase() === language.toLowerCase() || one.lang.toLowerCase() === `${short}-${short}`) ?? voices[0];
-      if (!voice) return latest.current.onFail('noVoice');
-      const speech = new SpeechSynthesisUtterance(text);
+      const one = latest.current.said[place.current.at];
+      if (!one) return latest.current.onEnd();
+      const speech = new SpeechSynthesisUtterance(one.text);
       held.current = speech;
       speech.voice = voice;
       speech.lang = voice.lang;
-      speech.onend = () => { if (!isStopped) timer = setTimeout(() => { if (!isStopped) latest.current.onEnd(); }, 900); };
+      speech.rate = rate;
+      speech.onend = () => {
+        if (isStopped) return;
+        place.current = { id, at: place.current.at + 1 };
+        if (one.wait > 0) timer = setTimeout(speak, one.wait);
+        else speak();
+      };
       speech.onerror = ({ error }) => { if (!isStopped && error !== 'interrupted' && error !== 'canceled') latest.current.onFail('voiceFailed'); };
       synthesis.speak(speech);
     };
-    // The browser may not know its voices yet.
-    if (synthesis.getVoices().length > 0) speak();
-    else {
-      synthesis.addEventListener('voiceschanged', speak);
-      timer = setTimeout(speak, 1500);
-    }
-    return () => {
-      isStopped = true;
-      clearTimeout(timer);
-      synthesis.removeEventListener('voiceschanged', speak);
-      synthesis.cancel();
-    };
-  }, [isOn, text, language]);
+    speak();
+    return stop;
+  }, [isOn, id, voice, rate]);
 }
 
 export interface TourPanelProps {
   tour: Tour;
   position: TourPosition;
+  settings: TourSettings;
+  onSettings(settings: TourSettings): void;
   onMove(position: TourPosition): void;
   onClose(): void;
   onOpenSource(place: Place): void;
 }
 
-export function TourPanel({ tour, position, onMove, onClose, onOpenSource }: TourPanelProps) {
+export function TourPanel({ tour, position, settings, onSettings, onMove, onClose, onOpenSource }: TourPanelProps) {
   const words = wordsOf(tour);
   const story = storyOf(tour, position);
   const slide = slideOf(tour, position);
@@ -103,7 +137,14 @@ export function TourPanel({ tour, position, onMove, onClose, onOpenSource }: Tou
   const go = (to: number) => { if (to >= 0 && to < story.slides.length) onMove({ mode: position.mode, slide: to, isPaused: false, turn: position.turn + 1 }); };
   const pause = (isPaused: boolean) => onMove(isPaused ? { ...position, isPaused } : { mode: position.mode, slide: position.slide, isPaused, turn: position.turn + 1 });
   const speaks = hasVoice && !isPaused;
-  useVoice(speaks, slide.view === 'doubts' ? words.leftText : spokenOf(slide), tour.language, () => { if (!isLast) go(index + 1); }, (reason) => { setVoice(false); setFailure(reason); });
+  const voices = useLocalVoices(tour.language);
+  const asked = chosenVoice(settings, tour.language);
+  const voice = voices.find(({ voiceURI }) => voiceURI === asked) ?? voices[0];
+  useVoice({
+    isOn: speaks, id: `${position.mode} ${index} ${position.turn}`, said: saidOf(tour, slide), voice, rate: settings.rate ?? 1,
+    onEnd: () => { if (!isLast) go(index + 1); }, onFail: (reason) => { setVoice(false); setFailure(reason); },
+  });
+  const isRead = settings.isRead ?? !hasVoice;
 
   // Each slide is read from its beginning, and its keys work at once.
   useEffect(() => {
@@ -148,9 +189,9 @@ export function TourPanel({ tour, position, onMove, onClose, onOpenSource }: Tou
         {slide.view === 'doubts' ? <p>{words.leftText}</p> : (
           <>
             <div className="nm-story"><Text text={slide.text} /></div>
+            {isRead && slide.note && <div className="nm-note"><h3>{words.note}</h3><Text text={slide.note} /></div>}
             {slide.signals.map((signal) => <section key={signal} className="nm-doubt"><p className="nm-doubt-kind">{words.signal}</p><Text text={signal} /></section>)}
             {slide.doubts.map((at) => <Doubt key={at} doubt={tour.doubts[at]!} words={words} />)}
-            {slide.note && <div className="nm-note"><h3>{words.note}</h3><Text text={slide.note} /></div>}
           </>
         )}
         {slide.view !== 'doubts' && (
@@ -168,10 +209,17 @@ export function TourPanel({ tour, position, onMove, onClose, onOpenSource }: Tou
         )}
       </div>
       {failure && <p className="nm-said" role="status">{words[failure]}</p>}
+      {hasVoice && voice && (
+        <div className="nm-voice">
+          <label>{words.speed} <select value={settings.rate ?? 1} onChange={({ target }) => onSettings({ ...settings, rate: Number(target.value) })}>{RATES.map((rate) => <option key={rate} value={rate}>{rate}×</option>)}</select></label>
+          {voices.length > 1 && <select aria-label={words.whichVoice} title={words.whichVoice} value={voice.voiceURI} onChange={({ target }) => onSettings(withVoice(settings, tour.language, target.value))}>{voices.map(({ voiceURI, name }) => <option key={voiceURI} value={voiceURI}>{name}</option>)}</select>}
+        </div>
+      )}
       <footer>
         <button type="button" className="nm-tool" aria-disabled={index === 0} title={`${words.back} (←)`} onClick={() => go(index - 1)}>{words.back}</button>
         <button type="button" className="nm-tool" aria-pressed={isPaused} onClick={() => pause(!isPaused)}>{isPaused ? words.resume : words.pause}</button>
         <button type="button" className="nm-tool" aria-pressed={hasVoice} onClick={toggleVoice}>{words.voice}</button>
+        <button type="button" className="nm-tool" aria-pressed={isRead} title={words.note} onClick={() => onSettings({ ...settings, isRead: !isRead })}>{words.read}</button>
         <button type="button" className="nm-tool nm-next" aria-disabled={isLast} title={`${words.next} (→)`} onClick={() => go(index + 1)}>{words.next}</button>
       </footer>
     </aside>

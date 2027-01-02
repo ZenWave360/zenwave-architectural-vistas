@@ -2,11 +2,12 @@
  * Host bridge bootstrap (spec:flows/navigation-map#nav-r12). This module must be the first import of main.tsx so that it is evaluated
  * before React. It is part of the entry chunk, so the page needs no inline script.
  *
- * Host to page: state, error. Page to host: ready, openSource, openDiagram, tourSlide. See the package README.
+ * Host to page: state, error. Page to host: ready, openSource, openDiagram, tourSlide, tourSettings. See the package README.
  */
 import { announceReady, hostInbox, postToHost } from '@zenwave360/vistas-webview-bridge';
 import { NAVIGATION_WEBVIEW_PROTOCOL, NAVIGATION_WEBVIEW_PROTOCOL_VERSION } from './protocol.ts';
 import { readError, readState } from './read.ts';
+import type { TourSettings } from './tour.ts';
 import type { DiagramTarget, Place, StatePayload } from './types.ts';
 
 export const readyMessage = {
@@ -21,6 +22,9 @@ export const openDiagramMessage = ({ file, kind, name }: DiagramTarget) => ({ ty
 
 /** Where the person is in the tour, or null when it closes: an agent beside the page knows what they look at (spec:flows/spec-walkthrough#walk-r3). */
 export const tourSlideMessage = (payload: { useCase: string; mode: string; slide: number; title: string; at?: string } | null) => ({ type: 'tourSlide', payload }) as const;
+
+/** What the person chose, for the next tours: the page itself keeps nothing when it closes (spec:flows/spec-walkthrough#walk-r7). */
+export const tourSettingsMessage = (payload: TourSettings) => ({ type: 'tourSettings', payload }) as const;
 
 export interface HostListener {
   state(state: StatePayload): void;

@@ -1,6 +1,6 @@
 /* The graph as dsl-kotlin writes it (spec:flows/navigation-map#nav-r9), read by read.ts: a list is always there. */
 
-import type { Tour } from './tour.ts';
+import type { Tour, TourSettings } from './tour.ts';
 
 /** Lines and columns are 1-based. */
 export interface Place {
@@ -248,6 +248,8 @@ export interface StatePayload {
   focus?: string | null;
   /** The tour over the map, null to close it. Undefined when the state says nothing of it. */
   tour?: Tour | null;
+  /** What the person chose in the tours of before. Undefined when the state says nothing of it. */
+  tourSettings?: TourSettings;
   /** Whether the host opens diagrams. Undefined when the state says nothing of it. */
   canOpenDiagrams?: boolean;
 }

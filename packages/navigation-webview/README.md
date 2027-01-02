@@ -76,7 +76,7 @@ The page sends on the first channel that exists: `window.__zenwaveHost.postMessa
 
 | Message | Payload |
 | --- | --- |
-| `state` | `{ revision, title, graph, focus?, tour?, canOpenDiagrams? }` |
+| `state` | `{ revision, title, graph, focus?, tour?, tourSettings?, canOpenDiagrams? }` |
 | `error` | `{ message }` |
 
 - `graph` is the one of `zenwave/navigationMap` (spec:flows/navigation-map#nav-r13), passed through unchanged. A field that is left out keeps what the page has.
@@ -87,7 +87,9 @@ The page sends on the first channel that exists: `window.__zenwaveHost.postMessa
   it shows that card there. It acts the first time, and then only when it is another one, so a host can put it in every state. To ask again for the same one, send `focus: null` before. An id that is not in the graph
   yet does nothing until a state has it, and then it acts, unless there is another `focus` by then.
 - `tour` is a Spec Tour (spec:flows/spec-walkthrough): the `tour` of `zenwave/specTour` with its `sources` as `files`. It opens in the place of the details, and each slide takes the
-  map to its card. `null` closes it. The same tour again, by its `useCase`, stays on its slide. The voice is off until the user asks for it, and only a local one is used.
+  map to its card. `null` closes it. The same tour again, by its `useCase`, stays on its slide. It opens
+  paused, and the voice is off until the user asks for it. Only the voices of the machine are used. Without one for the language of the tour, it is read.
+- `tourSettings` is what the user chose in another page: the speed, the voice of each language and whether the narration is unfolded. Send it with the first `state`.
 - `canOpenDiagrams` says that the host answers `openDiagram`. Without it there are no buttons to the diagrams.
 - `error` shows the message over the map, which stays. A state with a greater `revision`, or the user, takes it away. Without a graph yet, it is all there is.
 - A graph that the page fails to draw leaves a message, and the next graph is drawn.
@@ -99,6 +101,7 @@ The page sends on the first channel that exists: `window.__zenwaveHost.postMessa
 | --- | --- | --- |
 | `ready` | `{ protocol, protocolVersion }` | Sends the first `state`. Sent once, when the page has loaded |
 | `tourSlide` | `{ useCase, mode, slide, title, at? }` or `null` | May keep it, to know what the user looks at. Sent with each slide, and `null` when the tour closes |
+| `tourSettings` | `{ rate?, voices?, isRead? }` | Keeps it, and sends it in the first `state` of the next page. Sent each time the user changes one |
 | `openSource` | `{ file, line, column }` | Opens the file there. `file` is as in the graph, and the numbers begin at 1. For a file that could not be read they are 1 |
 | `openDiagram` | `{ file, kind, name }` | Opens the diagram of that element of the ZDL `file` beside the page, and leaves the focus on it. `kind` is `Command`, also for a query, or `Event`. `name` is its exact name there, `OrderService.placeOrder` or `OrderPlaced`. Sent only with `canOpenDiagrams` |
 
